@@ -9941,6 +9941,26 @@ mod mouse_tests {
     }
 
     #[test]
+    fn help_popup_click_is_read_only_and_outside_dismisses() {
+        let mut app = App::new(vec![]);
+        app.mode = Mode::Action;
+        app.handle_command(Command::Help);
+        let a = Rect::new(0, 0, 80, 24);
+        let menu = app.palette_menu.as_ref().unwrap();
+        let g = crate::render::popup_geom(a, &app, menu);
+        assert!(g.show_n > 0);
+        click(&mut app, g.x0 + 1, g.y0 + 2, K);
+        assert!(app.palette_menu.is_none(), "inside Help row closes without executing");
+        assert_eq!(app.mode, Mode::Action);
+        assert!(!app.quit);
+
+        app.handle_command(Command::Help);
+        click(&mut app, 0, 0, K);
+        assert!(app.palette_menu.is_none(), "outside click dismisses Help");
+        assert_eq!(app.mode, Mode::Action);
+    }
+
+    #[test]
     fn editor_click_with_sidebar_open_dismisses_and_places_caret() {
         let mut app = tall_app();
         app.sidebar = Some(crate::sidebar::Sidebar::new_tree(
