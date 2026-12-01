@@ -2747,7 +2747,37 @@ impl App {
         }
         match cmd {
             InsertChar(c) => self.edit_with_selection(&c.to_string(), 1),
-            InsertNewline => self.edit_with_selection("\n", 1),
+            InsertNewline => {
+                let (mut indent, extra) = {
+                    let d = self.doc();
+                    let cursor = d.cursor.min(d.rope.len_chars());
+                    let line = d.rope.char_to_line(cursor);
+                    let start = d.rope.line_to_char(line);
+                    let end = (start + d.rope.line(line).len_chars()).min(d.rope.len_chars());
+                    let leading: String = d
+                        .rope
+                        .slice(start..end)
+                        .chars()
+                        .take_while(|c| c.is_whitespace() && *c != '\n')
+                        .collect();
+                    let ws_end = start + leading.chars().count();
+                    let indent = if cursor >= ws_end {
+                        leading
+                    } else {
+                        String::new()
+                    };
+                    let extra = if cursor > 0 && matches!(d.rope.char(cursor - 1), '{' | '(' | '[')
+                    {
+                        " ".repeat(self.config.editor.indent_width as usize)
+                    } else {
+                        String::new()
+                    };
+                    (indent, extra)
+                };
+                indent.push_str(&extra);
+                let text = format!("\n{indent}");
+                self.edit_with_selection(&text, 1 + indent.chars().count());
+            }
             Indent => {
                 // Smart-Tab: if cursor is on/after identifier char AND lang has LSP → trigger completion
                 let should_complete = {
@@ -5548,6 +5578,43 @@ mod tests {
         app.handle_command(Command::PromptSubmit);
         assert!(app.quit);
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn enter_copies_current_line_indent() {
+        let mut app = App::new(vec![]);
+        for c in "    foo".chars() {
+            app.handle_command(Command::InsertChar(c));
+        }
+        app.handle_command(Command::InsertNewline);
+        assert_eq!(app.doc().rope.to_string(), "    foo\n    ");
+        assert_eq!(app.doc().cursor, 12);
+    }
+
+    #[test]
+    fn enter_after_open_brace_adds_one_indent_level() {
+        let mut app = App::new(vec![]);
+        for c in "fn main() {".chars() {
+            app.handle_command(Command::InsertChar(c));
+        }
+        app.handle_command(Command::InsertNewline);
+        assert_eq!(app.doc().rope.to_string(), "fn main() {\n  ");
+        assert_eq!(app.doc().cursor, 14);
+    }
+
+    #[test]
+    fn enter_at_column_zero_keeps_existing_indent() {
+        let mut app = App::new(vec![]);
+        for c in "    foo".chars() {
+            app.handle_command(Command::InsertChar(c));
+        }
+        app.handle_command(Command::Move(
+            crate::keymap::Motion::LineStart,
+            crate::keymap::Select::Move,
+        ));
+        app.handle_command(Command::InsertNewline);
+        assert_eq!(app.doc().rope.to_string(), "\n    foo");
+        assert_eq!(app.doc().cursor, 1);
     }
 
     #[test]
