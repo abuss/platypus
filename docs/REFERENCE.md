@@ -121,6 +121,7 @@ strings/comments.
 | `u` / `U` | undo / redo |
 | `/` | find prompt · `n` / `N` next / previous match |
 | `%` | jump to matching bracket (`()[]{}` pairs; pairs within viewport highlight) |
+| `?` | show context-sensitive keybindings for the current mode/context |
 | `g` then `d` / `o` / `g` | goto definition / jump back / open the lazygit overlay |
 | `f` / `F` then a char | jump to char right / left |
 | `Alt--` then a char | select inside object: `(` `)` `[` `]` `{` `}` or any repeated delimiter (`"` `'` etc.) — the innermost pair around the caret, on the current line |
@@ -259,6 +260,7 @@ An unknown command prints `unknown command: <x>` in the echo line.
 | `global_search` | search project (rg) | `A-f` |
 | `markdown_preview` | preview markdown (glow) | — |
 | `match_bracket` | jump to the matching bracket | `%` |
+| `help` | show context-sensitive keybindings | `?` |
 | `format_document` | format buffer via configured formatter or language server | — |
 | `recent_files` | open a recently opened file | — |
 | `code_action` | apply a code action from the language server | `C-.` |
@@ -302,7 +304,7 @@ is the fix when LSP looks wedged or after a `:cd`.
 - **Bindable names** (string → command, exactly as the palette names them
   plus these extras): `select_line expand_line begin_select_char jump_char
   jump_char_back object_prefix yank paste_after paste_before paste
-  delete_selection change find find_next find_prev save undo redo
+  delete_selection change help find find_next find_prev save undo redo
   refresh_syntax restart_lsp quit suspend command_palette save_as
   new_buffer close_buffer next_buffer prev_buffer open_sidebar_tree
   open_sidebar_picker global_search markdown_preview format_document

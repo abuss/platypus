@@ -597,16 +597,16 @@ pub const PALETTE_ITEMS: &[PaletteItem] = &[
         default_hint: Some("C-q"),
     },
     PaletteItem {
-        cmd: Command::Help,
-        name: "help",
-        desc: "show context-sensitive keybindings",
-        default_hint: Some("?"),
-    },
-    PaletteItem {
         cmd: Command::MatchBracket,
         name: "match_bracket",
         desc: "jump to the matching bracket",
         default_hint: Some("%"),
+    },
+    PaletteItem {
+        cmd: Command::Help,
+        name: "help",
+        desc: "show context-sensitive keybindings",
+        default_hint: Some("?"),
     },
 ];
 
@@ -2231,6 +2231,7 @@ mod task8_tests {
         assert!(PALETTE_ITEMS.iter().any(|it| it.name == "help"
             && it.cmd == Command::Help
             && it.default_hint == Some("?")));
+        assert_eq!(PALETTE_ITEMS.last().map(|it| it.name), Some("help"));
     }
 
     #[test]
