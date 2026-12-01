@@ -2948,6 +2948,13 @@ impl App {
                     d.cursor = target;
                 }
             }
+            MatchBracket => {
+                let d = self.doc_mut();
+                if let Some((_, target)) = crate::document::matching_bracket_pair(&d.rope, d.cursor)
+                {
+                    d.cursor = target;
+                }
+            }
             ObjectPrefix => self.pending = Some(crate::keymap::Pending::Object),
             Yank => {
                 if let Some((a, b)) = self.doc().selection() {
@@ -5653,6 +5660,25 @@ mod tests {
             assert_eq!(app.doc().rope.to_string(), want, "no duplicate closer");
             assert_eq!(app.doc().cursor, 2, "caret past the closer");
         }
+    }
+
+    #[test]
+    fn match_bracket_command_jumps_both_ways() {
+        let mut app = App::new(vec![]);
+        app.doc_mut().rope = ropey::Rope::from_str("(ab[cd])");
+        app.doc_mut().cursor = 0;
+        app.handle_command(Command::MatchBracket);
+        assert_eq!(app.doc().cursor, 7);
+        app.handle_command(Command::MatchBracket);
+        assert_eq!(app.doc().cursor, 0);
+        app.doc_mut().cursor = 3;
+        app.handle_command(Command::MatchBracket);
+        assert_eq!(app.doc().cursor, 6, "nested pair");
+
+        app.doc_mut().rope = ropey::Rope::from_str("abc");
+        app.doc_mut().cursor = 1;
+        app.handle_command(Command::MatchBracket);
+        assert_eq!(app.doc().cursor, 1, "unmatched: stay put");
     }
 
     #[test]

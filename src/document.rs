@@ -756,7 +756,7 @@ pub fn matching_bracket_pair(rope: &Rope, cursor: usize) -> Option<(usize, usize
             } else if c == open {
                 depth -= 1;
                 if depth == 0 {
-                    return Some((i, anchor));
+                    return Some((anchor, i));
                 }
             }
         }
@@ -1320,9 +1320,14 @@ mod tests {
     fn matching_bracket_pair_finds_forward_and_backward() {
         let r = Rope::from_str("(a[b])");
         assert_eq!(matching_bracket_pair(&r, 0), Some((0, 5)));
-        assert_eq!(matching_bracket_pair(&r, 5), Some((0, 5)));
+        assert_eq!(matching_bracket_pair(&r, 5), Some((5, 0)));
         assert_eq!(matching_bracket_pair(&r, 2), Some((2, 4)));
-        assert_eq!(matching_bracket_pair(&r, 4), Some((2, 4)));
+        assert_eq!(matching_bracket_pair(&r, 4), Some((4, 2)));
+        let mixed = Rope::from_str("(ab[cd])");
+        assert_eq!(matching_bracket_pair(&mixed, 0), Some((0, 7)));
+        assert_eq!(matching_bracket_pair(&mixed, 7), Some((7, 0)));
+        assert_eq!(matching_bracket_pair(&mixed, 3), Some((3, 6)));
+        assert_eq!(matching_bracket_pair(&mixed, 6), Some((6, 3)));
     }
 
     #[test]
@@ -1342,7 +1347,7 @@ mod tests {
     fn matching_bracket_pair_spans_lines() {
         let r = Rope::from_str("fn f() {\n  (x)\n}\n");
         assert_eq!(matching_bracket_pair(&r, 7), Some((7, 15)));
-        assert_eq!(matching_bracket_pair(&r, 15), Some((7, 15)));
+        assert_eq!(matching_bracket_pair(&r, 15), Some((15, 7)));
         assert_eq!(matching_bracket_pair(&r, 11), Some((11, 13)));
     }
 
