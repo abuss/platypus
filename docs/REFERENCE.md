@@ -102,6 +102,12 @@ plat                     # no args: recent-files picker if history exists, else 
 | `PageUp` / `PageDown` | page (Shift extends) |
 | `Esc` | enter Action mode |
 
+Auto-close: typing `(` / `[` / `{` auto-inserts the closing bracket and
+parks the caret inside; typing the closing bracket skips over an adjacent
+auto-inserted one. Closes only when the caret is not inside a string or
+comment (tree-sitter scope check). Auto-indent: `Enter` after `{` or `[`
+indents the new line and closes the block.
+
 ### Action mode
 
 | Key | Action |
@@ -113,6 +119,7 @@ plat                     # no args: recent-files picker if history exists, else 
 | `y` / `p` / `P` / `d` / `c` | yank / paste after / paste before / delete selection / change (delete + enter Edit) |
 | `u` / `U` | undo / redo |
 | `/` | find prompt · `n` / `N` next / previous match |
+| `%` | jump to matching bracket (`()[]{}` pairs; pairs within viewport highlight) |
 | `g` then `d` / `o` / `g` | goto definition / jump back / open the lazygit overlay |
 | `f` / `F` then a char | jump to char right / left |
 | `Alt--` then a char | select inside object: `(` `)` `[` `]` `{` `}` or any repeated delimiter (`"` `'` etc.) — the innermost pair around the caret, on the current line |
@@ -250,6 +257,7 @@ An unknown command prints `unknown command: <x>` in the echo line.
 | `file_tree` | browse project files | `C-b` |
 | `global_search` | search project (rg) | `A-f` |
 | `markdown_preview` | preview markdown (glow) | — |
+| `match_bracket` | jump to the matching bracket | `%` |
 | `format_document` | format buffer via configured formatter or language server | — |
 | `recent_files` | open a recently opened file | — |
 | `code_action` | apply a code action from the language server | `C-.` |
@@ -493,6 +501,13 @@ not theme roles.
 `/` find prompt (regex, live underlines), `n`/`N` cycle. `Tab` to the
 replacement field → match-by-match walk (`y`/`n`/`a`/`e` above). `$1` /
 `${name}` capture-group expansion in the replacement, `$$` literal `$`.
+
+### Bracket pairs
+
+`%` (action mode) jumps to the matching bracket in `()[]{}` pairs; both
+the bracket under the cursor and its match highlight with an underline
+(reuses the find-match style). Matching works across lines and windows;
+no match returns no-op. Applies to the entire buffer, not just the viewport.
 
 ### Global search (`Alt-F`)
 
