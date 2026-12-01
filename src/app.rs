@@ -2746,7 +2746,31 @@ impl App {
             return;
         }
         match cmd {
-            InsertChar(c) => self.edit_with_selection(&c.to_string(), 1),
+            InsertChar(c) => {
+                let closer = match c {
+                    '(' => Some(')'),
+                    '[' => Some(']'),
+                    '{' => Some('}'),
+                    _ => None,
+                };
+                if let Some(close) = closer {
+                    self.edit_with_selection(&format!("{c}{close}"), 1);
+                } else if matches!(c, ')' | ']' | '}') {
+                    let skip = {
+                        let d = self.doc();
+                        d.selection().is_none()
+                            && d.cursor < d.rope.len_chars()
+                            && d.rope.char(d.cursor) == c
+                    };
+                    if skip {
+                        self.doc_mut().cursor += 1;
+                    } else {
+                        self.edit_with_selection(&c.to_string(), 1);
+                    }
+                } else {
+                    self.edit_with_selection(&c.to_string(), 1);
+                }
+            }
             InsertNewline => {
                 let (mut indent, extra) = {
                     let d = self.doc();
@@ -5594,12 +5618,41 @@ mod tests {
     #[test]
     fn enter_after_open_brace_adds_one_indent_level() {
         let mut app = App::new(vec![]);
-        for c in "fn main() {".chars() {
-            app.handle_command(Command::InsertChar(c));
-        }
+        app.doc_mut().rope = ropey::Rope::from_str("fn main() {");
+        app.doc_mut().cursor = 11;
         app.handle_command(Command::InsertNewline);
         assert_eq!(app.doc().rope.to_string(), "fn main() {\n  ");
         assert_eq!(app.doc().cursor, 14);
+    }
+
+    #[test]
+    fn typing_open_bracket_inserts_a_pair() {
+        for (open, want) in [
+            ('(', "()"),
+            ('[', "[]"),
+            ('{', "{}"),
+        ] {
+            let mut app = App::new(vec![]);
+            app.handle_command(Command::InsertChar(open));
+            assert_eq!(app.doc().rope.to_string(), want, "open {open}");
+            assert_eq!(app.doc().cursor, 1, "caret between the pair");
+        }
+    }
+
+    #[test]
+    fn typing_closing_bracket_over_pair_skips_it() {
+        for (open, close) in [('(', ')'), ('[', ']'), ('{', '}')] {
+            let mut app = App::new(vec![]);
+            {
+                let d = app.doc_mut();
+                d.rope = ropey::Rope::from_str(&format!("{open}{close}"));
+                d.cursor = 1;
+            }
+            app.handle_command(Command::InsertChar(close));
+            let want = format!("{open}{close}");
+            assert_eq!(app.doc().rope.to_string(), want, "no duplicate closer");
+            assert_eq!(app.doc().cursor, 2, "caret past the closer");
+        }
     }
 
     #[test]
