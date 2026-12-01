@@ -2786,6 +2786,10 @@ impl App {
 
     pub fn handle_command(&mut self, cmd: crate::keymap::Command) {
         use crate::keymap::Command::*;
+        if matches!(cmd, Help) {
+            self.open_help_menu();
+            return;
+        }
         if self.prompt.is_some() {
             if self.replace.is_some() {
                 // the replace walkthrough owns the keyboard: bare y/n/a/e act
@@ -3484,11 +3488,20 @@ impl App {
     /// Order: Prompt > Palette > Completion > Terminal > Sidebar > Normal.
     pub fn key_owner(&self, key: &crossterm::event::KeyEvent) -> KeyOwner {
         use crossterm::event::{KeyCode, KeyModifiers};
-        if self.prompt.is_some() {
-            return KeyOwner::Prompt;
-        }
         if self.palette_menu.is_some() {
             return KeyOwner::Palette;
+        }
+        if crate::keymap::lookup_with(
+            &self.config.keys,
+            self.mode,
+            self.pending,
+            key,
+        ) == Some(crate::keymap::Command::CommandPalette)
+        {
+            return KeyOwner::Normal;
+        }
+        if self.prompt.is_some() {
+            return KeyOwner::Prompt;
         }
         if self.completion.is_some() {
             return KeyOwner::Completion;
@@ -4587,8 +4600,8 @@ impl App {
     /// command path wherever possible.
     pub fn handle_mouse(&mut self, w: u16, h: u16, ev: &crossterm::event::MouseEvent) {
         use crossterm::event::{MouseButton, MouseEventKind as MK};
-        if self.prompt.is_some() {
-            return; // a modal prompt owns the screen; ignore the mouse
+        if self.prompt.is_some() && self.palette_menu.is_none() {
+            return; // a modal prompt owns the screen; palette/help has priority
         }
         // Any click closes the hover popup, and the click itself is
         // swallowed — same menu contract as the keyboard (issue #10).
@@ -4939,13 +4952,17 @@ impl App {
             Hit::Nothing | Hit::SidebarHeader => {}
             Hit::PaletteOutside => self.palette_menu = None,
             Hit::PaletteRow(i) => {
-                let (cmd, path) = match self.palette_menu.as_mut() {
+                let (kind, cmd, path) = match self.palette_menu.as_mut() {
                     Some(m) if i < m.rows.len() => {
                         m.sel = i;
-                        (m.rows[m.sel].cmd, m.rows[m.sel].path.clone())
+                        (m.kind, m.rows[m.sel].cmd, m.rows[m.sel].path.clone())
                     }
                     _ => return,
                 };
+                if matches!(kind, PaletteKind::Help(_)) {
+                    self.palette_menu = None;
+                    return;
+                }
                 self.palette_menu = None;
                 match path {
                     Some(p) => self.open_path(&p.to_string_lossy()),
@@ -9955,6 +9972,24 @@ mod mouse_tests {
         assert!(!app.quit);
 
         app.handle_command(Command::Help);
+        let esc_row = app
+            .palette_menu
+            .as_ref()
+            .unwrap()
+            .rows
+            .iter()
+            .position(|row| row.name == "Esc")
+            .unwrap();
+        let g = crate::render::popup_geom(
+            Rect::new(0, 0, 80, 24),
+            &app,
+            app.palette_menu.as_ref().unwrap(),
+        );
+        click(&mut app, g.x0 + 1, g.y0 + 2 + esc_row as u16, K);
+        assert!(app.palette_menu.is_none(), "Esc Help row closes popup");
+        assert_eq!(app.mode, Mode::Action, "Help row must be read-only");
+
+        app.handle_command(Command::Help);
         click(&mut app, 0, 0, K);
         assert!(app.palette_menu.is_none(), "outside click dismisses Help");
         assert_eq!(app.mode, Mode::Action);
@@ -10859,6 +10894,35 @@ mod terminal_tests {
             KeyOwner::Prompt,
             "prompt must own keys over visible terminal"
         );
+    }
+
+    #[test]
+    fn palette_help_beats_prompt_key_owner_and_mouse_modal() {
+        let mut app = app_with_visible_terminal();
+        app.handle_command(Command::Find);
+        assert_eq!(
+            app.key_owner(&key(KeyCode::Char('t'), KeyModifiers::CONTROL)),
+            KeyOwner::Normal,
+            "C-t remains global in prompts"
+        );
+        app.handle_command(Command::Help);
+        let k = key(KeyCode::Esc, KeyModifiers::NONE);
+        assert_eq!(app.key_owner(&k), KeyOwner::Palette);
+
+        // Mouse handling must also allow the Help/palette to receive the click.
+        for kind in [
+            crossterm::event::MouseEventKind::Down(crossterm::event::MouseButton::Left),
+            crossterm::event::MouseEventKind::Up(crossterm::event::MouseButton::Left),
+        ] {
+            app.handle_mouse(80, 24, &crossterm::event::MouseEvent {
+                kind,
+                column: 0,
+                row: 0,
+                modifiers: KeyModifiers::NONE,
+            });
+        }
+        assert!(app.palette_menu.is_none(), "outside Help click dismisses palette before prompt");
+        assert!(app.prompt.is_some(), "prompt remains open under Help");
     }
 
     #[test]

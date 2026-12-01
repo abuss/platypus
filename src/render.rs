@@ -303,11 +303,13 @@ pub(crate) fn popup_geom(
     }
     let w = (content_w as u16 + 2)
         .min(area.width.saturating_sub(2))
-        .max(4);
+        .max(4)
+        .min(area.width);
     // Height: border-top + filter + rows + border-bottom
     let h = (show_n as u16 + 3)
         .min(area.height.saturating_sub(2))
-        .max(3);
+        .max(3)
+        .min(area.height);
     PopGeom {
         // Center
         x0: (area.width.saturating_sub(w)) / 2,
@@ -2491,6 +2493,17 @@ mod tests {
         }
         assert!(rendered.contains("Help: Action"), "help title painted: {rendered:?}");
         assert!(rendered.contains("Esc") && rendered.contains("enter edit mode"), "context row painted");
+    }
+
+    #[test]
+    fn help_popup_geometry_clamps_to_tiny_terminal() {
+        let mut app = App::new(vec![]);
+        app.mode = crate::app::Mode::Action;
+        app.handle_command(crate::keymap::Command::Help);
+        let menu = app.palette_menu.as_ref().unwrap();
+        let g = popup_geom(ratatui::layout::Rect::new(0, 0, 1, 1), &app, menu);
+        assert!(g.w <= 1);
+        assert!(g.h <= 1);
     }
 
     #[test]
