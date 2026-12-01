@@ -597,6 +597,12 @@ pub const PALETTE_ITEMS: &[PaletteItem] = &[
         default_hint: Some("C-q"),
     },
     PaletteItem {
+        cmd: Command::Help,
+        name: "help",
+        desc: "show context-sensitive keybindings",
+        default_hint: Some("?"),
+    },
+    PaletteItem {
         cmd: Command::MatchBracket,
         name: "match_bracket",
         desc: "jump to the matching bracket",
@@ -667,6 +673,7 @@ pub enum Command {
     Suspend,
     Nop,
     CommandPalette,
+    Help,
     SaveAsPrompt,
     NewBuffer,
     // sidebar (Phase 1)
@@ -989,6 +996,7 @@ pub fn lookup(mode: Mode, pending: Option<Pending>, key: &KeyEvent) -> Option<Co
             KeyCode::Char('%') if plain || key.modifiers == KeyModifiers::SHIFT => {
                 Some(Command::MatchBracket)
             }
+            KeyCode::Char('?') if plain => Some(Command::Help),
             KeyCode::Char(':') if key.modifiers == KeyModifiers::NONE || key.modifiers == KeyModifiers::SHIFT => Some(Command::CommandPrefix),
             KeyCode::Char(';') => Some(Command::CommandPrefix), // Shift-; on US keyboards might arrive as Char(';')
             KeyCode::Char('[') if plain => Some(Command::PrevDiagnostic),
@@ -1163,6 +1171,7 @@ fn every_documented_name_maps_to_a_command() {
         "paste",
         "delete_selection",
         "change",
+        "help",
         "match_bracket",
         "find",
         "find_next",
@@ -1287,6 +1296,7 @@ pub fn command_by_name(name: &str) -> Option<Command> {
         "quit" => Some(Command::Quit),
         "suspend" => Some(Command::Suspend),
         "command_palette" => Some(Command::CommandPalette),
+        "help" => Some(Command::Help),
         "save_as" => Some(Command::SaveAsPrompt),
         "new_buffer" => Some(Command::NewBuffer),
         "close_buffer" => Some(Command::CloseBuffer),
@@ -2197,6 +2207,30 @@ mod task8_tests {
         assert!(PALETTE_ITEMS.iter().any(|it| it.name == "match_bracket"
             && it.cmd == Command::MatchBracket
             && it.default_hint == Some("%")));
+    }
+
+    #[test]
+    fn action_question_maps_to_help() {
+        assert_eq!(
+            lookup(
+                Mode::Action,
+                None,
+                &key(KeyCode::Char('?'), KeyModifiers::NONE),
+            ),
+            Some(Command::Help)
+        );
+        assert_eq!(
+            lookup(
+                Mode::Edit,
+                None,
+                &key(KeyCode::Char('?'), KeyModifiers::NONE),
+            ),
+            Some(Command::InsertChar('?'))
+        );
+        assert_eq!(command_by_name("help"), Some(Command::Help));
+        assert!(PALETTE_ITEMS.iter().any(|it| it.name == "help"
+            && it.cmd == Command::Help
+            && it.default_hint == Some("?")));
     }
 
     #[test]

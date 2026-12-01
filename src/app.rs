@@ -2746,6 +2746,7 @@ impl App {
             return;
         }
         match cmd {
+            Help => {}
             InsertChar(c) => {
                 let closer = match c {
                     '(' => Some(')'),
