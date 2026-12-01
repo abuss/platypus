@@ -104,9 +104,10 @@ plat                     # no args: recent-files picker if history exists, else 
 
 Auto-close: typing `(` / `[` / `{` auto-inserts the closing bracket and
 parks the caret inside; typing the closing bracket skips over an adjacent
-auto-inserted one. Closes only when the caret is not inside a string or
-comment (tree-sitter scope check). Auto-indent: `Enter` after `{` or `[`
-indents the new line and closes the block.
+auto-inserted one. Auto-indent: `Enter` after `{` or `[` indents the new
+line and closes the block. ⚠️ Auto-close operates unconditionally; a future
+enhancement (issue) could check tree-sitter scope to avoid pairs inside
+strings/comments.
 
 ### Action mode
 
