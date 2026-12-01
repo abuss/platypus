@@ -712,6 +712,58 @@ pub fn object_range(rope: &Rope, cursor: usize, oc: char) -> Option<(usize, usiz
     }
 }
 
+/// Anchor (bracket at/left of `cursor`) and its match, across lines.
+/// ponytail: full-buffer scan per call; cache by edit_gen if highlighting a
+/// caret parked on a bracket ever shows up in profiles on huge files.
+pub fn matching_bracket_pair(rope: &Rope, cursor: usize) -> Option<(usize, usize)> {
+    let n = rope.len_chars();
+    let cursor = cursor.min(n);
+    let is_bracket = |c: char| matches!(c, '(' | '[' | '{' | ')' | ']' | '}');
+    let anchor = if cursor < n && is_bracket(rope.char(cursor)) {
+        cursor
+    } else if cursor > 0 && is_bracket(rope.char(cursor - 1)) {
+        cursor - 1
+    } else {
+        return None;
+    };
+    let (open, close, forward) = match rope.char(anchor) {
+        '(' => ('(', ')', true),
+        '[' => ('[', ']', true),
+        '{' => ('{', '}', true),
+        ')' => ('(', ')', false),
+        ']' => ('[', ']', false),
+        '}' => ('{', '}', false),
+        _ => return None,
+    };
+    let mut depth = 0usize;
+    if forward {
+        for i in anchor..n {
+            let c = rope.char(i);
+            if c == open {
+                depth += 1;
+            } else if c == close {
+                depth -= 1;
+                if depth == 0 {
+                    return Some((anchor, i));
+                }
+            }
+        }
+    } else {
+        for i in (0..=anchor).rev() {
+            let c = rope.char(i);
+            if c == close {
+                depth += 1;
+            } else if c == open {
+                depth -= 1;
+                if depth == 0 {
+                    return Some((anchor, i));
+                }
+            }
+        }
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1262,5 +1314,48 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         // scratch, no path, no tree: empty
         assert_eq!(Document::from_str("hi\n").breadcrumb(), "");
+    }
+
+    #[test]
+    fn matching_bracket_pair_finds_forward_and_backward() {
+        let r = Rope::from_str("(a[b])");
+        assert_eq!(matching_bracket_pair(&r, 0), Some((0, 5)));
+        assert_eq!(matching_bracket_pair(&r, 5), Some((5, 0)));
+        assert_eq!(matching_bracket_pair(&r, 2), Some((2, 4)));
+        assert_eq!(matching_bracket_pair(&r, 4), Some((4, 2)));
+        let mixed = Rope::from_str("(ab[cd])");
+        assert_eq!(matching_bracket_pair(&mixed, 0), Some((0, 7)));
+        assert_eq!(matching_bracket_pair(&mixed, 7), Some((7, 0)));
+        assert_eq!(matching_bracket_pair(&mixed, 3), Some((3, 6)));
+        assert_eq!(matching_bracket_pair(&mixed, 6), Some((6, 3)));
+    }
+
+    #[test]
+    fn matching_bracket_pair_respects_nesting() {
+        let r = Rope::from_str("((x))");
+        assert_eq!(matching_bracket_pair(&r, 0), Some((0, 4)));
+        assert_eq!(matching_bracket_pair(&r, 1), Some((1, 3)));
+    }
+
+    #[test]
+    fn matching_bracket_pair_uses_char_before_caret() {
+        let r = Rope::from_str("abc(x)");
+        assert_eq!(matching_bracket_pair(&r, 4), Some((3, 5)));
+    }
+
+    #[test]
+    fn matching_bracket_pair_spans_lines() {
+        let r = Rope::from_str("fn f() {\n  (x)\n}\n");
+        assert_eq!(matching_bracket_pair(&r, 7), Some((7, 15)));
+        assert_eq!(matching_bracket_pair(&r, 15), Some((15, 7)));
+        assert_eq!(matching_bracket_pair(&r, 11), Some((11, 13)));
+    }
+
+    #[test]
+    fn matching_bracket_pair_none_when_unmatched() {
+        let r = Rope::from_str("(()");
+        assert_eq!(matching_bracket_pair(&r, 0), None);
+        assert_eq!(matching_bracket_pair(&Rope::from_str("a"), 1), None);
+        assert_eq!(matching_bracket_pair(&Rope::from_str(""), 0), None);
     }
 }

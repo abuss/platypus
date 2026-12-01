@@ -596,6 +596,12 @@ pub const PALETTE_ITEMS: &[PaletteItem] = &[
         desc: "exit (prompts to save if dirty)",
         default_hint: Some("C-q"),
     },
+    PaletteItem {
+        cmd: Command::MatchBracket,
+        name: "match_bracket",
+        desc: "jump to the matching bracket",
+        default_hint: Some("%"),
+    },
 ];
 
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
@@ -625,6 +631,7 @@ pub enum Command {
     },
     ObjectPrefix,
     SelectObject(char),
+    MatchBracket,
     // selection ops (Task 7); DeleteSelection to avoid clash with Delete key
     Yank,
     PasteAfter,
@@ -979,6 +986,9 @@ pub fn lookup(mode: Mode, pending: Option<Pending>, key: &KeyEvent) -> Option<Co
             KeyCode::Char('/') if plain => Some(Command::Find),
             KeyCode::Char('n') if plain => Some(Command::FindNext),
             KeyCode::Char('N') if key.modifiers == KeyModifiers::SHIFT => Some(Command::FindPrev),
+            KeyCode::Char('%') if plain || key.modifiers == KeyModifiers::SHIFT => {
+                Some(Command::MatchBracket)
+            }
             KeyCode::Char(':') if key.modifiers == KeyModifiers::NONE || key.modifiers == KeyModifiers::SHIFT => Some(Command::CommandPrefix),
             KeyCode::Char(';') => Some(Command::CommandPrefix), // Shift-; on US keyboards might arrive as Char(';')
             KeyCode::Char('[') if plain => Some(Command::PrevDiagnostic),
@@ -1153,6 +1163,7 @@ fn every_documented_name_maps_to_a_command() {
         "paste",
         "delete_selection",
         "change",
+        "match_bracket",
         "find",
         "find_next",
         "find_prev",
@@ -1264,6 +1275,7 @@ pub fn command_by_name(name: &str) -> Option<Command> {
         "paste" => Some(Command::Paste),
         "delete_selection" => Some(Command::DeleteSelection),
         "change" => Some(Command::Change),
+        "match_bracket" => Some(Command::MatchBracket),
         "find" => Some(Command::Find),
         "find_next" => Some(Command::FindNext),
         "find_prev" => Some(Command::FindPrev),
@@ -2166,6 +2178,25 @@ mod task8_tests {
             lookup(m, None, &key(KeyCode::Char('N'), KeyModifiers::SHIFT)),
             Some(Command::FindPrev)
         );
+    }
+
+    #[test]
+    fn action_percent_maps_to_match_bracket() {
+        let m = Mode::Action;
+        for mods in [KeyModifiers::NONE, KeyModifiers::SHIFT] {
+            assert_eq!(
+                lookup(m, None, &key(KeyCode::Char('%'), mods)),
+                Some(Command::MatchBracket),
+                "% with {mods:?}"
+            );
+        }
+        assert_eq!(
+            command_by_name("match_bracket"),
+            Some(Command::MatchBracket)
+        );
+        assert!(PALETTE_ITEMS.iter().any(|it| it.name == "match_bracket"
+            && it.cmd == Command::MatchBracket
+            && it.default_hint == Some("%")));
     }
 
     #[test]

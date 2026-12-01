@@ -1052,6 +1052,29 @@ pub fn draw(f: &mut Frame, app: &App) {
         }
     }
 
+    // matching bracket: reuse find's underline, paint both bracket cells
+    if let Some((a, b)) = crate::document::matching_bracket_pair(&doc.rope, doc.cursor) {
+        let bracket_style = app.palette.find_match;
+        for off in [a, b] {
+            let line_idx = doc.rope.char_to_line(off);
+            if line_idx < doc.scroll_row || line_idx >= doc.scroll_row + view_rows {
+                continue;
+            }
+            let line_start = doc.rope.line_to_char(line_idx);
+            let vis = line_chars(&doc, line_idx);
+            let dmap = display_map(&vis);
+            let s = dcol(&dmap, doc.scroll_col.min(vis.len()));
+            let d = dcol(&dmap, (off - line_start).min(vis.len()));
+            if d >= s && (d - s) < (ed_w as usize).saturating_sub(total_gutter_w as usize) {
+                buf[(
+                    ed_x + ((d - s) as u16) + total_gutter_w,
+                    (line_idx - doc.scroll_row) as u16 + ed_top,
+                )]
+                    .set_style(bracket_style);
+            }
+        }
+    }
+
     // live find highlight: the prompt's keystrokes already updated
     // doc.search_matches (live_find_search), so render just paints them
     if let Some(pr) = &app.prompt {
@@ -2985,6 +3008,24 @@ mod tests {
             "'h' not underlined"
         );
         std::fs::remove_file(&p).ok();
+    }
+
+    #[test]
+    fn matching_brackets_are_underlined_at_both_ends() {
+        use ratatui::style::Modifier;
+        let mut app = doc_app("(foo)\n");
+        app.doc_mut().cursor = 0;
+        let buf = buffer_of(&app, 40, 10);
+        assert!(buf[(0, 0)].modifier.contains(Modifier::UNDERLINED));
+        assert!(buf[(4, 0)].modifier.contains(Modifier::UNDERLINED));
+        assert!(
+            !buf[(1, 0)].modifier.contains(Modifier::UNDERLINED),
+            "only bracket cells"
+        );
+        app.doc_mut().cursor = 4;
+        let buf = buffer_of(&app, 40, 10);
+        assert!(buf[(0, 0)].modifier.contains(Modifier::UNDERLINED));
+        assert!(buf[(4, 0)].modifier.contains(Modifier::UNDERLINED));
     }
 
     #[test]
