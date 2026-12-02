@@ -282,6 +282,16 @@ impl SyntaxState {
             }
         }
 
+        // An empty viewport (for example only phantom/trailing lines) has no
+        // byte anchor for tree-sitter's included range. Clear spans and cache
+        // the view without indexing the slice.
+        if view.is_empty() {
+            self.last_view = Vec::new();
+            self.last_area = Some((0, self.shadow.len()));
+            self.spans.clear();
+            return;
+        }
+
         // Compute the parse window: view ± PARSE_MARGIN_LINES, clamped to file bounds.
         let area = parse_area(&self.shadow, view, PARSE_MARGIN_LINES);
 
@@ -611,6 +621,16 @@ mod tests {
             .expect("keyword span on line 1");
         assert_eq!(l1.col, 0, "fn at col 0");
         assert_eq!(l1.end_col, 2, "fn is 2 chars");
+    }
+
+    #[test]
+    fn refresh_empty_view_does_not_panic_or_reparse() {
+        let mut s = SyntaxState::build("python", "print('hello')\n", &crate::theme::Palette::dark()).unwrap();
+        s.refresh(&[], &[(0, 0, 15)]);
+        s.last_area = None;
+        s.refresh(&[], &[]);
+        assert!(s.spans().is_empty());
+        assert_eq!(s.text(), "print('hello')\n");
     }
 
     #[test]
