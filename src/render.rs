@@ -592,7 +592,11 @@ pub fn draw(f: &mut Frame, app: &App) {
 
     // The prompt input lives on the bottom echo line (Helix-style command
     // line); prompt_cursor_col marks where the caret belongs in that string.
-    let (prompt_line, prompt_cursor_col): (Option<String>, usize) = {
+    // The replace walkthrough keeps its prompt alive for key routing but shows
+    // its step hint (status) on the echo line instead of the find prompt.
+    let (prompt_line, prompt_cursor_col): (Option<String>, usize) = if app.replace.is_some() {
+        (None, 0)
+    } else {
         use crate::prompt::PromptKind::*;
         match &app.prompt {
             None => (None, 0),
@@ -649,7 +653,7 @@ pub fn draw(f: &mut Frame, app: &App) {
 
     // cursor position (before the buffer borrow below)
     let cur_row = doc.rope.char_to_line(doc.cursor.min(doc.rope.len_chars()));
-    if app.prompt.is_some() {
+    if app.prompt.is_some() && app.replace.is_none() {
         // The caret belongs on the echo line at the prompt's input position.
         let echo_y = lay.status_y + 1;
         if echo_y < area.height {
@@ -3096,6 +3100,31 @@ mod tests {
         assert!(
             status.contains("replace > [WWW]"),
             "active replace value bracketed: {status:?}"
+        );
+        std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn replace_flow_shows_status_instead_of_find_prompt() {
+        use crate::prompt::{Prompt, PromptField, PromptKind};
+        let mut app = doc_app("foo foo\n");
+        let mut p = Prompt::new(PromptKind::Find, "foo".into());
+        p.replace = "bar".into();
+        p.field = PromptField::Replace;
+        app.prompt = Some(p);
+        app.replace = Some(crate::app::ReplaceFlow { next: 0, done: 0 });
+        app.status = Some((
+            "replace 'foo' → 'bar' at 1:1? [0 done, 2 left] (y/n, a=all, e=stop, Esc)".into(),
+            false,
+        ));
+        let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
+        assert!(
+            echo.contains("replace 'foo' → 'bar'"),
+            "walkthrough hint visible: {echo:?}"
+        );
+        assert!(
+            !echo.contains("find >"),
+            "find prompt must not hide the walkthrough: {echo:?}"
         );
         std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
     }
