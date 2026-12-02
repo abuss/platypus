@@ -200,6 +200,16 @@ pub struct PaletteMenu {
 pub enum PaletteKind {
     Commands,
     Recent,
+    Help(HelpContext),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HelpContext {
+    Edit,
+    Action,
+    Prompt,
+    Sidebar,
+    Terminal,
 }
 
 /// One popup row. Command palette rows carry cmd + static hint; recent-file
@@ -2326,6 +2336,10 @@ impl App {
 
     /// Handle a key event while the completion menu is open.
     fn palette_refilter(&mut self) {
+        let help_seed = match self.palette_menu.as_ref().map(|m| m.kind) {
+            Some(PaletteKind::Help(context)) => Some(self.help_rows(context)),
+            _ => None,
+        };
         let Some(m) = self.palette_menu.as_mut() else {
             return;
         };
@@ -2354,6 +2368,19 @@ impl App {
             // recent_rows re-scores from App.recent (m only borrows palette_menu,
             // disjoint field — the split borrow is fine)
             PaletteKind::Recent => Self::recent_rows(&self.recent.paths, &term),
+            PaletteKind::Help(_) => {
+                let mut scored: Vec<(u32, PaletteRow)> = help_seed
+                    .unwrap_or_default()
+                    .into_iter()
+                    .filter_map(|row| {
+                        let text = format!("{} {}", row.name, row.desc);
+                        crate::picker::subsequence_score(&text, &term)
+                            .map(|score| (score, row))
+                    })
+                    .collect();
+                scored.sort_by_key(|x| std::cmp::Reverse(x.0));
+                scored.into_iter().map(|(_, row)| row).collect()
+            }
         };
         m.sel = 0;
         m.top = 0;
@@ -2405,6 +2432,98 @@ impl App {
             .collect()
     }
 
+    pub fn help_context(&self) -> HelpContext {
+        if self.prompt.is_some() {
+            HelpContext::Prompt
+        } else if self.sidebar.is_some() {
+            HelpContext::Sidebar
+        } else if self.terminal.as_ref().is_some_and(|pane| pane.visible) {
+            HelpContext::Terminal
+        } else {
+            match self.mode {
+                Mode::Edit => HelpContext::Edit,
+                Mode::Action => HelpContext::Action,
+            }
+        }
+    }
+
+    fn help_rows(&self, context: HelpContext) -> Vec<PaletteRow> {
+        let row = |name: &str, desc: &str, cmd: Option<crate::keymap::Command>, hint: Option<&'static str>| PaletteRow {
+            name: name.to_string(),
+            desc: desc.to_string(),
+            cmd,
+            path: None,
+            default_hint: hint,
+        };
+        match context {
+            HelpContext::Edit => vec![
+                row("Esc", "switch to Action mode", Some(crate::keymap::Command::EnterActionMode), Some("Esc")),
+                row("type", "insert text/newline/indent", None, None),
+                row("arrows", "move; Shift extends", None, None),
+                row("Ctrl-A/E", "line start / end", None, None),
+                row("save", "save current buffer", Some(crate::keymap::Command::Save), Some("C-s")),
+                row("undo/redo", "undo / redo", Some(crate::keymap::Command::Undo), Some("C-z/C-y")),
+                row("find", "search/replace prompt", Some(crate::keymap::Command::Find), Some("C-f")),
+                row("open_file", "fuzzy file picker", Some(crate::keymap::Command::OpenSidebarPicker), Some("C-p")),
+                row("file_tree", "project tree sidebar", Some(crate::keymap::Command::OpenSidebarTree), Some("C-b")),
+                row("command_palette", "all commands", Some(crate::keymap::Command::CommandPalette), Some("C-t")),
+            ],
+            HelpContext::Action => vec![
+                row("Esc", "back to Edit mode", Some(crate::keymap::Command::EnterEditMode), Some("Esc")),
+                row("arrows/w/b", "move; word forward/back", None, None),
+                row("f/F", "jump to char on line", None, None),
+                row("Space/x/X", "select char/line/expand", None, None),
+                row("y/p/P/d/c", "yank/paste/delete/change", None, None),
+                row("u/U", "undo / redo", None, None),
+                row("/ n/N", "find / next / previous", Some(crate::keymap::Command::Find), Some("/")),
+                row("%", "jump to matching bracket", Some(crate::keymap::Command::MatchBracket), Some("%")),
+                row("g d/o/g", "goto def/back/lazygit", None, None),
+                row(":  ?", "command / help", Some(crate::keymap::Command::CommandPrefix), Some(":")),
+            ],
+            HelpContext::Prompt => vec![
+                row("type", "edit prompt text", None, None),
+                row("Enter", "submit prompt", None, Some("Enter")),
+                row("Esc", "cancel prompt", None, Some("Esc")),
+                row("Up/Down", "prompt history", None, Some("Up/Down")),
+                row("Tab", "switch field / cycle choice", None, Some("Tab")),
+                row("Ctrl-G/C/Q", "cancel prompt", None, Some("C-g")),
+            ],
+            HelpContext::Sidebar => vec![
+                row("Up/Down", "move through rows", None, Some("Up/Down")),
+                row("Left/Right", "collapse / expand dir", None, Some("Left/Right")),
+                row("type", "filter rows live", None, None),
+                row("Backspace", "remove filter character", None, Some("Backspace")),
+                row("Enter", "open file / toggle dir", None, Some("Enter")),
+                row("Alt-Enter", "make selected dir the root", None, Some("A-Enter")),
+                row("Tab", "toggle expand/collapse", None, Some("Tab")),
+                row("Ctrl-R", "rescan tree", None, Some("C-r")),
+                row("Alt-Left/Right", "resize sidebar", None, Some("A-Left/Right")),
+                row("Esc", "clear filter, then close", None, Some("Esc")),
+            ],
+            HelpContext::Terminal => vec![
+                row("shell keys", "keystrokes pass to the shell", None, None),
+                row("Ctrl-J / Ctrl-\\", "toggle terminal pane", Some(crate::keymap::Command::ToggleTerminal), Some("C-j/C-\\")),
+                row("Ctrl-Q", "quit plat", Some(crate::keymap::Command::Quit), Some("C-q")),
+                row("Ctrl-O", "suspend plat", Some(crate::keymap::Command::Suspend), Some("C-o")),
+                row("Alt-Up/Down", "resize terminal pane", None, Some("A-Up/Down")),
+                row("PageUp/PageDown", "scroll terminal history", None, Some("PgUp/PgDn")),
+            ],
+        }
+    }
+
+    pub fn open_help_menu(&mut self) {
+        let context = self.help_context();
+        self.completion = None;
+        let rows = self.help_rows(context);
+        self.palette_menu = Some(PaletteMenu {
+            filter: String::new(),
+            sel: 0,
+            top: 0,
+            kind: PaletteKind::Help(context),
+            rows,
+        });
+    }
+
     pub fn open_recent_menu(&mut self) {
         if self.recent.paths.is_empty() {
             self.status = Some(("no recent files".into(), true));
@@ -2448,6 +2567,10 @@ impl App {
                 return;
             }
             KeyCode::Enter => {
+                if matches!(m.kind, PaletteKind::Help(_)) {
+                    self.palette_menu = None;
+                    return;
+                }
                 if m.rows.is_empty() {
                     return;
                 }
@@ -2665,6 +2788,10 @@ impl App {
 
     pub fn handle_command(&mut self, cmd: crate::keymap::Command) {
         use crate::keymap::Command::*;
+        if matches!(cmd, Help) {
+            self.open_help_menu();
+            return;
+        }
         if self.prompt.is_some() {
             if self.replace.is_some() {
                 // the replace walkthrough owns the keyboard: bare y/n/a/e act
@@ -2746,6 +2873,7 @@ impl App {
             return;
         }
         match cmd {
+            Help => self.open_help_menu(),
             InsertChar(c) => {
                 let closer = match c {
                     '(' => Some(')'),
@@ -3362,11 +3490,20 @@ impl App {
     /// Order: Prompt > Palette > Completion > Terminal > Sidebar > Normal.
     pub fn key_owner(&self, key: &crossterm::event::KeyEvent) -> KeyOwner {
         use crossterm::event::{KeyCode, KeyModifiers};
-        if self.prompt.is_some() {
-            return KeyOwner::Prompt;
-        }
         if self.palette_menu.is_some() {
             return KeyOwner::Palette;
+        }
+        if crate::keymap::lookup_with(
+            &self.config.keys,
+            self.mode,
+            self.pending,
+            key,
+        ) == Some(crate::keymap::Command::CommandPalette)
+        {
+            return KeyOwner::Normal;
+        }
+        if self.prompt.is_some() {
+            return KeyOwner::Prompt;
         }
         if self.completion.is_some() {
             return KeyOwner::Completion;
@@ -3804,6 +3941,8 @@ impl App {
                     self.handle_command(crate::keymap::Command::OpenDiagnostics);
                 } else if line == "recent" {
                     self.handle_command(crate::keymap::Command::RecentFiles);
+                } else if line == "help" {
+                    self.handle_command(crate::keymap::Command::Help);
                 } else {
                     self.status = Some((format!("unknown command: {line}"), true));
                 }
@@ -4465,8 +4604,8 @@ impl App {
     /// command path wherever possible.
     pub fn handle_mouse(&mut self, w: u16, h: u16, ev: &crossterm::event::MouseEvent) {
         use crossterm::event::{MouseButton, MouseEventKind as MK};
-        if self.prompt.is_some() {
-            return; // a modal prompt owns the screen; ignore the mouse
+        if self.prompt.is_some() && self.palette_menu.is_none() {
+            return; // a modal prompt owns the screen; palette/help has priority
         }
         // Any click closes the hover popup, and the click itself is
         // swallowed — same menu contract as the keyboard (issue #10).
@@ -4817,13 +4956,17 @@ impl App {
             Hit::Nothing | Hit::SidebarHeader => {}
             Hit::PaletteOutside => self.palette_menu = None,
             Hit::PaletteRow(i) => {
-                let (cmd, path) = match self.palette_menu.as_mut() {
+                let (kind, cmd, path) = match self.palette_menu.as_mut() {
                     Some(m) if i < m.rows.len() => {
                         m.sel = i;
-                        (m.rows[m.sel].cmd, m.rows[m.sel].path.clone())
+                        (m.kind, m.rows[m.sel].cmd, m.rows[m.sel].path.clone())
                     }
                     _ => return,
                 };
+                if matches!(kind, PaletteKind::Help(_)) {
+                    self.palette_menu = None;
+                    return;
+                }
                 self.palette_menu = None;
                 match path {
                     Some(p) => self.open_path(&p.to_string_lossy()),
@@ -5562,6 +5705,58 @@ mod tests {
             "file on disk unchanged by discard-close"
         );
         std::fs::remove_file(&a).ok();
+    }
+
+    #[test]
+    fn help_rows_match_supported_context_keys() {
+        let app = App::new(vec![]);
+
+        let edit = app.help_rows(HelpContext::Edit);
+        assert!(edit.iter().any(|r| r.name == "Esc" && r.desc.contains("Action")));
+        assert!(edit.iter().any(|r| r.name == "save" && r.default_hint == Some("C-s")));
+
+        let action = app.help_rows(HelpContext::Action);
+        for key in [
+            "Esc", "arrows/w/b", "f/F", "Space/x/X", "y/p/P/d/c", "u/U", "/ n/N", "%",
+            "g d/o/g", ":  ?",
+        ] {
+            assert!(
+                action.iter().any(|r| r.name == key),
+                "Action help missing {key}"
+            );
+        }
+
+        let sidebar = app.help_rows(HelpContext::Sidebar);
+        assert!(sidebar.iter().any(|r| r.name == "Up/Down" && r.desc.contains("move")));
+        assert!(sidebar
+            .iter()
+            .any(|r| r.name == "Left/Right" && r.desc.contains("collapse")));
+        assert!(
+            !sidebar.iter().any(|r| r.name == "arrows"),
+            "sidebar left/right do not move through rows"
+        );
+
+        let prompt = app.help_rows(HelpContext::Prompt);
+        assert!(prompt.iter().any(|r| r.name == "Enter" && r.desc.contains("submit")));
+        assert!(prompt
+            .iter()
+            .any(|r| r.name == "Ctrl-G/C/Q" && r.desc.contains("cancel")));
+    }
+
+    #[test]
+    fn colon_help_opens_context_sensitive_help() {
+        let mut app = App::new(vec![]);
+        app.mode = Mode::Action;
+        app.handle_command(crate::keymap::Command::CommandPrefix);
+        app.handle_command(crate::keymap::Command::PromptChar('h'));
+        app.handle_command(crate::keymap::Command::PromptChar('e'));
+        app.handle_command(crate::keymap::Command::PromptChar('l'));
+        app.handle_command(crate::keymap::Command::PromptChar('p'));
+        app.handle_command(crate::keymap::Command::PromptSubmit);
+        assert!(matches!(
+            app.palette_menu.as_ref().map(|m| m.kind),
+            Some(PaletteKind::Help(HelpContext::Action))
+        ), "colon :help opens the Help popup");
     }
 
     #[test]
@@ -9276,6 +9471,94 @@ mod palette_tests {
     }
 
     #[test]
+    fn help_menu_opens_in_action_context_and_enter_is_read_only() {
+        let mut app = App::new(vec![]);
+        app.mode = Mode::Action;
+        app.handle_command(crate::keymap::Command::Help);
+        assert!(matches!(
+            app.palette_menu.as_ref().map(|m| m.kind),
+            Some(PaletteKind::Help(HelpContext::Action))
+        ));
+        assert!(!app.palette_menu.as_ref().unwrap().rows.is_empty());
+        app.handle_palette_key(&key(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(app.palette_menu.is_none());
+        assert_eq!(app.mode, Mode::Action);
+        assert!(!app.quit);
+    }
+
+    #[test]
+    fn help_context_and_remap_hints_are_context_aware() {
+        let mut app = App::new(vec![]);
+        assert_eq!(app.help_context(), HelpContext::Edit);
+        app.mode = Mode::Action;
+        assert_eq!(app.help_context(), HelpContext::Action);
+
+        app.prompt = Some(crate::prompt::Prompt::new(
+            crate::prompt::PromptKind::Find,
+            String::new(),
+        ));
+        assert_eq!(app.help_context(), HelpContext::Prompt);
+        app.prompt = None;
+
+        app.config.keys.insert(
+            crate::keymap::parse_key_spec("A-m").unwrap(),
+            Some(crate::keymap::Command::MatchBracket),
+        );
+        app.open_help_menu();
+        let bracket = app
+            .palette_menu
+            .as_ref()
+            .unwrap()
+            .rows
+            .iter()
+            .find(|row| row.name == "%")
+            .expect("Action help should include MatchBracket when remapped");
+        assert_eq!(
+            crate::keymap::key_hint(bracket.cmd.unwrap(), &app.config.keys, bracket.default_hint)
+                .as_deref(),
+            Some("A-m")
+        );
+    }
+
+    #[test]
+    fn help_menu_filters_and_empty_result_stays_open() {
+        let mut app = App::new(vec![]);
+        app.mode = Mode::Action;
+        app.open_help_menu();
+        for c in "match".chars() {
+            app.handle_palette_key(&key(KeyCode::Char(c), KeyModifiers::NONE));
+        }
+        assert!(app.palette_menu.as_ref().unwrap().rows.iter().any(|row| row.name == "%" || row.desc.contains("matching")));
+        app.handle_palette_key(&key(KeyCode::Esc, KeyModifiers::NONE));
+        assert!(app.palette_menu.is_none());
+
+        app.open_help_menu();
+        for c in "zzzz".chars() {
+            app.handle_palette_key(&key(KeyCode::Char(c), KeyModifiers::NONE));
+        }
+        assert!(app.palette_menu.as_ref().unwrap().rows.is_empty());
+        app.handle_palette_key(&key(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(app.palette_menu.is_none(), "empty help filter closes on Enter read-only");
+    }
+
+    #[test]
+    fn help_palette_filter_enter_opens_help_not_nothing() {
+        let mut app = App::new(vec![]);
+        app.mode = Mode::Action;
+        app.handle_command(crate::keymap::Command::CommandPalette);
+        for c in "help".chars() {
+            app.handle_palette_key(&key(KeyCode::Char(c), KeyModifiers::NONE));
+        }
+        let menu = app.palette_menu.as_ref().unwrap();
+        assert_eq!(menu.rows.first().map(|row| row.name.as_str()), Some("help"));
+        app.handle_palette_key(&key(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(matches!(
+            app.palette_menu.as_ref().map(|m| m.kind),
+            Some(PaletteKind::Help(HelpContext::Action))
+        ), "Enter on help palette row opens Help");
+    }
+
+    #[test]
     fn palette_enter_runs_then_closes() {
         let p = std::env::temp_dir().join(format!("plat-pal-save-{:?}.rs", std::thread::current().id()));
         std::fs::write(&p, "x\n").unwrap();
@@ -9745,6 +10028,44 @@ mod mouse_tests {
             app.sidebar.is_none(),
             "opening the palette already closed the sidebar"
         );
+    }
+
+    #[test]
+    fn help_popup_click_is_read_only_and_outside_dismisses() {
+        let mut app = App::new(vec![]);
+        app.mode = Mode::Action;
+        app.handle_command(Command::Help);
+        let a = Rect::new(0, 0, 80, 24);
+        let menu = app.palette_menu.as_ref().unwrap();
+        let g = crate::render::popup_geom(a, &app, menu);
+        assert!(g.show_n > 0);
+        click(&mut app, g.x0 + 1, g.y0 + 2, K);
+        assert!(app.palette_menu.is_none(), "inside Help row closes without executing");
+        assert_eq!(app.mode, Mode::Action);
+        assert!(!app.quit);
+
+        app.handle_command(Command::Help);
+        let esc_row = app
+            .palette_menu
+            .as_ref()
+            .unwrap()
+            .rows
+            .iter()
+            .position(|row| row.name.contains("Esc"))
+            .unwrap();
+        let g = crate::render::popup_geom(
+            Rect::new(0, 0, 80, 24),
+            &app,
+            app.palette_menu.as_ref().unwrap(),
+        );
+        click(&mut app, g.x0 + 1, g.y0 + 2 + esc_row as u16, K);
+        assert!(app.palette_menu.is_none(), "Esc Help row closes popup");
+        assert_eq!(app.mode, Mode::Action, "Help row must be read-only");
+
+        app.handle_command(Command::Help);
+        click(&mut app, 0, 0, K);
+        assert!(app.palette_menu.is_none(), "outside click dismisses Help");
+        assert_eq!(app.mode, Mode::Action);
     }
 
     #[test]
@@ -10646,6 +10967,35 @@ mod terminal_tests {
             KeyOwner::Prompt,
             "prompt must own keys over visible terminal"
         );
+    }
+
+    #[test]
+    fn palette_help_beats_prompt_key_owner_and_mouse_modal() {
+        let mut app = app_with_visible_terminal();
+        app.handle_command(Command::Find);
+        assert_eq!(
+            app.key_owner(&key(KeyCode::Char('t'), KeyModifiers::CONTROL)),
+            KeyOwner::Normal,
+            "C-t remains global in prompts"
+        );
+        app.handle_command(Command::Help);
+        let k = key(KeyCode::Esc, KeyModifiers::NONE);
+        assert_eq!(app.key_owner(&k), KeyOwner::Palette);
+
+        // Mouse handling must also allow the Help/palette to receive the click.
+        for kind in [
+            crossterm::event::MouseEventKind::Down(crossterm::event::MouseButton::Left),
+            crossterm::event::MouseEventKind::Up(crossterm::event::MouseButton::Left),
+        ] {
+            app.handle_mouse(80, 24, &crossterm::event::MouseEvent {
+                kind,
+                column: 0,
+                row: 0,
+                modifiers: KeyModifiers::NONE,
+            });
+        }
+        assert!(app.palette_menu.is_none(), "outside Help click dismisses palette before prompt");
+        assert!(app.prompt.is_some(), "prompt remains open under Help");
     }
 
     #[test]

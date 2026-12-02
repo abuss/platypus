@@ -262,6 +262,34 @@ pub(crate) struct PopGeom {
     pub(crate) show_n: usize,
 }
 
+fn palette_filter_line(menu: &crate::app::PaletteMenu) -> String {
+    match menu.kind {
+        crate::app::PaletteKind::Help(context) => {
+            let label = match context {
+                crate::app::HelpContext::Edit => "Edit",
+                crate::app::HelpContext::Action => "Action",
+                crate::app::HelpContext::Prompt => "Prompt",
+                crate::app::HelpContext::Sidebar => "Sidebar",
+                crate::app::HelpContext::Terminal => "Terminal",
+            };
+            if menu.filter.is_empty() {
+                format!("Help: {label}")
+            } else {
+                format!("Help: {label} > {}", menu.filter)
+            }
+        }
+        _ => format!("> {}", menu.filter),
+    }
+}
+
+fn row_hint(it: &crate::app::PaletteRow, keys: &crate::keymap::KeyMap) -> String {
+    match it.cmd {
+        Some(c) => crate::keymap::key_hint(c, keys, it.default_hint),
+        None => it.default_hint.map(|s| s.to_string()),
+    }
+    .unwrap_or_default()
+}
+
 pub(crate) fn popup_geom(
     area: ratatui::layout::Rect,
     app: &App,
@@ -271,23 +299,22 @@ pub(crate) fn popup_geom(
         .min(menu.rows.len())
         .min(area.height.saturating_sub(4) as usize); // border + filter + border = 3 extra rows
     // Popup width: longest content line, capped at area.width-2
-    let mut content_w = format!("> {}", menu.filter).chars().count();
+    let mut content_w = palette_filter_line(menu).chars().count();
     for it in menu.rows[menu.top..].iter().take(show_n) {
         let name: String = it.name.chars().take(40).collect();
         let desc: String = it.desc.chars().take(28).collect();
-        let hint = it
-            .cmd
-            .and_then(|c| crate::keymap::key_hint(c, &app.config.keys, it.default_hint))
-            .unwrap_or_default();
+        let hint = row_hint(it, &app.config.keys);
         content_w = content_w.max(format!("{:<16}{:<28}{}", name, desc, hint).chars().count());
     }
     let w = (content_w as u16 + 2)
         .min(area.width.saturating_sub(2))
-        .max(4);
+        .max(4)
+        .min(area.width);
     // Height: border-top + filter + rows + border-bottom
     let h = (show_n as u16 + 3)
         .min(area.height.saturating_sub(2))
-        .max(3);
+        .max(3)
+        .min(area.height);
     PopGeom {
         // Center
         x0: (area.width.saturating_sub(w)) / 2,
@@ -314,14 +341,11 @@ fn render_palette(buf: &mut ratatui::buffer::Buffer, area: ratatui::layout::Rect
         .map(|it| {
             let name: String = it.name.chars().take(40).collect();
             let desc: String = it.desc.chars().take(28).collect();
-            let hint = it
-                .cmd
-                .and_then(|c| crate::keymap::key_hint(c, &app.config.keys, it.default_hint))
-                .unwrap_or_default();
+            let hint = row_hint(it, &app.config.keys);
             format!("{:<16}{:<28}{}", name, desc, hint)
         })
         .collect();
-    let filter_line = format!("> {}", menu.filter);
+    let filter_line = palette_filter_line(menu);
 
     let sel_style = app.palette.palette_sel;
 
@@ -2454,6 +2478,34 @@ mod tests {
             row_text.contains("save") && row_text.contains("C-s"),
             "row shows name + hint: {row_text:?}"
         );
+    }
+
+    #[test]
+    fn help_popup_renders_context_title() {
+        let mut app = App::new(vec![]);
+        app.mode = crate::app::Mode::Action;
+        app.handle_command(crate::keymap::Command::Help);
+        let buf = buffer_of(&app, 80, 24);
+        let mut rendered = String::new();
+        for y in 0..24u16 {
+            for x in 0..80u16 {
+                rendered.push(buf[(x, y)].symbol().chars().next().unwrap_or(' '));
+            }
+            rendered.push('\n');
+        }
+        assert!(rendered.contains("Help: Action"), "help title painted: {rendered:?}");
+        assert!(rendered.contains("Esc") && rendered.contains("Edit mode"), "context row painted");
+    }
+
+    #[test]
+    fn help_popup_geometry_clamps_to_tiny_terminal() {
+        let mut app = App::new(vec![]);
+        app.mode = crate::app::Mode::Action;
+        app.handle_command(crate::keymap::Command::Help);
+        let menu = app.palette_menu.as_ref().unwrap();
+        let g = popup_geom(ratatui::layout::Rect::new(0, 0, 1, 1), &app, menu);
+        assert!(g.w <= 1);
+        assert!(g.h <= 1);
     }
 
     #[test]

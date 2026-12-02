@@ -101,7 +101,8 @@ Ctrl-A/Ctrl-E (line start/end). Everything else types.
 | `c` | change: delete selection, enter Edit |
 | `/` | find (**regex**, live preview while typing); `n`/`N` cycle, wrapping at buffer edges; reports "no matches" |
 | `u` / `U` | undo / redo |
-| `:` | commands: `w [path]`, `q` (close buffer — also the close path now that `Ctrl-W` jumps words), `wq`, `e path`, `cd [dir]` (`~` expands; an open tree/picker re-roots), `format` |
+| `?` | context-sensitive help popup for the current mode/context |
+| `:` | commands: `w [path]`, `q` (close buffer — also the close path now that `Ctrl-W` jumps words), `wq`, `e path`, `cd [dir]` (`~` expands; an open tree/picker re-roots), `format`, `help` |
 
 Prompts own the keyboard and live on the bottom **echo line** — the terminal
 caret sits right at the input position there, like Helix's command line.
@@ -972,7 +973,8 @@ diagnostics list view, incremental sync (full-text only today), auto-download se
 
 ## Command palette
 
-`C-t` opens a centered popup with all 28 available commands, their descriptions, and live key hints.
+`C-t` opens a centered popup with all available commands, their descriptions, and live key hints.
+The `help` command opens a compact context-sensitive keybinding popup; `?` opens it in Action mode.
 Type to filter by subsequence match (e.g. `save` narrows to Save / Save As). `↑`/`↓` select;
 `Enter` runs the highlighted command through the normal command path; `Esc` closes.
 
