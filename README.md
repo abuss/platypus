@@ -102,7 +102,7 @@ Ctrl-A/Ctrl-E (line start/end). Everything else types.
 | `/` | find (**regex**, live preview while typing); `n`/`N` cycle, wrapping at buffer edges; reports "no matches" |
 | `u` / `U` | undo / redo |
 | `?` | context-sensitive help popup for the current mode/context |
-| `:` | commands: `w [path]`, `q` (close buffer — also the close path now that `Ctrl-W` jumps words), `wq`, `e path`, `cd [dir]` (`~` expands; an open tree/picker re-roots), `format` |
+| `:` | commands: `w [path]`, `q` (close buffer — also the close path now that `Ctrl-W` jumps words), `wq`, `e path`, `cd [dir]` (`~` expands; an open tree/picker re-roots), `format`, `help` |
 
 Prompts own the keyboard and live on the bottom **echo line** — the terminal
 caret sits right at the input position there, like Helix's command line.

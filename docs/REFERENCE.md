@@ -239,6 +239,7 @@ your terminal actually sends.
 | `:codeaction` | LSP code-action picker for the selection/caret |
 | `:diagnostics` | list LSP diagnostics for the current buffer |
 | `:recent` | recent-files picker |
+| `:help` | context-sensitive keybindings for the current mode/context |
 
 An unknown command prints `unknown command: <x>` in the echo line.
 

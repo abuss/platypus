@@ -3939,6 +3939,8 @@ impl App {
                     self.handle_command(crate::keymap::Command::OpenDiagnostics);
                 } else if line == "recent" {
                     self.handle_command(crate::keymap::Command::RecentFiles);
+                } else if line == "help" {
+                    self.handle_command(crate::keymap::Command::Help);
                 } else {
                     self.status = Some((format!("unknown command: {line}"), true));
                 }
@@ -5701,6 +5703,22 @@ mod tests {
             "file on disk unchanged by discard-close"
         );
         std::fs::remove_file(&a).ok();
+    }
+
+    #[test]
+    fn colon_help_opens_context_sensitive_help() {
+        let mut app = App::new(vec![]);
+        app.mode = Mode::Action;
+        app.handle_command(crate::keymap::Command::CommandPrefix);
+        app.handle_command(crate::keymap::Command::PromptChar('h'));
+        app.handle_command(crate::keymap::Command::PromptChar('e'));
+        app.handle_command(crate::keymap::Command::PromptChar('l'));
+        app.handle_command(crate::keymap::Command::PromptChar('p'));
+        app.handle_command(crate::keymap::Command::PromptSubmit);
+        assert!(matches!(
+            app.palette_menu.as_ref().map(|m| m.kind),
+            Some(PaletteKind::Help(HelpContext::Action))
+        ), "colon :help opens the Help popup");
     }
 
     #[test]
