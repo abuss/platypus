@@ -325,6 +325,18 @@ impl Document {
         self.selections.last().and_then(|s| s.range())
     }
 
+    /// True when the caret is inside a string/comment according to tree-sitter.
+    pub fn in_string_or_comment(&self) -> bool {
+        let Some(syn) = &self.syntax else {
+            return false;
+        };
+        let cursor = self.cursor.min(self.rope.len_chars());
+        let line = self.rope.char_to_line(cursor);
+        let byte = self.rope.char_to_byte(cursor);
+        let pt = tree_sitter::Point::new(line, byte - self.rope.line_to_byte(line));
+        syn.is_in_string_or_comment(pt, byte)
+    }
+
     /// Regex search over the whole document; matches are char-offset ranges.
     /// An invalid pattern is reported and the previous matches stay live, so
     /// live search while typing an incomplete regex never blanks the highlights.

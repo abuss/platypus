@@ -2881,8 +2881,16 @@ impl App {
                     '{' => Some('}'),
                     _ => None,
                 };
-                if let Some(close) = closer {
-                    self.edit_with_selection(&format!("{c}{close}"), 1);
+                let literal = matches!(c, '(' | ')' | '[' | ']' | '{' | '}')
+                    && self.doc().in_string_or_comment();
+                if literal {
+                    self.edit_with_selection(&c.to_string(), 1);
+                } else if let Some(close) = closer {
+                    if self.doc().selection().is_some() {
+                        self.wrap_selection(c, close);
+                    } else {
+                        self.edit_with_selection(&format!("{c}{close}"), 1);
+                    }
                 } else if matches!(c, ')' | ']' | '}') {
                     let skip = {
                         let d = self.doc();
@@ -4710,6 +4718,24 @@ impl App {
         }
     }
 
+    /// Wrap the active selection in one rope edit so undo stays one step.
+    /// The selected text remains selected inside the new pair.
+    fn wrap_selection(&mut self, open: char, close: char) {
+        let Some((a, b)) = self.doc().selection() else {
+            return;
+        };
+        let selected = self.doc().rope.slice(a..b).to_string();
+        let wrapped = format!("{open}{selected}{close}");
+        let d = self.doc_mut();
+        d.selections.clear();
+        d.edit(a, &wrapped, b - a);
+        d.selections.push(crate::document::Selection {
+            anchor: a + 1,
+            head: b + 1,
+        });
+        d.cursor = b + 1;
+    }
+
     /// Move current line or selected lines up/down (Alt-Up/Alt-Down).
     fn move_line(&mut self, down: bool) {
         let d = self.doc_mut();
@@ -5855,6 +5881,105 @@ mod tests {
             assert_eq!(app.doc().rope.to_string(), want, "no duplicate closer");
             assert_eq!(app.doc().cursor, 2, "caret past the closer");
         }
+    }
+
+    fn syntax_app(content: &str) -> App {
+        let mut app = App::new(vec![]);
+        app.doc_mut().path = Some(std::path::PathBuf::from("test.rs"));
+        app.doc_mut().rope = ropey::Rope::from_str(content);
+        app.ensure_syntax(20);
+        app
+    }
+
+    #[test]
+    fn typing_open_bracket_inside_string_or_comment_inserts_literal() {
+        for (content, cursor, open, want) in [
+            ("let s = \"a\";\n", 10, '(', "let s = \"a(\";\n"),
+            ("// hi\n", 5, '(', "// hi(\n"),
+            ("/* hi */\n", 5, '{', "/* hi{ */\n"),
+        ] {
+            let mut app = syntax_app(content);
+            app.doc_mut().cursor = cursor;
+            app.handle_command(Command::InsertChar(open));
+            assert_eq!(app.doc().rope.to_string(), want, "content {content:?}");
+            assert_eq!(app.doc().cursor, cursor + 1);
+        }
+    }
+
+    #[test]
+    fn typing_close_bracket_inside_string_inserts_literal_instead_of_skipping() {
+        let mut app = syntax_app("let s = \"a)\";\n");
+        app.doc_mut().cursor = 10;
+        app.handle_command(Command::InsertChar(')'));
+        assert_eq!(app.doc().rope.to_string(), "let s = \"a))\";\n");
+        assert_eq!(app.doc().cursor, 11);
+    }
+
+    #[test]
+    fn typing_open_bracket_before_string_or_comment_still_auto_closes() {
+        for (content, cursor, want) in [
+            ("let s = \"a\";\n", 8, "let s = ()\"a\";\n"),
+            ("// hi\n", 0, "()// hi\n"),
+        ] {
+            let mut app = syntax_app(content);
+            app.doc_mut().cursor = cursor;
+            app.handle_command(Command::InsertChar('('));
+            assert_eq!(app.doc().rope.to_string(), want, "content {content:?}");
+            assert_eq!(app.doc().cursor, cursor + 1);
+        }
+    }
+
+    #[test]
+    fn typing_open_bracket_wraps_active_selection() {
+        for (open, close) in [('(', ')'), ('[', ']'), ('{', '}')] {
+            let mut app = App::new(vec![]);
+            app.doc_mut().rope = ropey::Rope::from_str("foo");
+            app.doc_mut().selections = vec![crate::document::Selection { anchor: 0, head: 3 }];
+            app.doc_mut().cursor = 3;
+            app.handle_command(Command::InsertChar(open));
+            assert_eq!(
+                app.doc().rope.to_string(),
+                format!("{open}foo{close}"),
+                "open {open}"
+            );
+            assert_eq!(
+                app.doc().selection(),
+                Some((1, 4)),
+                "wrapped text stays selected"
+            );
+            assert_eq!(app.doc().cursor, 4);
+        }
+    }
+
+    #[test]
+    fn selection_inside_string_gets_literal_bracket() {
+        let mut app = syntax_app("let s = \"ab\";\n");
+        app.doc_mut().selections = vec![crate::document::Selection {
+            anchor: 9,
+            head: 11,
+        }];
+        app.doc_mut().cursor = 11;
+        app.handle_command(Command::InsertChar('('));
+        assert_eq!(app.doc().rope.to_string(), "let s = \"(\";\n");
+        assert_eq!(app.doc().cursor, 10);
+    }
+
+    #[test]
+    fn auto_pair_and_selection_wrap_are_one_undo_step() {
+        let mut app = App::new(vec![]);
+        app.handle_command(Command::InsertChar('('));
+        assert_eq!(app.doc().rope.to_string(), "()");
+        app.handle_command(Command::Undo);
+        assert_eq!(app.doc().rope.to_string(), "");
+
+        let mut app = App::new(vec![]);
+        app.doc_mut().rope = ropey::Rope::from_str("foo");
+        app.doc_mut().selections = vec![crate::document::Selection { anchor: 0, head: 3 }];
+        app.doc_mut().cursor = 3;
+        app.handle_command(Command::InsertChar('('));
+        assert_eq!(app.doc().rope.to_string(), "(foo)");
+        app.handle_command(Command::Undo);
+        assert_eq!(app.doc().rope.to_string(), "foo");
     }
 
     #[test]

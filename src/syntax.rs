@@ -1,6 +1,6 @@
 use ratatui::style::Style;
 use std::path::Path;
-use tree_sitter::{InputEdit, Parser, Point, QueryCursor, Range, Tree};
+use tree_sitter::{InputEdit, Node, Parser, Point, QueryCursor, Range, Tree};
 use tree_sitter_highlight::HighlightConfiguration;
 
 /// Lines of context added on each side of the viewport for the parse window.
@@ -150,6 +150,32 @@ fn byte_offset_to_point(text: &str, byte: usize) -> Point {
     Point::new(row, col)
 }
 
+/// Node kinds that hold string, char, heredoc, or comment text.
+fn literal_kind(kind: &str) -> bool {
+    kind.contains("string")
+        || kind.contains("comment")
+        || kind.contains("heredoc")
+        || matches!(
+            kind,
+            "char_literal" | "character" | "rune_literal" | "quoted_key"
+        )
+}
+
+/// Whether a comment node is a line comment (as opposed to a closed block
+/// comment). Only line comments extend to EOL, so only they accept a caret at
+/// their end position.
+fn line_comment(node: Node, bytes: &[u8]) -> bool {
+    match node.kind() {
+        "line_comment" => true,
+        "block_comment" => false,
+        "comment" => {
+            let text = node.utf8_text(bytes).unwrap_or("");
+            !(text.starts_with("/*") || text.starts_with("--[[") || text.starts_with("--[="))
+        }
+        _ => false,
+    }
+}
+
 /// Human label for structural nodes (fn/class/impl/struct/enum/trait),
 /// "kind name" via the name/type field; None for everything else (#56).
 fn symbol_label(node: tree_sitter::Node, bytes: &[u8]) -> Option<String> {
@@ -218,6 +244,56 @@ impl SyntaxState {
         out.reverse();
         out
     }
+
+    /// True when the caret byte is inside a string, char, heredoc, or comment.
+    /// Node ranges are half-open: the opening delimiter is outside so typing a
+    /// bracket before a literal still auto-closes, while a caret at the end of
+    /// a line comment counts as inside (it is still comment text).
+    pub fn is_in_string_or_comment(&self, pt: Point, byte: usize) -> bool {
+        let Some(tree) = &self.tree else {
+            return false;
+        };
+        if byte > self.shadow.len() {
+            return false; // syntax state lags the rope; let auto-close win
+        }
+        let bytes = self.shadow.as_bytes();
+        let Some(node) = tree.root_node().descendant_for_point_range(pt, pt) else {
+            return false;
+        };
+        let mut cur = Some(node);
+        while let Some(n) = cur {
+            if literal_kind(n.kind())
+                && byte > n.start_byte()
+                && (byte < n.end_byte() || (byte == n.end_byte() && line_comment(n, bytes)))
+            {
+                return true;
+            }
+            cur = n.parent();
+        }
+        // At EOL the caret sits just past the last char of a line comment, so
+        // descendant_for_point_range returns the parent. Probe the previous
+        // char's node instead, and accept only a line comment ending there.
+        if byte > 0 {
+            let prev = self.shadow[..byte]
+                .char_indices()
+                .next_back()
+                .map(|(i, _)| i);
+            if let Some(prev) = prev {
+                let prev_pt = byte_offset_to_point(&self.shadow, prev);
+                let mut cur = tree
+                    .root_node()
+                    .descendant_for_point_range(prev_pt, prev_pt);
+                while let Some(n) = cur {
+                    if n.end_byte() == byte && line_comment(n, bytes) {
+                        return true;
+                    }
+                    cur = n.parent();
+                }
+            }
+        }
+        false
+    }
+
     pub fn build(
         lang: &'static str,
         text: &str,
