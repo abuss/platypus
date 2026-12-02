@@ -9486,6 +9486,23 @@ mod palette_tests {
     }
 
     #[test]
+    fn help_palette_filter_enter_opens_help_not_nothing() {
+        let mut app = App::new(vec![]);
+        app.mode = Mode::Action;
+        app.handle_command(crate::keymap::Command::CommandPalette);
+        for c in "help".chars() {
+            app.handle_palette_key(&key(KeyCode::Char(c), KeyModifiers::NONE));
+        }
+        let menu = app.palette_menu.as_ref().unwrap();
+        assert_eq!(menu.rows.first().map(|row| row.name.as_str()), Some("help"));
+        app.handle_palette_key(&key(KeyCode::Enter, KeyModifiers::NONE));
+        assert!(matches!(
+            app.palette_menu.as_ref().map(|m| m.kind),
+            Some(PaletteKind::Help(HelpContext::Action))
+        ), "Enter on help palette row opens Help");
+    }
+
+    #[test]
     fn palette_enter_runs_then_closes() {
         let p = std::env::temp_dir().join(format!("plat-pal-save-{:?}.rs", std::thread::current().id()));
         std::fs::write(&p, "x\n").unwrap();

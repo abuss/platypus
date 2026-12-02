@@ -996,7 +996,7 @@ pub fn lookup(mode: Mode, pending: Option<Pending>, key: &KeyEvent) -> Option<Co
             KeyCode::Char('%') if plain || key.modifiers == KeyModifiers::SHIFT => {
                 Some(Command::MatchBracket)
             }
-            KeyCode::Char('?') if plain => Some(Command::Help),
+            KeyCode::Char('?') => Some(Command::Help),
             KeyCode::Char(':') if key.modifiers == KeyModifiers::NONE || key.modifiers == KeyModifiers::SHIFT => Some(Command::CommandPrefix),
             KeyCode::Char(';') => Some(Command::CommandPrefix), // Shift-; on US keyboards might arrive as Char(';')
             KeyCode::Char('[') if plain => Some(Command::PrevDiagnostic),
@@ -2221,11 +2221,36 @@ mod task8_tests {
         );
         assert_eq!(
             lookup(
+                Mode::Action,
+                None,
+                &key(KeyCode::Char('?'), KeyModifiers::SHIFT),
+            ),
+            Some(Command::Help)
+        );
+        assert_eq!(
+            lookup(
+                Mode::Action,
+                None,
+                &key(KeyCode::Char('/'), KeyModifiers::SHIFT),
+            ),
+            Some(Command::Help)
+        );
+        assert_eq!(
+            lookup(
                 Mode::Edit,
                 None,
                 &key(KeyCode::Char('?'), KeyModifiers::NONE),
             ),
             Some(Command::InsertChar('?'))
+        );
+        assert_eq!(
+            lookup_with(
+                &KeyMap::new(),
+                Mode::Action,
+                None,
+                &key(KeyCode::Char('/'), KeyModifiers::SHIFT),
+            ),
+            Some(Command::Help)
         );
         assert_eq!(command_by_name("help"), Some(Command::Help));
         assert!(PALETTE_ITEMS.iter().any(|it| it.name == "help"
