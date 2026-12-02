@@ -282,6 +282,14 @@ fn palette_filter_line(menu: &crate::app::PaletteMenu) -> String {
     }
 }
 
+fn row_hint(it: &crate::app::PaletteRow, keys: &crate::keymap::KeyMap) -> String {
+    match it.cmd {
+        Some(c) => crate::keymap::key_hint(c, keys, it.default_hint),
+        None => it.default_hint.map(|s| s.to_string()),
+    }
+    .unwrap_or_default()
+}
+
 pub(crate) fn popup_geom(
     area: ratatui::layout::Rect,
     app: &App,
@@ -295,10 +303,7 @@ pub(crate) fn popup_geom(
     for it in menu.rows[menu.top..].iter().take(show_n) {
         let name: String = it.name.chars().take(40).collect();
         let desc: String = it.desc.chars().take(28).collect();
-        let hint = it
-            .cmd
-            .and_then(|c| crate::keymap::key_hint(c, &app.config.keys, it.default_hint))
-            .unwrap_or_default();
+        let hint = row_hint(it, &app.config.keys);
         content_w = content_w.max(format!("{:<16}{:<28}{}", name, desc, hint).chars().count());
     }
     let w = (content_w as u16 + 2)
@@ -336,10 +341,7 @@ fn render_palette(buf: &mut ratatui::buffer::Buffer, area: ratatui::layout::Rect
         .map(|it| {
             let name: String = it.name.chars().take(40).collect();
             let desc: String = it.desc.chars().take(28).collect();
-            let hint = it
-                .cmd
-                .and_then(|c| crate::keymap::key_hint(c, &app.config.keys, it.default_hint))
-                .unwrap_or_default();
+            let hint = row_hint(it, &app.config.keys);
             format!("{:<16}{:<28}{}", name, desc, hint)
         })
         .collect();
@@ -2492,7 +2494,7 @@ mod tests {
             rendered.push('\n');
         }
         assert!(rendered.contains("Help: Action"), "help title painted: {rendered:?}");
-        assert!(rendered.contains("Esc") && rendered.contains("enter edit mode"), "context row painted");
+        assert!(rendered.contains("Esc") && rendered.contains("Edit mode"), "context row painted");
     }
 
     #[test]

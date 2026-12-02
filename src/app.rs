@@ -2457,54 +2457,56 @@ impl App {
         };
         match context {
             HelpContext::Edit => vec![
-                row("Esc", "enter action mode", Some(crate::keymap::Command::EnterActionMode), Some("Esc")),
-                row("Enter", "insert newline", Some(crate::keymap::Command::InsertNewline), Some("Enter")),
-                row("Tab", "indent", Some(crate::keymap::Command::Indent), Some("Tab")),
-                row("arrows", "move caret; Shift extends selection", None, None),
+                row("Esc", "switch to Action mode", Some(crate::keymap::Command::EnterActionMode), Some("Esc")),
+                row("type", "insert text/newline/indent", None, None),
+                row("arrows", "move; Shift extends", None, None),
+                row("Ctrl-A/E", "line start / end", None, None),
                 row("save", "save current buffer", Some(crate::keymap::Command::Save), Some("C-s")),
-                row("undo", "undo last edit", Some(crate::keymap::Command::Undo), Some("C-z")),
-                row("redo", "redo last undone edit", Some(crate::keymap::Command::Redo), Some("C-y")),
-                row("find", "search text", Some(crate::keymap::Command::Find), Some("C-f")),
-                row("open_file", "open fuzzy file picker", Some(crate::keymap::Command::OpenSidebarPicker), Some("C-p")),
-                row("command_palette", "open all commands", Some(crate::keymap::Command::CommandPalette), Some("C-t")),
+                row("undo/redo", "undo / redo", Some(crate::keymap::Command::Undo), Some("C-z/C-y")),
+                row("find", "search/replace prompt", Some(crate::keymap::Command::Find), Some("C-f")),
+                row("open_file", "fuzzy file picker", Some(crate::keymap::Command::OpenSidebarPicker), Some("C-p")),
+                row("file_tree", "project tree sidebar", Some(crate::keymap::Command::OpenSidebarTree), Some("C-b")),
+                row("command_palette", "all commands", Some(crate::keymap::Command::CommandPalette), Some("C-t")),
             ],
             HelpContext::Action => vec![
+                row("Esc", "back to Edit mode", Some(crate::keymap::Command::EnterEditMode), Some("Esc")),
                 row("arrows/w/b", "move; word forward/back", None, None),
-                row("Space", "start character selection", Some(crate::keymap::Command::BeginSelectChar), Some("Space")),
-                row("x/X", "select line / expand selection", None, None),
-                row("y/p/P/d/c", "yank / paste / delete / change", None, None),
+                row("f/F", "jump to char on line", None, None),
+                row("Space/x/X", "select char/line/expand", None, None),
+                row("y/p/P/d/c", "yank/paste/delete/change", None, None),
                 row("u/U", "undo / redo", None, None),
-                row("/", "find text", Some(crate::keymap::Command::Find), Some("/")),
+                row("/ n/N", "find / next / previous", Some(crate::keymap::Command::Find), Some("/")),
                 row("%", "jump to matching bracket", Some(crate::keymap::Command::MatchBracket), Some("%")),
-                row("g d/o/g", "definition / jump back / lazygit", None, None),
-                row("Esc", "enter edit mode", Some(crate::keymap::Command::EnterEditMode), Some("Esc")),
-                row(":", "open colon commands", Some(crate::keymap::Command::CommandPrefix), Some(":")),
+                row("g d/o/g", "goto def/back/lazygit", None, None),
+                row(":  ?", "command / help", Some(crate::keymap::Command::CommandPrefix), Some(":")),
             ],
             HelpContext::Prompt => vec![
-                row("printable", "edit prompt text", None, None),
+                row("type", "edit prompt text", None, None),
                 row("Enter", "submit prompt", None, Some("Enter")),
                 row("Esc", "cancel prompt", None, Some("Esc")),
                 row("Up/Down", "prompt history", None, Some("Up/Down")),
-                row("Tab", "switch prompt field", None, Some("Tab")),
-                row("Ctrl-G/C/Q", "cancel prompt", None, None),
+                row("Tab", "switch field / cycle choice", None, Some("Tab")),
+                row("Ctrl-G/C/Q", "cancel prompt", None, Some("C-g")),
             ],
             HelpContext::Sidebar => vec![
-                row("arrows", "move through rows", None, None),
-                row("type", "filter rows", None, None),
+                row("Up/Down", "move through rows", None, Some("Up/Down")),
+                row("Left/Right", "collapse / expand dir", None, Some("Left/Right")),
+                row("type", "filter rows live", None, None),
                 row("Backspace", "remove filter character", None, Some("Backspace")),
-                row("Enter", "open/expand selected row", None, Some("Enter")),
-                row("Tab", "toggle selected directory", None, Some("Tab")),
-                row("Esc", "clear filter, then close", None, Some("Esc")),
+                row("Enter", "open file / toggle dir", None, Some("Enter")),
+                row("Alt-Enter", "make selected dir the root", None, Some("A-Enter")),
+                row("Tab", "toggle expand/collapse", None, Some("Tab")),
                 row("Ctrl-R", "rescan tree", None, Some("C-r")),
-                row("Alt-left/right", "resize sidebar", None, None),
+                row("Alt-Left/Right", "resize sidebar", None, Some("A-Left/Right")),
+                row("Esc", "clear filter, then close", None, Some("Esc")),
             ],
             HelpContext::Terminal => vec![
-                row("shell keys", "keystrokes pass to shell", None, None),
-                row("Ctrl-\\", "toggle terminal pane", Some(crate::keymap::Command::ToggleTerminal), Some("C-\\")),
+                row("shell keys", "keystrokes pass to the shell", None, None),
+                row("Ctrl-J / Ctrl-\\", "toggle terminal pane", Some(crate::keymap::Command::ToggleTerminal), Some("C-j/C-\\")),
                 row("Ctrl-Q", "quit plat", Some(crate::keymap::Command::Quit), Some("C-q")),
                 row("Ctrl-O", "suspend plat", Some(crate::keymap::Command::Suspend), Some("C-o")),
-                row("Alt-Up/Down", "resize terminal pane", None, None),
-                row("PageUp/PageDown", "scroll terminal history", None, None),
+                row("Alt-Up/Down", "resize terminal pane", None, Some("A-Up/Down")),
+                row("PageUp/PageDown", "scroll terminal history", None, Some("PgUp/PgDn")),
             ],
         }
     }
@@ -5703,6 +5705,42 @@ mod tests {
             "file on disk unchanged by discard-close"
         );
         std::fs::remove_file(&a).ok();
+    }
+
+    #[test]
+    fn help_rows_match_supported_context_keys() {
+        let app = App::new(vec![]);
+
+        let edit = app.help_rows(HelpContext::Edit);
+        assert!(edit.iter().any(|r| r.name == "Esc" && r.desc.contains("Action")));
+        assert!(edit.iter().any(|r| r.name == "save" && r.default_hint == Some("C-s")));
+
+        let action = app.help_rows(HelpContext::Action);
+        for key in [
+            "Esc", "arrows/w/b", "f/F", "Space/x/X", "y/p/P/d/c", "u/U", "/ n/N", "%",
+            "g d/o/g", ":  ?",
+        ] {
+            assert!(
+                action.iter().any(|r| r.name == key),
+                "Action help missing {key}"
+            );
+        }
+
+        let sidebar = app.help_rows(HelpContext::Sidebar);
+        assert!(sidebar.iter().any(|r| r.name == "Up/Down" && r.desc.contains("move")));
+        assert!(sidebar
+            .iter()
+            .any(|r| r.name == "Left/Right" && r.desc.contains("collapse")));
+        assert!(
+            !sidebar.iter().any(|r| r.name == "arrows"),
+            "sidebar left/right do not move through rows"
+        );
+
+        let prompt = app.help_rows(HelpContext::Prompt);
+        assert!(prompt.iter().any(|r| r.name == "Enter" && r.desc.contains("submit")));
+        assert!(prompt
+            .iter()
+            .any(|r| r.name == "Ctrl-G/C/Q" && r.desc.contains("cancel")));
     }
 
     #[test]
@@ -10013,7 +10051,7 @@ mod mouse_tests {
             .unwrap()
             .rows
             .iter()
-            .position(|row| row.name == "Esc")
+            .position(|row| row.name.contains("Esc"))
             .unwrap();
         let g = crate::render::popup_geom(
             Rect::new(0, 0, 80, 24),
