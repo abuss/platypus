@@ -7962,6 +7962,29 @@ mod tests {
     }
 
     #[test]
+    fn shift_tab_key_encodings_route_to_outdent_in_edit_mode() {
+        use crossterm::event::{KeyCode, KeyModifiers};
+        let encodings = [
+            (KeyCode::BackTab, KeyModifiers::NONE),
+            (KeyCode::BackTab, KeyModifiers::SHIFT),
+            (KeyCode::Tab, KeyModifiers::SHIFT),
+            (KeyCode::Char('\t'), KeyModifiers::SHIFT),
+        ];
+        for (code, modifiers) in encodings {
+            let cfg = crate::config::from_str("[editor]\nindent_width = 4\n").unwrap();
+            let mut app = App::new_with_config(vec![], cfg);
+            app.doc_mut().rope = ropey::Rope::from_str("    alpha\n");
+            app.doc_mut().cursor = 7;
+            let key = crossterm::event::KeyEvent::new(code, modifiers);
+            assert_eq!(app.key_owner(&key), KeyOwner::Normal);
+            let cmd = crate::keymap::lookup_with(&app.config.keys, app.mode, app.pending, &key)
+                .expect("Shift-Tab must route to a command");
+            app.handle_command(cmd);
+            assert_eq!(app.doc().rope.to_string(), "alpha\n", "encoding {code:?} {modifiers:?}");
+        }
+    }
+
+    #[test]
     fn shift_tab_outdents_current_line() {
         let cfg = crate::config::from_str("[editor]\nindent_width = 4\n").unwrap();
         let mut app = App::new_with_config(vec![], cfg);

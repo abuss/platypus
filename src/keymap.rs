@@ -910,6 +910,12 @@ pub fn lookup(mode: Mode, pending: Option<Pending>, key: &KeyEvent) -> Option<Co
             }
         }
     }
+    let shift_tab = matches!(key.code, KeyCode::BackTab)
+        || (key.code == KeyCode::Tab && key.modifiers.contains(KeyModifiers::SHIFT))
+        || (key.code == KeyCode::Char('\t') && key.modifiers.contains(KeyModifiers::SHIFT));
+    if shift_tab {
+        return Some(Command::Outdent);
+    }
     let extend = key.modifiers.contains(KeyModifiers::SHIFT);
     let plain = key.modifiers.is_empty();
     // Alt+arrows resize the sidebar (App ignores the command when it is closed).
@@ -955,8 +961,6 @@ pub fn lookup(mode: Mode, pending: Option<Pending>, key: &KeyEvent) -> Option<Co
                 Some(Command::Move(Motion::LineEnd, Select::Move))
             }
             KeyCode::Enter if plain => Some(Command::InsertNewline),
-            KeyCode::BackTab => Some(Command::Outdent),
-            KeyCode::Tab if key.modifiers.contains(KeyModifiers::SHIFT) => Some(Command::Outdent),
             KeyCode::Tab if plain => Some(Command::Indent),
             KeyCode::Backspace if plain => Some(Command::Backspace),
             KeyCode::Delete if plain => Some(Command::Delete),
@@ -2054,19 +2058,25 @@ mod tests {
     }
 
     #[test]
-    fn backtab_maps_to_outdent_in_edit_mode() {
-        assert_eq!(
-            lookup(Mode::Edit, None, &key(KeyCode::BackTab, KeyModifiers::SHIFT)),
-            Some(Command::Outdent)
-        );
-        assert_eq!(
-            lookup(Mode::Edit, None, &key(KeyCode::BackTab, KeyModifiers::NONE)),
-            Some(Command::Outdent)
-        );
-        assert_eq!(
-            lookup(Mode::Edit, None, &key(KeyCode::Tab, KeyModifiers::SHIFT)),
-            Some(Command::Outdent)
-        );
+    fn backtab_maps_to_outdent_in_edit_and_action_modes() {
+        for mode in [Mode::Edit, Mode::Action] {
+            assert_eq!(
+                lookup(mode, None, &key(KeyCode::BackTab, KeyModifiers::SHIFT)),
+                Some(Command::Outdent)
+            );
+            assert_eq!(
+                lookup(mode, None, &key(KeyCode::BackTab, KeyModifiers::NONE)),
+                Some(Command::Outdent)
+            );
+            assert_eq!(
+                lookup(mode, None, &key(KeyCode::Tab, KeyModifiers::SHIFT)),
+                Some(Command::Outdent)
+            );
+            assert_eq!(
+                lookup(mode, None, &key(KeyCode::Char('\t'), KeyModifiers::SHIFT)),
+                Some(Command::Outdent)
+            );
+        }
         assert_eq!(command_by_name("outdent"), Some(Command::Outdent));
     }
 
