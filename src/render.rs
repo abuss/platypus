@@ -632,16 +632,67 @@ pub fn draw(f: &mut Frame, app: &App) {
                         let end = label.len();
                         (label, end)
                     }
-                    ConfirmQuit | ConfirmReload => {
-                        let head = if matches!(pr.kind, ConfirmQuit) {
-                            "unsaved changes: "
+                    ConfirmQuit => {
+                        let (label, at) = if app.quit_after_confirm {
+                            let count = app.docs.iter().filter(|d| d.dirty).count();
+                            let choice = match pr.choice {
+                                crate::prompt::Choice::Save => "SAVE ALL",
+                                crate::prompt::Choice::Discard => "DISCARD ALL",
+                                crate::prompt::Choice::Cancel => "CANCEL",
+                            };
+                            let noun = if count == 1 { "buffer" } else { "buffers" };
+                            let label = format!(
+                                "quit {count} unsaved {noun}: {choice} (Tab cycles, Enter confirms, Esc cancels)"
+                            );
+                            let at = label.find(choice).unwrap_or(0);
+                            (label, at)
                         } else {
-                            "changed on disk: "
+                            let name = app
+                                .doc()
+                                .path
+                                .as_deref()
+                                .and_then(|p| p.file_name())
+                                .and_then(|n| n.to_str())
+                                .unwrap_or("unnamed buffer");
+                            let choice = match pr.choice {
+                                crate::prompt::Choice::Save => "SAVE",
+                                crate::prompt::Choice::Discard => "DISCARD",
+                                crate::prompt::Choice::Cancel => "CANCEL",
+                            };
+                            let label = format!(
+                                "close {name}: unsaved changes: {choice} (Tab cycles, Enter confirms, Esc cancels)"
+                            );
+                            let at = label.find(choice).unwrap_or(0);
+                            (label, at)
                         };
-                        let word = pr.choice.label().to_uppercase();
-                        let label =
-                            format!("{head}{word} (Tab cycles, Enter confirms, Esc cancels)");
-                        let at = head.len() + 2;
+                        (label, at)
+                    }
+                    ConfirmReload => {
+                        let name = app
+                            .reload_pending
+                            .and_then(|idx| app.docs.get(idx).and_then(|d| d.path.clone()))
+                            .as_deref()
+                            .and_then(|p| p.file_name())
+                            .and_then(|n| n.to_str())
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| {
+                                app.doc()
+                                    .path
+                                    .as_deref()
+                                    .and_then(|p| p.file_name())
+                                    .and_then(|n| n.to_str())
+                                    .unwrap_or("unnamed buffer")
+                                    .to_string()
+                            });
+                        let choice = match pr.choice {
+                            crate::prompt::Choice::Save => "KEEP MINE",
+                            crate::prompt::Choice::Discard => "RELOAD",
+                            crate::prompt::Choice::Cancel => "CANCEL",
+                        };
+                        let label = format!(
+                            "reload {name}: unsaved changes: {choice} (Tab cycles, Enter confirms, Esc cancels)"
+                        );
+                        let at = label.find(choice).unwrap_or(0);
                         (label, at)
                     }
                     Command => {
@@ -2821,13 +2872,37 @@ mod tests {
     fn confirm_prompt_renders_on_echo_line() {
         use crate::prompt::{Choice, Prompt, PromptKind};
         let mut app = doc_app("x\n");
+        app.doc_mut().dirty = true;
         let mut p = Prompt::new(PromptKind::ConfirmQuit, String::new());
         p.choice = Choice::Save;
         app.prompt = Some(p);
         let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
         assert!(
-            echo.contains("unsaved changes:") && echo.contains("SAVE"),
-            "confirm prompt on echo line: {echo:?}"
+            echo.contains("close doc.txt")
+                && echo.contains("unsaved changes")
+                && echo.contains("SAVE"),
+            "close prompt names target: {echo:?}"
+        );
+
+        app.quit_after_confirm = true;
+        app.docs.push(crate::document::Document::empty());
+        app.docs[1].dirty = true;
+        let mut p = Prompt::new(PromptKind::ConfirmQuit, String::new());
+        p.choice = Choice::Save;
+        app.prompt = Some(p);
+        let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
+        assert!(
+            echo.contains("quit 2 unsaved buffers") && echo.contains("SAVE ALL"),
+            "quit prompt names count and save-all: {echo:?}"
+        );
+
+        let mut p = Prompt::new(PromptKind::ConfirmReload, String::new());
+        p.choice = Choice::Save;
+        app.prompt = Some(p);
+        let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
+        assert!(
+            echo.contains("reload doc.txt") && echo.contains("KEEP MINE"),
+            "reload prompt names target and keep-mine: {echo:?}"
         );
         std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
     }

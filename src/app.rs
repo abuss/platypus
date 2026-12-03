@@ -1145,6 +1145,17 @@ impl App {
         }
     }
 
+    /// Save every dirty document in buffer order, aborting on the first error.
+    pub fn save_all_dirty(&mut self) -> Result<(), String> {
+        for idx in 0..self.docs.len() {
+            if self.docs[idx].dirty {
+                self.docs[idx].save()?;
+                self.baseline_own_write_mtime(idx);
+            }
+        }
+        Ok(())
+    }
+
     /// Drain the active doc's `git diff` job and kick off a missing one
     /// (#13). Called once per loop tick after refresh_branch so the
     /// branch_cache (repo truth) is warm.
@@ -4008,11 +4019,19 @@ impl App {
                     Cancel => {}
                     Discard => self.after_confirm_close(),
                     Save => {
-                        if let Err(e) = self.doc_mut().save() {
+                        let saved = if self.quit_after_confirm {
+                            self.save_all_dirty()
+                        } else {
+                            let result = self.doc_mut().save();
+                            if result.is_ok() {
+                                let active = self.active;
+                                self.baseline_own_write_mtime(active);
+                            }
+                            result
+                        };
+                        if let Err(e) = saved {
                             self.status = Some((e, true));
                         } else {
-                            let active = self.active;
-                            self.baseline_own_write_mtime(active);
                             self.after_confirm_close();
                         }
                     }
@@ -6077,6 +6096,67 @@ mod tests {
         app.handle_command(Command::PromptCycle);
         app.handle_command(Command::PromptSubmit); // discard
         assert!(app.quit);
+    }
+
+    #[test]
+    fn quit_save_all_saves_every_dirty_file() {
+        let dir = std::env::temp_dir().join(format!(
+            "plat_quit_save_all_success_{:?}",
+            std::thread::current().id()
+        ));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.txt");
+        let b = dir.join("b.txt");
+        std::fs::write(&a, "a").unwrap();
+        std::fs::write(&b, "b").unwrap();
+        let mut app = App::new(vec![a.clone(), b.clone()]);
+
+        app.handle_command(Command::InsertChar('X'));
+        app.handle_command(Command::NextBuffer);
+        app.handle_command(Command::InsertChar('Y'));
+        app.handle_command(Command::Quit);
+        app.handle_command(Command::PromptCycle); // Cancel -> Save
+        app.handle_command(Command::PromptSubmit);
+
+        assert!(app.quit, "successful save-all permits quit");
+        assert_eq!(std::fs::read_to_string(&a).unwrap(), "Xa");
+        assert_eq!(std::fs::read_to_string(&b).unwrap(), "Yb");
+        assert!(!app.docs[0].dirty && !app.docs[1].dirty);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn quit_save_all_failure_aborts_and_keeps_buffers_dirty() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!(
+            "plat_quit_save_all_failure_{:?}",
+            std::thread::current().id()
+        ));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.txt");
+        let b = dir.join("b.txt");
+        std::fs::write(&a, "a").unwrap();
+        std::fs::write(&b, "b").unwrap();
+        let mut app = App::new(vec![a.clone(), b.clone()]);
+
+        app.handle_command(Command::InsertChar('X'));
+        app.handle_command(Command::NextBuffer);
+        app.handle_command(Command::InsertChar('Y'));
+        std::fs::set_permissions(&a, std::fs::Permissions::from_mode(0o444)).unwrap();
+
+        app.handle_command(Command::Quit);
+        app.handle_command(Command::PromptCycle); // Cancel -> Save
+        app.handle_command(Command::PromptSubmit);
+
+        assert!(!app.quit, "save failure must abort quit");
+        assert!(app.docs[0].dirty && app.docs[1].dirty);
+        assert_eq!(std::fs::read_to_string(&a).unwrap(), "a");
+        assert_eq!(std::fs::read_to_string(&b).unwrap(), "b");
+        assert!(app.status.as_ref().map(|s| s.1).unwrap_or(false));
+        std::fs::set_permissions(&a, std::fs::Permissions::from_mode(0o644)).ok();
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
