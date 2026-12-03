@@ -2848,6 +2848,51 @@ impl App {
         !next.is_alphanumeric() && next != '_'
     }
 
+    fn outdent(&mut self) {
+        let indent_width = self.config.editor.indent_width as usize;
+        let (first_line, last_line) = {
+            let doc = &self.docs[self.active];
+            let len = doc.rope.len_chars();
+            if let Some((a, b)) = doc.selection() {
+                let last = if b > a && b > 0 && b <= len && doc.rope.char(b - 1) == '\n' {
+                    doc.rope.char_to_line(b - 1)
+                } else {
+                    doc.rope.char_to_line(b.min(len))
+                };
+                (doc.rope.char_to_line(a), last)
+            } else {
+                let line = doc.rope.char_to_line(doc.cursor.min(len));
+                (line, line)
+            }
+        };
+
+        let doc = &mut self.docs[self.active];
+        let mut edits = Vec::new();
+        for line in first_line..=last_line {
+            let start = doc.rope.line_to_char(line);
+            let line_len = doc.rope.line(line).len_chars();
+            let removable = if line_len > 0 && doc.rope.char(start) == '\t' {
+                1
+            } else {
+                let mut count = 0;
+                while count < indent_width && count < line_len {
+                    if doc.rope.char(start + count) == ' ' {
+                        count += 1;
+                    } else {
+                        break;
+                    }
+                }
+                count
+            };
+            if removable > 0 {
+                edits.push((start, start + removable, String::new()));
+            }
+        }
+        if !edits.is_empty() {
+            doc.apply_text_edits(edits);
+        }
+    }
+
     pub fn handle_command(&mut self, cmd: crate::keymap::Command) {
         use crate::keymap::Command::*;
         if matches!(cmd, Help) {
@@ -3023,6 +3068,7 @@ impl App {
                 let indent_str = " ".repeat(spaces);
                 self.edit_with_selection(&indent_str, spaces);
             }
+            Outdent => self.outdent(),
             Backspace => {
                 let sel = self.take_selection();
                 let d = self.doc_mut();
@@ -7903,6 +7949,37 @@ mod tests {
         app.handle_command(Command::SidebarCancel);
         assert!(app.sidebar.is_none());
         assert_eq!(app.docs.len(), docs, "nothing opened by Esc");
+    }
+
+    #[test]
+    fn shift_tab_outdents_current_line() {
+        let cfg = crate::config::from_str("[editor]\nindent_width = 4\n").unwrap();
+        let mut app = App::new_with_config(vec![], cfg);
+        app.doc_mut().rope = ropey::Rope::from_str("    alpha\n");
+        app.doc_mut().cursor = 7;
+        app.handle_command(Command::Outdent);
+        assert_eq!(app.doc().rope.to_string(), "alpha\n");
+    }
+
+    #[test]
+    fn shift_tab_outdents_selection_as_one_undo_batch() {
+        let mut app = App::new(vec![]);
+        app.doc_mut().rope = ropey::Rope::from_str("  a\n  b\n");
+        app.doc_mut().selections = vec![crate::document::Selection { anchor: 0, head: 7 }];
+        app.doc_mut().cursor = 7;
+        app.handle_command(Command::Outdent);
+        assert_eq!(app.doc().rope.to_string(), "a\nb\n");
+        app.doc_mut().undo();
+        assert_eq!(app.doc().rope.to_string(), "  a\n  b\n");
+    }
+
+    #[test]
+    fn shift_tab_removes_one_tab() {
+        let mut app = App::new(vec![]);
+        app.doc_mut().rope = ropey::Rope::from_str("\talpha\n");
+        app.doc_mut().cursor = 1;
+        app.handle_command(Command::Outdent);
+        assert_eq!(app.doc().rope.to_string(), "alpha\n");
     }
 
     #[test]

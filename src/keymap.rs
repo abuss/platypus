@@ -616,6 +616,7 @@ pub enum Command {
     InsertChar(char),
     InsertNewline,
     Indent,
+    Outdent,
     Backspace,
     Delete,
     // motions
@@ -955,6 +956,7 @@ pub fn lookup(mode: Mode, pending: Option<Pending>, key: &KeyEvent) -> Option<Co
             }
             KeyCode::Enter if plain => Some(Command::InsertNewline),
             KeyCode::Tab if plain => Some(Command::Indent),
+            KeyCode::BackTab => Some(Command::Outdent),
             KeyCode::Backspace if plain => Some(Command::Backspace),
             KeyCode::Delete if plain => Some(Command::Delete),
             KeyCode::Home => Some(Command::Move(Motion::LineStart, sel(extend))),
@@ -1322,6 +1324,7 @@ pub fn command_by_name(name: &str) -> Option<Command> {
         "resize_terminal.grow" => Some(Command::ResizeTerminal(1)),
         "resize_terminal.shrink" => Some(Command::ResizeTerminal(-1)),
         "indent" => Some(Command::Indent),
+        "outdent" => Some(Command::Outdent),
         "insert_newline" => Some(Command::InsertNewline),
         "backspace" => Some(Command::Backspace),
         "delete" => Some(Command::Delete),
@@ -2047,6 +2050,15 @@ mod tests {
             lookup(Mode::Action, None, &key(KeyCode::Esc, KeyModifiers::NONE)),
             Some(Command::EnterEditMode)
         );
+    }
+
+    #[test]
+    fn backtab_maps_to_outdent_in_edit_mode() {
+        assert_eq!(
+            lookup(Mode::Edit, None, &key(KeyCode::BackTab, KeyModifiers::SHIFT)),
+            Some(Command::Outdent)
+        );
+        assert_eq!(command_by_name("outdent"), Some(Command::Outdent));
     }
 
     #[test]

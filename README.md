@@ -83,7 +83,7 @@ verbatim, newlines and tabs intact, as a single undo step.
 
 ### Edit mode
 
-typing · Enter · Tab (2 spaces) · Backspace/Delete · arrows/Home/End/PgUp/PgDn ·
+typing · Enter · Tab (indent/completion) · Shift-Tab (outdent) · Backspace/Delete · arrows/Home/End/PgUp/PgDn ·
 Ctrl-A/Ctrl-E (line start/end). Everything else types.
 
 ### Action mode (Esc to enter; Esc cancels selection, Esc again → Edit)
@@ -428,7 +428,8 @@ icons = true                 # Nerd Font file-type icons (false for plain fonts)
 | `resize_terminal.shrink` | `Alt-Down` | decrease terminal pane height |
 | `enter_action_mode` | `Esc` (in Edit) | enter action mode |
 | `enter_edit_mode` | `Esc` (in Action) | return to edit mode |
-| `indent` | `Tab` | insert indent |
+| `indent` | `Tab` | insert indent or trigger completion at an identifier word end |
+| `outdent` | `Shift-Tab` | remove one indent level from the current line or selection |
 | `insert_newline` | `Enter` | insert newline |
 | `backspace` | `Backspace` | delete char before cursor |
 | `delete` | `Delete` | delete char after cursor |

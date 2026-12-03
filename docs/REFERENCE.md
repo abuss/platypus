@@ -100,7 +100,7 @@ plat                     # no args: recent-files picker if history exists, else 
 | Key | Action |
 |---|---|
 | any printable | insert (a typed char replaces an active selection) |
-| `Enter` / `Tab` / `Backspace` / `Delete` | newline / indent / backspace / delete |
+| `Enter` / `Tab` / `Shift-Tab` / `Backspace` / `Delete` | newline / indent or completion / outdent / backspace / delete |
 | `←↑↓→` | move; hold `Shift` to extend the selection |
 | `Home` / `End` | line start / end (`Shift` extends) |
 | `PageUp` / `PageDown` | page (Shift extends) |
@@ -192,6 +192,8 @@ undo key. `$1` / `${name}` expand capture groups; `$$` is a literal `$`.
   the word before the caret; typing while open re-requests fresh items.
 - **Code actions** (`Ctrl-.` / `:codeaction` / palette): same keyboard as
   completion.
+- In Edit mode, Shift-Tab removes one configured indent level from the current
+  line or selected lines in one undo batch; a leading tab removes one tab.
 - Recent-files and goto pickers reuse the palette widget (type to filter,
   Enter opens).
 
