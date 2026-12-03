@@ -346,6 +346,17 @@ pub(crate) fn hover_lines(md: &str) -> Vec<String> {
     }
     out
 }
+
+/// Short single-line preview for status messages.
+fn brief(s: &str) -> String {
+    const MAX: usize = 24;
+    let mut out: String = s.chars().take(MAX).collect();
+    if s.chars().count() > MAX {
+        out.push('…');
+    }
+    out
+}
+
 #[derive(Debug)]
 pub struct ReplaceFlow {
     pub next: usize,
@@ -1132,6 +1143,17 @@ impl App {
             // disk changed (by us): gutter marks must be re-diffed (#13)
             self.git_requested.remove(p);
         }
+    }
+
+    /// Save every dirty document in buffer order, aborting on the first error.
+    pub fn save_all_dirty(&mut self) -> Result<(), String> {
+        for idx in 0..self.docs.len() {
+            if self.docs[idx].dirty {
+                self.docs[idx].save()?;
+                self.baseline_own_write_mtime(idx);
+            }
+        }
+        Ok(())
     }
 
     /// Drain the active doc's `git diff` job and kick off a missing one
@@ -1959,6 +1981,12 @@ impl App {
             if skipped > 0 {
                 msg += &format!("; skipped {skipped} file op(s)");
             }
+            let undo = self.undo_hint();
+            if files == 1 {
+                msg += &format!(" ({undo} to undo)");
+            } else {
+                msg += &format!(" ({undo} undoes each buffer)");
+            }
             self.status = Some((msg, false));
         }
     }
@@ -2031,6 +2059,12 @@ impl App {
             let mut msg = format!("applied {edits_n} edit(s) in {files} file(s)");
             if skipped > 0 {
                 msg += &format!("; skipped {skipped} file op(s)");
+            }
+            let undo = self.undo_hint();
+            if files == 1 {
+                msg += &format!(" ({undo} to undo)");
+            } else {
+                msg += &format!(" ({undo} undoes each buffer)");
             }
             self.status = Some((msg, false));
         }
@@ -3736,6 +3770,11 @@ impl App {
             .iter()
             .filter(|m| m.0 >= s)
             .count();
+        let (pattern, replacement) = self
+            .prompt
+            .as_ref()
+            .map(|p| (p.line.clone(), p.replace.clone()))
+            .unwrap_or_default();
         {
             let d = self.doc_mut();
             d.selections.clear();
@@ -3745,7 +3784,12 @@ impl App {
         }
         self.clamp_viewport(); // the walkthrough must scroll the match into view
         self.status = Some((
-            format!("replace at {row}:{col}? (y/n/a/e/Esc) [{done} done, {left} left]"),
+            format!(
+                "replace '{}' → '{}' at {row}:{col}? [{done} done, {left} left] \
+                 (y/n, a=all, e=stop, Esc)",
+                brief(&pattern),
+                brief(&replacement)
+            ),
             false,
         ));
     }
@@ -3753,7 +3797,21 @@ impl App {
     fn finish_replace_flow(&mut self) {
         let done = self.replace.take().map(|f| f.done).unwrap_or(0);
         self.prompt = None;
-        self.status = Some((format!("{done} replaced"), done == 0));
+        let undo = self.undo_hint();
+        self.status = Some(if done == 0 {
+            ("0 replaced".into(), true)
+        } else {
+            (format!("{done} replaced ({undo} to undo)"), false)
+        });
+    }
+
+    fn undo_hint(&self) -> String {
+        crate::keymap::key_hint(
+            crate::keymap::Command::Undo,
+            &self.config.keys,
+            Some("C-z"),
+        )
+        .unwrap_or_else(|| "C-z".to_string())
     }
 
     fn live_find_search(&mut self) {
@@ -3961,11 +4019,19 @@ impl App {
                     Cancel => {}
                     Discard => self.after_confirm_close(),
                     Save => {
-                        if let Err(e) = self.doc_mut().save() {
+                        let saved = if self.quit_after_confirm {
+                            self.save_all_dirty()
+                        } else {
+                            let result = self.doc_mut().save();
+                            if result.is_ok() {
+                                let active = self.active;
+                                self.baseline_own_write_mtime(active);
+                            }
+                            result
+                        };
+                        if let Err(e) = saved {
                             self.status = Some((e, true));
                         } else {
-                            let active = self.active;
-                            self.baseline_own_write_mtime(active);
                             self.after_confirm_close();
                         }
                     }
@@ -6033,6 +6099,67 @@ mod tests {
     }
 
     #[test]
+    fn quit_save_all_saves_every_dirty_file() {
+        let dir = std::env::temp_dir().join(format!(
+            "plat_quit_save_all_success_{:?}",
+            std::thread::current().id()
+        ));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.txt");
+        let b = dir.join("b.txt");
+        std::fs::write(&a, "a").unwrap();
+        std::fs::write(&b, "b").unwrap();
+        let mut app = App::new(vec![a.clone(), b.clone()]);
+
+        app.handle_command(Command::InsertChar('X'));
+        app.handle_command(Command::NextBuffer);
+        app.handle_command(Command::InsertChar('Y'));
+        app.handle_command(Command::Quit);
+        app.handle_command(Command::PromptCycle); // Cancel -> Save
+        app.handle_command(Command::PromptSubmit);
+
+        assert!(app.quit, "successful save-all permits quit");
+        assert_eq!(std::fs::read_to_string(&a).unwrap(), "Xa");
+        assert_eq!(std::fs::read_to_string(&b).unwrap(), "Yb");
+        assert!(!app.docs[0].dirty && !app.docs[1].dirty);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn quit_save_all_failure_aborts_and_keeps_buffers_dirty() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!(
+            "plat_quit_save_all_failure_{:?}",
+            std::thread::current().id()
+        ));
+        std::fs::remove_dir_all(&dir).ok();
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("a.txt");
+        let b = dir.join("b.txt");
+        std::fs::write(&a, "a").unwrap();
+        std::fs::write(&b, "b").unwrap();
+        let mut app = App::new(vec![a.clone(), b.clone()]);
+
+        app.handle_command(Command::InsertChar('X'));
+        app.handle_command(Command::NextBuffer);
+        app.handle_command(Command::InsertChar('Y'));
+        std::fs::set_permissions(&a, std::fs::Permissions::from_mode(0o444)).unwrap();
+
+        app.handle_command(Command::Quit);
+        app.handle_command(Command::PromptCycle); // Cancel -> Save
+        app.handle_command(Command::PromptSubmit);
+
+        assert!(!app.quit, "save failure must abort quit");
+        assert!(app.docs[0].dirty && app.docs[1].dirty);
+        assert_eq!(std::fs::read_to_string(&a).unwrap(), "a");
+        assert_eq!(std::fs::read_to_string(&b).unwrap(), "b");
+        assert!(app.status.as_ref().map(|s| s.1).unwrap_or(false));
+        std::fs::set_permissions(&a, std::fs::Permissions::from_mode(0o644)).ok();
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
     fn resize_reclamps_scroll_without_panic() {
         use ropey::Rope;
         let mut app = App::new(vec![]);
@@ -6132,6 +6259,22 @@ mod tests {
     }
 
     #[test]
+    fn brief_truncates_long_replace_previews() {
+        let long = "a".repeat(40);
+        let out = brief(&long);
+        assert_eq!(out.chars().count(), 25, "24 chars plus ellipsis");
+        assert!(out.ends_with('…'));
+        assert_eq!(brief("short"), "short");
+    }
+
+    #[test]
+    fn undo_hint_uses_configured_key() {
+        let cfg = crate::config::from_str("[keys]\n\"C-u\" = \"undo\"\n").unwrap();
+        let app = App::new_with_config(vec![], cfg);
+        assert_eq!(app.undo_hint(), "C-u");
+    }
+
+    #[test]
     fn replace_walkthrough_steps_with_y_and_n_and_undoes_each_step() {
         use ropey::Rope;
         let mut app = App::new(vec![]);
@@ -6149,9 +6292,11 @@ mod tests {
         );
         let (msg, _) = app.status.clone().unwrap();
         assert!(
-            msg.contains("at 1:2? (y/n/a/e/Esc) [0 done, 2 left]"),
-            "step hint: {msg:?}"
+            msg.contains("replace 'X' → 'Y' at 1:2?"),
+            "step hint names the edit: {msg:?}"
         );
+        assert!(msg.contains("[0 done, 2 left]"), "counters: {msg:?}");
+        assert!(msg.contains("a=all"), "key legend: {msg:?}");
         app.handle_command(Command::PromptChar('y')); // replace match 1
         assert_eq!(app.doc().rope.to_string(), "aYaXa");
         let (msg, _) = app.status.clone().unwrap();
@@ -6159,7 +6304,7 @@ mod tests {
         assert!(msg.contains("[1 done, 1 left]"), "counters: {msg:?}");
         app.handle_command(Command::PromptChar('n')); // skip -> no matches left
         assert!(app.replace.is_none() && app.prompt.is_none(), "flow ended");
-        assert_eq!(app.status.clone().unwrap().0, "1 replaced");
+        assert_eq!(app.status.clone().unwrap().0, "1 replaced (C-z to undo)");
         app.handle_command(Command::Undo);
         assert_eq!(
             app.doc().rope.to_string(),
@@ -6262,7 +6407,11 @@ mod tests {
             app.handle_command(Command::PromptChar('y'));
         }
         assert_eq!(app.doc().rope.to_string(), "aabb ccdd", "each $1 doubled");
-        assert_eq!(app.status.clone().unwrap().0, "4 replaced");
+        let status = app.status.clone().unwrap().0;
+        assert!(
+            status.contains("4 replaced") && status.contains("C-z to undo"),
+            "success plus undo hint: {status:?}"
+        );
     }
 
     #[test]
@@ -6362,7 +6511,7 @@ mod tests {
         app.handle_command(Command::PromptSubmit);
         app.handle_command(Command::PromptChar('?')); // unknown: hint, not silence
         assert!(
-            app.status.clone().unwrap().0.contains("(y/n/a/e/Esc)"),
+            app.status.clone().unwrap().0.contains("a=all"),
             "hint reprinted"
         );
         app.handle_command(Command::PromptChar('Y')); // uppercase counts
@@ -10902,6 +11051,10 @@ mod code_action_tests {
         );
         app.docs[0].undo();
         assert_eq!(app.docs[0].rope.to_string(), "aaa\n");
+        assert_eq!(
+            app.status.as_ref().map(|s| s.0.as_str()),
+            Some("applied 2 edit(s) in 2 file(s) (C-z undoes each buffer)")
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -11681,7 +11834,7 @@ mod hover_rename_tests {
         );
         assert_eq!(
             app.status.as_ref().map(|s| s.0.as_str()),
-            Some("renamed 2 occurrence(s) in 2 file(s)")
+            Some("renamed 2 occurrence(s) in 2 file(s) (C-z undoes each buffer)")
         );
 
         // null result: server refused

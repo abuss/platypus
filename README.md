@@ -128,6 +128,10 @@ plat walks the matches one at a time, scrolling each into view:
 | `e` | replace this one and stop |
 | Esc | end (already-applied replaces stay, each was its own undo step) |
 
+The walkthrough echo line shows pattern → replacement, match progress, and the
+key legend. Completion reports the replacement count and points at the
+configured undo key.
+
 In the replacement, `$1` / `${name}` expand capture groups and `$$` is a
 literal `$`; a reference to a group the pattern doesn't have is rejected with
 an error instead of silently deleting text. Enter on the pattern field (or an
@@ -273,7 +277,8 @@ diagnostics are. The server decides the menu; plat only renders titles.
 - Applying edits both `changes` and `documentChanges` WorkspaceEdit shapes;
   each affected document gets ONE undo batch (one Ctrl-Z per file). Files not
   open in plat are read from disk into a new buffer, left dirty, and say so in
-  the status line — you review, then `:w`.
+  the status line — you review, then `:w`. The result names the edit/file counts
+  and points at the configured undo key.
 - Command-only actions (`action.command`) and file create/rename/delete ops
   inside an edit are reported with a status note and skipped — the plumbing
   lands with the rename work order.
@@ -298,13 +303,15 @@ rows with an `…` when the server sent more. **Any key or click closes it**
 edited text. If nothing is there: `no hover info`.
 
 Action-mode `r` (palette `rename`) renames the identifier under the caret:
-the echo prompt opens **prefilled with the current name** (Helix-style) —
+the echo prompt opens with `old → new` (the current name is prefilled) —
 edit it, Enter sends `textDocument/rename`, Esc cancels without a request.
 
 - The server's WorkspaceEdit is applied by the same multi-document engine as
   code actions: other files get opened from disk, dirty; one undo batch per
   file. **Nothing is auto-saved** — the buffers stay dirty until you `:w`.
-- Status line reports it: `renamed N occurrence(s) in M file(s)`.
+- Status line reports it: `renamed N occurrence(s) in M file(s)` plus the
+  configured undo key; one file says `<key> to undo`, multiple files say
+  `<key> undoes each buffer`.
 - Caret not on an identifier → `rename: nothing to rename`; submitting the
   unchanged name sends nothing; a server that refuses says so.
 - Typing while the request is in flight → the stale response is dropped.

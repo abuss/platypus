@@ -592,7 +592,11 @@ pub fn draw(f: &mut Frame, app: &App) {
 
     // The prompt input lives on the bottom echo line (Helix-style command
     // line); prompt_cursor_col marks where the caret belongs in that string.
-    let (prompt_line, prompt_cursor_col): (Option<String>, usize) = {
+    // The replace walkthrough keeps its prompt alive for key routing but shows
+    // its step hint (status) on the echo line instead of the find prompt.
+    let (prompt_line, prompt_cursor_col): (Option<String>, usize) = if app.replace.is_some() {
+        (None, 0)
+    } else {
         use crate::prompt::PromptKind::*;
         match &app.prompt {
             None => (None, 0),
@@ -619,21 +623,92 @@ pub fn draw(f: &mut Frame, app: &App) {
                         (label, end)
                     }
                     Rename => {
-                        // issue #10: prefilled with the current identifier.
-                        let label = format!("rename > {}", pr.line);
+                        // issue #10: prefilled with the current identifier, while
+                        // naming the old value before the editable new value.
+                        let label = match app.word_at_caret() {
+                            Some(old) => {
+                                let full = format!("rename '{}' → {}", old, pr.line);
+                                if full.chars().count() <= area.width as usize {
+                                    full
+                                } else {
+                                    let fixed = format!("rename '…' → {}", pr.line);
+                                    let fixed_len = fixed.chars().count();
+                                    let old_budget = (area.width as usize).saturating_sub(fixed_len);
+                                    if old_budget == 0 {
+                                        fixed
+                                    } else {
+                                        let keep = old_budget.saturating_sub(1);
+                                        let prefix: String = old.chars().take(keep).collect();
+                                        format!("rename '{}…' → {}", prefix, pr.line)
+                                    }
+                                }
+                            }
+                            None => format!("rename > {}", pr.line),
+                        };
                         let end = label.len();
                         (label, end)
                     }
-                    ConfirmQuit | ConfirmReload => {
-                        let head = if matches!(pr.kind, ConfirmQuit) {
-                            "unsaved changes: "
+                    ConfirmQuit => {
+                        let (label, at) = if app.quit_after_confirm {
+                            let count = app.docs.iter().filter(|d| d.dirty).count();
+                            let choice = match pr.choice {
+                                crate::prompt::Choice::Save => "SAVE ALL",
+                                crate::prompt::Choice::Discard => "DISCARD ALL",
+                                crate::prompt::Choice::Cancel => "CANCEL",
+                            };
+                            let noun = if count == 1 { "buffer" } else { "buffers" };
+                            let label = format!(
+                                "quit {count} unsaved {noun}: {choice} (Tab cycles, Enter confirms, Esc cancels)"
+                            );
+                            let at = label.find(choice).unwrap_or(0);
+                            (label, at)
                         } else {
-                            "changed on disk: "
+                            let name = app
+                                .doc()
+                                .path
+                                .as_deref()
+                                .and_then(|p| p.file_name())
+                                .and_then(|n| n.to_str())
+                                .unwrap_or("unnamed buffer");
+                            let choice = match pr.choice {
+                                crate::prompt::Choice::Save => "SAVE",
+                                crate::prompt::Choice::Discard => "DISCARD",
+                                crate::prompt::Choice::Cancel => "CANCEL",
+                            };
+                            let label = format!(
+                                "close {name}: unsaved changes: {choice} (Tab cycles, Enter confirms, Esc cancels)"
+                            );
+                            let at = label.find(choice).unwrap_or(0);
+                            (label, at)
                         };
-                        let word = pr.choice.label().to_uppercase();
-                        let label =
-                            format!("{head}{word} (Tab cycles, Enter confirms, Esc cancels)");
-                        let at = head.len() + 2;
+                        (label, at)
+                    }
+                    ConfirmReload => {
+                        let name = app
+                            .reload_pending
+                            .and_then(|idx| app.docs.get(idx).and_then(|d| d.path.clone()))
+                            .as_deref()
+                            .and_then(|p| p.file_name())
+                            .and_then(|n| n.to_str())
+                            .map(str::to_owned)
+                            .unwrap_or_else(|| {
+                                app.doc()
+                                    .path
+                                    .as_deref()
+                                    .and_then(|p| p.file_name())
+                                    .and_then(|n| n.to_str())
+                                    .unwrap_or("unnamed buffer")
+                                    .to_string()
+                            });
+                        let choice = match pr.choice {
+                            crate::prompt::Choice::Save => "KEEP MINE",
+                            crate::prompt::Choice::Discard => "RELOAD",
+                            crate::prompt::Choice::Cancel => "CANCEL",
+                        };
+                        let label = format!(
+                            "reload {name}: unsaved changes: {choice} (Tab cycles, Enter confirms, Esc cancels)"
+                        );
+                        let at = label.find(choice).unwrap_or(0);
                         (label, at)
                     }
                     Command => {
@@ -649,7 +724,7 @@ pub fn draw(f: &mut Frame, app: &App) {
 
     // cursor position (before the buffer borrow below)
     let cur_row = doc.rope.char_to_line(doc.cursor.min(doc.rope.len_chars()));
-    if app.prompt.is_some() {
+    if app.prompt.is_some() && app.replace.is_none() {
         // The caret belongs on the echo line at the prompt's input position.
         let echo_y = lay.status_y + 1;
         if echo_y < area.height {
@@ -1295,6 +1370,19 @@ pub fn draw(f: &mut Frame, app: &App) {
             let mut e = String::new();
             if let Some((msg, _)) = &app.status {
                 e.push_str(msg);
+            }
+            if app.replace.is_some()
+                && e.chars().count() > area.width as usize
+                && let Some(marker) = e.find("(y/n")
+            {
+                let suffix: String = e[marker..].chars().collect();
+                let budget = (area.width as usize).saturating_sub(suffix.chars().count() + 1);
+                if budget > 1 {
+                    let prefix: String = e.chars().take(budget - 1).collect();
+                    e = format!("{prefix}… {suffix}");
+                } else {
+                    e = suffix;
+                }
             }
             let cur_diag_line = doc.rope.char_to_line(doc.cursor.min(doc.rope.len_chars()));
             if let Some(d) = doc.lsp_diags.iter().find(|d| d.line == cur_diag_line) {
@@ -2756,8 +2844,52 @@ mod tests {
         app.prompt = Some(Prompt::new(PromptKind::Rename, "greet".into()));
         let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
         assert!(
-            echo.contains("rename > greet"),
-            "prefilled rename prompt: {echo:?}"
+            echo.contains("rename 'greet' → greet"),
+            "prefilled rename prompt names old and new: {echo:?}"
+        );
+        std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn rename_prompt_truncates_long_old_name_but_keeps_new_name() {
+        use crate::prompt::{Prompt, PromptKind};
+        let long = "a".repeat(80);
+        let mut app = doc_app(&format!("{long}\n"));
+        app.prompt = Some(Prompt::new(PromptKind::Rename, "new".into()));
+        let echo = row_string(&buffer_of(&app, 40, 24), 23, 40);
+        assert!(echo.contains('…'), "long old name is truncated: {echo:?}");
+        assert!(echo.trim_end().ends_with("→ new"), "new name stays visible: {echo:?}");
+        std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn replace_flow_status_keeps_key_legend_at_narrow_width() {
+        use crate::prompt::{Prompt, PromptField, PromptKind};
+        let mut app = doc_app("aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbb\n");
+        let mut p = Prompt::new(PromptKind::Find, "aaaaaaaaaaaaaaaaaaaaaaaa".into());
+        p.replace = "bbbbbbbbbbbbbbbbbbbbbbbb".into();
+        p.field = PromptField::Replace;
+        app.prompt = Some(p);
+        app.replace = Some(crate::app::ReplaceFlow { next: 0, done: 0 });
+        app.status = Some((
+            "replace 'aaaaaaaaaaaaaaaaaaaaaaaa' → 'bbbbbbbbbbbbbbbbbbbbbbbb' at 1:1? [0 done, 2 left] (y/n, a=all, e=stop, Esc)".into(),
+            false,
+        ));
+        let echo = row_string(&buffer_of(&app, 40, 24), 23, 40);
+        assert!(echo.contains("a=all"), "legend stays visible: {echo:?}");
+        assert!(echo.contains("Esc"), "stop key stays visible: {echo:?}");
+        std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn rename_prompt_falls_back_when_no_word_is_under_the_caret() {
+        use crate::prompt::{Prompt, PromptKind};
+        let mut app = doc_app("");
+        app.prompt = Some(Prompt::new(PromptKind::Rename, "new".into()));
+        let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
+        assert!(
+            echo.contains("rename > new"),
+            "no old word, plain prompt: {echo:?}"
         );
         std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
     }
@@ -2800,13 +2932,37 @@ mod tests {
     fn confirm_prompt_renders_on_echo_line() {
         use crate::prompt::{Choice, Prompt, PromptKind};
         let mut app = doc_app("x\n");
+        app.doc_mut().dirty = true;
         let mut p = Prompt::new(PromptKind::ConfirmQuit, String::new());
         p.choice = Choice::Save;
         app.prompt = Some(p);
         let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
         assert!(
-            echo.contains("unsaved changes:") && echo.contains("SAVE"),
-            "confirm prompt on echo line: {echo:?}"
+            echo.contains("close doc.txt")
+                && echo.contains("unsaved changes")
+                && echo.contains("SAVE"),
+            "close prompt names target: {echo:?}"
+        );
+
+        app.quit_after_confirm = true;
+        app.docs.push(crate::document::Document::empty());
+        app.docs[1].dirty = true;
+        let mut p = Prompt::new(PromptKind::ConfirmQuit, String::new());
+        p.choice = Choice::Save;
+        app.prompt = Some(p);
+        let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
+        assert!(
+            echo.contains("quit 2 unsaved buffers") && echo.contains("SAVE ALL"),
+            "quit prompt names count and save-all: {echo:?}"
+        );
+
+        let mut p = Prompt::new(PromptKind::ConfirmReload, String::new());
+        p.choice = Choice::Save;
+        app.prompt = Some(p);
+        let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
+        assert!(
+            echo.contains("reload doc.txt") && echo.contains("KEEP MINE"),
+            "reload prompt names target and keep-mine: {echo:?}"
         );
         std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
     }
@@ -3096,6 +3252,31 @@ mod tests {
         assert!(
             status.contains("replace > [WWW]"),
             "active replace value bracketed: {status:?}"
+        );
+        std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn replace_flow_shows_status_instead_of_find_prompt() {
+        use crate::prompt::{Prompt, PromptField, PromptKind};
+        let mut app = doc_app("foo foo\n");
+        let mut p = Prompt::new(PromptKind::Find, "foo".into());
+        p.replace = "bar".into();
+        p.field = PromptField::Replace;
+        app.prompt = Some(p);
+        app.replace = Some(crate::app::ReplaceFlow { next: 0, done: 0 });
+        app.status = Some((
+            "replace 'foo' → 'bar' at 1:1? [0 done, 2 left] (y/n, a=all, e=stop, Esc)".into(),
+            false,
+        ));
+        let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
+        assert!(
+            echo.contains("replace 'foo' → 'bar'"),
+            "walkthrough hint visible: {echo:?}"
+        );
+        assert!(
+            !echo.contains("find >"),
+            "find prompt must not hide the walkthrough: {echo:?}"
         );
         std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
     }

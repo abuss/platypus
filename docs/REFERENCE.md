@@ -22,9 +22,11 @@ plat                     # no args: recent-files picker if history exists, else 
 ```
 
 - **Bracketed paste** inserts text verbatim (newlines/tabs intact) as one undo step.
-- Closing a dirty buffer (`:q`, `Ctrl-Q`, tab `×`) prompts: save / discard / cancel.
-- External changes to open files are detected (mtime poll) and prompt:
-  reload / keep mine / cancel.
+- Closing a dirty buffer (`:q`, tab `×`) names the target and prompts: save / discard / cancel.
+- Quitting (`Ctrl-Q`) names the dirty-buffer count and prompts: SAVE ALL / DISCARD ALL / CANCEL.
+  SAVE ALL aborts on the first save failure and leaves the buffers intact.
+- External changes to open files are detected (mtime poll) and name the file, prompting:
+  KEEP MINE / RELOAD / CANCEL.
 
 ### Environment variables
 
@@ -60,7 +62,7 @@ plat                     # no args: recent-files picker if history exists, else 
 |---|---|
 | `Ctrl-S` | save |
 | `Ctrl-N` | new buffer (open-or-create; prompts for a name on save) |
-| `Ctrl-Q` | quit (prompts per dirty buffer) |
+| `Ctrl-Q` | quit (dirty count; SAVE ALL / DISCARD ALL / CANCEL) |
 | `Ctrl-Z` / `Ctrl-Y` | undo / redo |
 | `Ctrl-C` / `Ctrl-X` / `Ctrl-V` | copy / cut / paste (CUA; `Ctrl-C` is deliberately **not** quit) |
 | `Ctrl-W` / `Ctrl-Shift-W` | word forward / word back (`Ctrl-Shift-W` needs a kitty-protocol terminal) |
@@ -174,9 +176,10 @@ lookup is the picker (`Ctrl-P`).
 
 Find is a **regex** with live underline preview; a broken pattern keeps the
 last good matches and shows the error. With a replacement set, plat walks
-matches one at a time: `y` replace+next · `n` skip · `a` replace all (one
-undo step) · `e` replace one and stop. `$1` /
-`${name}` expand capture groups; `$$` is a literal `$`.
+matches one at a time and names pattern → replacement, the match position,
+and progress in the echo line: `y` replace+next · `n` skip · `a` replace all
+(one undo step) · `e` replace one and stop. Completion points at the configured
+undo key. `$1` / `${name}` expand capture groups; `$$` is a literal `$`.
 
 ### Popup menus
 
@@ -503,8 +506,10 @@ not theme roles.
 ### Search & replace
 
 `/` find prompt (regex, live underlines), `n`/`N` cycle. `Tab` to the
-replacement field → match-by-match walk (`y`/`n`/`a`/`e` above). `$1` /
-`${name}` capture-group expansion in the replacement, `$$` literal `$`.
+replacement field → match-by-match walk (`y`/`n`/`a`/`e` above) with pattern →
+replacement and progress in the echo line, plus the configured undo key on
+completion. `$1` / `${name}` capture-group expansion in the replacement,
+`$$` literal `$`.
 
 ### Bracket pairs
 
