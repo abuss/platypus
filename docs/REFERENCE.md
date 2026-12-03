@@ -173,7 +173,7 @@ lookup is the picker (`Ctrl-P`).
 | `Enter` | submit (or step) |
 | `Esc` | cancel |
 | `↑` / `↓` | search/command history |
-| `Tab` | replace prompt: switch to the replacement field |
+| `Tab` | find prompt: switch pattern/replacement; confirm prompts: cycle save/discard/cancel |
 | `Ctrl-G` / `Ctrl-C` / `Ctrl-Q` | cancel (never quit mid-prompt) |
 
 Find is a **regex** with live underline preview; a broken pattern keeps the
@@ -185,8 +185,8 @@ undo key. `$1` / `${name}` expand capture groups; `$$` is a literal `$`.
 
 ### Popup menus
 
-- **Command palette** (`Ctrl-T`): type to filter (subsequence), `↑`/`↓`
-  select, `Enter` run, `Esc` close. Hints reflect your `[keys]` remaps.
+- **Command palette** (`Ctrl-T`): type to filter (subsequence), `↑`/`↓` or
+  `Tab`/`BackTab` select, `Enter` run, `Esc` close. Hints reflect your `[keys]` remaps.
 - **Completion** (`Ctrl-Space`): `Tab` down / `BackTab` up / `↑↓` /
   `Enter` accept / `Esc` close. The list is filtered client-side against
   the word before the caret; typing while open re-requests fresh items.

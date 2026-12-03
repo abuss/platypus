@@ -2637,6 +2637,18 @@ impl App {
                     m.sel = (m.sel + 1) % n;
                 }
             }
+            KeyCode::Tab => {
+                let n = m.rows.len();
+                if n > 0 {
+                    m.sel = (m.sel + 1) % n;
+                }
+            }
+            KeyCode::BackTab => {
+                let n = m.rows.len();
+                if n > 0 {
+                    m.sel = (m.sel + n - 1) % n;
+                }
+            }
             KeyCode::Char(c) if crate::keymap::typed_char(key.code, key.modifiers).is_some() => {
                 m.filter.push(crate::keymap::typed_char(key.code, key.modifiers).unwrap_or(c));
                 self.palette_refilter();
@@ -2908,7 +2920,11 @@ impl App {
                                 crate::prompt::PromptField::Pattern
                             };
                         }
-                        _ => p.choice = p.choice.cycle(),
+                        crate::prompt::PromptKind::ConfirmQuit
+                        | crate::prompt::PromptKind::ConfirmReload => {
+                            p.choice = p.choice.cycle()
+                        }
+                        _ => {}
                     }
                 }
                 PromptCancel => match self.prompt.as_ref().map(|p| p.kind) {
@@ -6294,6 +6310,21 @@ mod tests {
             err && msg.contains("no matches"),
             "user must be told, not left guessing: {msg:?}"
         );
+    }
+
+    #[test]
+    fn tab_does_not_change_choice_for_text_prompts() {
+        use crate::prompt::{Choice, Prompt, PromptKind};
+        for kind in [PromptKind::SaveAs, PromptKind::Rename, PromptKind::Command] {
+            let mut app = App::new(vec![]);
+            app.prompt = Some(Prompt::new(kind, String::new()));
+            app.handle_command(Command::PromptCycle);
+            assert_eq!(
+                app.prompt.as_ref().unwrap().choice,
+                Choice::Cancel,
+                "Tab must not cycle a hidden choice for {kind:?}"
+            );
+        }
     }
 
     #[test]
@@ -9905,6 +9936,29 @@ mod palette_tests {
             !rows.is_empty() && rows[0].name == "save",
             "filter 'sav' ranks save first"
         );
+    }
+
+    #[test]
+    fn palette_tab_cycles_forward_wrapping() {
+        let mut app = App::new(vec![]);
+        palette(&mut app);
+        let n = app.palette_menu.as_ref().unwrap().rows.len();
+        assert!(n >= 3, "palette should have enough rows");
+        app.handle_palette_key(&key(KeyCode::Tab, KeyModifiers::NONE));
+        assert_eq!(app.palette_menu.as_ref().unwrap().sel, 1);
+        app.palette_menu.as_mut().unwrap().sel = n - 1;
+        app.handle_palette_key(&key(KeyCode::Tab, KeyModifiers::NONE));
+        assert_eq!(app.palette_menu.as_ref().unwrap().sel, 0);
+    }
+
+    #[test]
+    fn palette_backtab_cycles_backward_wrapping() {
+        let mut app = App::new(vec![]);
+        palette(&mut app);
+        assert!(!app.palette_menu.as_ref().unwrap().rows.is_empty());
+        app.handle_palette_key(&key(KeyCode::BackTab, KeyModifiers::SHIFT));
+        let n = app.palette_menu.as_ref().unwrap().rows.len();
+        assert_eq!(app.palette_menu.as_ref().unwrap().sel, n - 1);
     }
 
     #[test]

@@ -109,8 +109,9 @@ caret sits right at the input position there, like Helix's command line.
 The echo line also names the next `Esc` action: for example, cancel a prompt,
 clear a selection, clear a sidebar filter, or close a popup.
 Enter commit · Esc cancel · Up/Down history ·
-Tab cycles confirm choices (save/discard/cancel), Tab in the find prompt
-toggles pattern ⇄ replacement.
+Tab cycles confirm choices (save/discard/cancel) and toggles the find prompt
+pattern ⇄ replacement. In text prompts such as Save As, Rename, and `:`, Tab
+only inserts normal input and does not change a hidden choice.
 
 ## Search & replace
 
@@ -1003,6 +1004,7 @@ Save As reuses the existing prompt (not a duplicate widget).
 | `C-t` (default) | Open command palette |
 | Type | Filter commands (subsequence) |
 | `↑` / `↓` | Move selection |
+| `Tab` / `BackTab` | Move selection forward / backward (wrap) |
 | `Enter` | Run selected command |
 | `Esc` | Close palette |
 
