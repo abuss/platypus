@@ -105,5 +105,5 @@
 - [x] **Step 1: Update docs.** State that quit shows `SAVE ALL`/`DISCARD ALL` and saves every dirty buffer; replace shows pattern → replacement and the undo key; rename/code-action status includes the undo hint.
 - [x] **Step 2: Run the full suite.** `cargo test`. Expected: all tests pass.
 - [x] **Step 3: Run formatting/lint if configured.** `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` if the repo already uses them.
-- [ ] **Step 4: Commit.** `git add docs/REFERENCE.md README.md && git commit -m "docs: describe destructive operation feedback (#96)"`
+- [x] **Step 4: Commit.** `git add docs/REFERENCE.md README.md && git commit -m "docs: describe destructive operation feedback (#96)"`
 - [ ] **Step 5: Push and open PR.** `git push -u origin feat/destructive-action-feedback`; `gh pr create --title "Strengthen feedback and undo for destructive actions (#96)" --body "..."`. Stop for user review and merge.

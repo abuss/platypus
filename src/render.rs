@@ -626,7 +626,23 @@ pub fn draw(f: &mut Frame, app: &App) {
                         // issue #10: prefilled with the current identifier, while
                         // naming the old value before the editable new value.
                         let label = match app.word_at_caret() {
-                            Some(old) => format!("rename '{}' → {}", old, pr.line),
+                            Some(old) => {
+                                let full = format!("rename '{}' → {}", old, pr.line);
+                                if full.chars().count() <= area.width as usize {
+                                    full
+                                } else {
+                                    let fixed = format!("rename '…' → {}", pr.line);
+                                    let fixed_len = fixed.chars().count();
+                                    let old_budget = (area.width as usize).saturating_sub(fixed_len);
+                                    if old_budget == 0 {
+                                        fixed
+                                    } else {
+                                        let keep = old_budget.saturating_sub(1);
+                                        let prefix: String = old.chars().take(keep).collect();
+                                        format!("rename '{}…' → {}", prefix, pr.line)
+                                    }
+                                }
+                            }
                             None => format!("rename > {}", pr.line),
                         };
                         let end = label.len();
@@ -1354,6 +1370,19 @@ pub fn draw(f: &mut Frame, app: &App) {
             let mut e = String::new();
             if let Some((msg, _)) = &app.status {
                 e.push_str(msg);
+            }
+            if app.replace.is_some()
+                && e.chars().count() > area.width as usize
+                && let Some(marker) = e.find("(y/n")
+            {
+                let suffix: String = e[marker..].chars().collect();
+                let budget = (area.width as usize).saturating_sub(suffix.chars().count() + 1);
+                if budget > 1 {
+                    let prefix: String = e.chars().take(budget - 1).collect();
+                    e = format!("{prefix}… {suffix}");
+                } else {
+                    e = suffix;
+                }
             }
             let cur_diag_line = doc.rope.char_to_line(doc.cursor.min(doc.rope.len_chars()));
             if let Some(d) = doc.lsp_diags.iter().find(|d| d.line == cur_diag_line) {
@@ -2818,6 +2847,37 @@ mod tests {
             echo.contains("rename 'greet' → greet"),
             "prefilled rename prompt names old and new: {echo:?}"
         );
+        std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn rename_prompt_truncates_long_old_name_but_keeps_new_name() {
+        use crate::prompt::{Prompt, PromptKind};
+        let long = "a".repeat(80);
+        let mut app = doc_app(&format!("{long}\n"));
+        app.prompt = Some(Prompt::new(PromptKind::Rename, "new".into()));
+        let echo = row_string(&buffer_of(&app, 40, 24), 23, 40);
+        assert!(echo.contains('…'), "long old name is truncated: {echo:?}");
+        assert!(echo.trim_end().ends_with("→ new"), "new name stays visible: {echo:?}");
+        std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn replace_flow_status_keeps_key_legend_at_narrow_width() {
+        use crate::prompt::{Prompt, PromptField, PromptKind};
+        let mut app = doc_app("aaaaaaaaaaaaaaaabbbbbbbbbbbbbbbb\n");
+        let mut p = Prompt::new(PromptKind::Find, "aaaaaaaaaaaaaaaaaaaaaaaa".into());
+        p.replace = "bbbbbbbbbbbbbbbbbbbbbbbb".into();
+        p.field = PromptField::Replace;
+        app.prompt = Some(p);
+        app.replace = Some(crate::app::ReplaceFlow { next: 0, done: 0 });
+        app.status = Some((
+            "replace 'aaaaaaaaaaaaaaaaaaaaaaaa' → 'bbbbbbbbbbbbbbbbbbbbbbbb' at 1:1? [0 done, 2 left] (y/n, a=all, e=stop, Esc)".into(),
+            false,
+        ));
+        let echo = row_string(&buffer_of(&app, 40, 24), 23, 40);
+        assert!(echo.contains("a=all"), "legend stays visible: {echo:?}");
+        assert!(echo.contains("Esc"), "stop key stays visible: {echo:?}");
         std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
     }
 
