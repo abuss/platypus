@@ -1999,12 +1999,16 @@ impl App {
             .map(|m| m.items.len())
             .unwrap_or(0);
         match key.code {
-            KeyCode::Tab | KeyCode::Down => {
+            KeyCode::Tab | KeyCode::Down
+                if !key.modifiers.contains(crossterm::event::KeyModifiers::SHIFT) => {
                 if let Some(ref mut menu) = self.code_actions {
                     menu.sel = (menu.sel + 1) % n;
                 }
             }
-            KeyCode::BackTab | KeyCode::Up => {
+            KeyCode::BackTab
+            | KeyCode::Up
+            | KeyCode::Tab
+                if key.modifiers.contains(crossterm::event::KeyModifiers::SHIFT) => {
                 if let Some(ref mut menu) = self.code_actions {
                     menu.sel = if menu.sel == 0 { n - 1 } else { menu.sel - 1 };
                 }
@@ -2637,13 +2641,16 @@ impl App {
                     m.sel = (m.sel + 1) % n;
                 }
             }
-            KeyCode::Tab => {
+            KeyCode::Tab
+                if !key.modifiers.contains(crossterm::event::KeyModifiers::SHIFT) => {
                 let n = m.rows.len();
                 if n > 0 {
                     m.sel = (m.sel + 1) % n;
                 }
             }
-            KeyCode::BackTab => {
+            KeyCode::BackTab
+            | KeyCode::Tab
+                if key.modifiers.contains(crossterm::event::KeyModifiers::SHIFT) => {
                 let n = m.rows.len();
                 if n > 0 {
                     m.sel = (m.sel + n - 1) % n;
@@ -2672,12 +2679,15 @@ impl App {
         use crossterm::event::KeyCode;
         let n = self.completion.as_ref().map(|m| m.items.len()).unwrap_or(0);
         match key.code {
-            KeyCode::Tab => {
+            KeyCode::Tab
+                if !key.modifiers.contains(crossterm::event::KeyModifiers::SHIFT) => {
                 if let Some(ref mut menu) = self.completion {
                     menu.sel = (menu.sel + 1) % n;
                 }
             }
-            KeyCode::BackTab => {
+            KeyCode::BackTab
+            | KeyCode::Tab
+                if key.modifiers.contains(crossterm::event::KeyModifiers::SHIFT) => {
                 if let Some(ref mut menu) = self.completion {
                     menu.sel = if menu.sel == 0 { n - 1 } else { menu.sel - 1 };
                 }
