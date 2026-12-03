@@ -1970,6 +1970,12 @@ impl App {
             if skipped > 0 {
                 msg += &format!("; skipped {skipped} file op(s)");
             }
+            let undo = self.undo_hint();
+            if files == 1 {
+                msg += &format!(" ({undo} to undo)");
+            } else {
+                msg += &format!(" ({undo} undoes each buffer)");
+            }
             self.status = Some((msg, false));
         }
     }
@@ -11738,7 +11744,7 @@ mod hover_rename_tests {
         );
         assert_eq!(
             app.status.as_ref().map(|s| s.0.as_str()),
-            Some("renamed 2 occurrence(s) in 2 file(s)")
+            Some("renamed 2 occurrence(s) in 2 file(s) (C-z undoes each buffer)")
         );
 
         // null result: server refused

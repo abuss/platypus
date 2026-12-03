@@ -623,8 +623,12 @@ pub fn draw(f: &mut Frame, app: &App) {
                         (label, end)
                     }
                     Rename => {
-                        // issue #10: prefilled with the current identifier.
-                        let label = format!("rename > {}", pr.line);
+                        // issue #10: prefilled with the current identifier, while
+                        // naming the old value before the editable new value.
+                        let label = match app.word_at_caret() {
+                            Some(old) => format!("rename '{}' → {}", old, pr.line),
+                            None => format!("rename > {}", pr.line),
+                        };
                         let end = label.len();
                         (label, end)
                     }
@@ -2760,8 +2764,21 @@ mod tests {
         app.prompt = Some(Prompt::new(PromptKind::Rename, "greet".into()));
         let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
         assert!(
-            echo.contains("rename > greet"),
-            "prefilled rename prompt: {echo:?}"
+            echo.contains("rename 'greet' → greet"),
+            "prefilled rename prompt names old and new: {echo:?}"
+        );
+        std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn rename_prompt_falls_back_when_no_word_is_under_the_caret() {
+        use crate::prompt::{Prompt, PromptKind};
+        let mut app = doc_app("");
+        app.prompt = Some(Prompt::new(PromptKind::Rename, "new".into()));
+        let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
+        assert!(
+            echo.contains("rename > new"),
+            "no old word, plain prompt: {echo:?}"
         );
         std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
     }
