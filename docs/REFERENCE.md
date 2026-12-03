@@ -47,7 +47,9 @@ plat                     # no args: recent-files picker if history exists, else 
   types — mode can never trap your keystrokes.
 - **Action**: navigation and editing verbs. `Esc` from Edit enters it;
   `Esc` returns to Edit (with a selection active, the first `Esc` only
-  clears the selection). The status bar shows `EDIT` / `ACTION`.
+  clears the selection). The echo/status line names the next `Esc` action,
+  such as enter/leave a mode, clear a selection, cancel a prompt, or close a
+  popup. The status bar shows `EDIT` / `ACTION`.
 - **Prompts**, **the sidebar**, **popups**, and **the terminal pane** each
   own the keyboard while visible; global Ctrl chords stay global
   (save/quit/undo/etc.) in every one of them.

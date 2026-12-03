@@ -106,6 +106,8 @@ Ctrl-A/Ctrl-E (line start/end). Everything else types.
 
 Prompts own the keyboard and live on the bottom **echo line** — the terminal
 caret sits right at the input position there, like Helix's command line.
+The echo line also names the next `Esc` action: for example, cancel a prompt,
+clear a selection, clear a sidebar filter, or close a popup.
 Enter commit · Esc cancel · Up/Down history ·
 Tab cycles confirm choices (save/discard/cancel), Tab in the find prompt
 toggles pattern ⇄ replacement.

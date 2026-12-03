@@ -717,6 +717,10 @@ pub fn draw(f: &mut Frame, app: &App) {
                         (label, end)
                     }
                 };
+                let mut label = label;
+                if let Some(hint) = app.esc_hint() {
+                    label.push_str(&format!("  |  {hint}"));
+                }
                 (Some(label), cursor_at)
             }
         }
@@ -1370,6 +1374,10 @@ pub fn draw(f: &mut Frame, app: &App) {
             let mut e = String::new();
             if let Some((msg, _)) = &app.status {
                 e.push_str(msg);
+            } else if app.replace.is_none() {
+                if let Some(hint) = app.esc_hint() {
+                    e.push_str(hint);
+                }
             }
             if app.replace.is_some()
                 && e.chars().count() > area.width as usize
@@ -2804,6 +2812,10 @@ mod tests {
             echo.contains("find > [foo]"),
             "prompt on echo line: {echo:?}"
         );
+        assert!(
+            echo.contains("Esc: cancel prompt"),
+            "prompt names Esc cancellation: {echo:?}"
+        );
         let status = row_string(&buf, 22, 80);
         assert!(
             status.starts_with(" EDIT"),
@@ -2813,6 +2825,24 @@ mod tests {
             !status.contains("find"),
             "prompt must leave the status bar: {status:?}"
         );
+        std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn esc_hint_renders_for_edit_and_action_selection_contexts() {
+        let mut app = doc_app("hello\n");
+        app.mode = crate::app::Mode::Edit;
+        let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
+        assert!(echo.contains("Esc: enter Action mode"), "edit mode hint: {echo:?}");
+
+        app.mode = crate::app::Mode::Action;
+        app.doc_mut().selections.clear();
+        let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
+        assert!(echo.contains("Esc: enter Edit mode"), "action mode hint: {echo:?}");
+
+        app.doc_mut().selections.push(crate::document::Selection { anchor: 0, head: 5 });
+        let echo = row_string(&buffer_of(&app, 80, 24), 23, 80);
+        assert!(echo.contains("Esc: clear selection"), "selection hint: {echo:?}");
         std::fs::remove_dir_all(app.doc().path.as_ref().unwrap().parent().unwrap()).ok();
     }
 
@@ -4051,10 +4081,9 @@ mod tests {
             !status.contains("[a.rs]"),
             "status right block must not duplicate the tab row's buffer labels (the breadcrumb showing the active file's name is intended): {status:?}"
         );
-        assert_eq!(
-            row_string(&buf, 23, 80).trim_end(),
-            "",
-            "echo line blank without messages"
+        assert!(
+            row_string(&buf, 23, 80).contains("Esc: enter Action mode"),
+            "echo line names Esc in its otherwise free state"
         );
         std::fs::remove_dir_all(&dir).ok();
     }
