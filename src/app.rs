@@ -2820,6 +2820,22 @@ impl App {
         }
     }
 
+    fn caret_is_at_identifier_word_end(&self) -> bool {
+        let doc = &self.docs[self.active];
+        if doc.cursor == 0 || doc.cursor > doc.rope.len_chars() {
+            return false;
+        }
+        let prev = doc.rope.char(doc.cursor - 1);
+        if !prev.is_alphanumeric() && prev != '_' {
+            return false;
+        }
+        if doc.cursor == doc.rope.len_chars() {
+            return true;
+        }
+        let next = doc.rope.char(doc.cursor);
+        !next.is_alphanumeric() && next != '_'
+    }
+
     pub fn handle_command(&mut self, cmd: crate::keymap::Command) {
         use crate::keymap::Command::*;
         if matches!(cmd, Help) {
@@ -2973,7 +2989,7 @@ impl App {
                 self.edit_with_selection(&text, 1 + indent.chars().count());
             }
             Indent => {
-                // Smart-Tab: if cursor is on/after identifier char AND lang has LSP → trigger completion
+                // Smart-Tab: complete at identifier word end, otherwise insert indent.
                 let should_complete = {
                     let doc = &self.docs[self.active];
                     let path = doc.path.as_ref();
@@ -2981,12 +2997,7 @@ impl App {
                     let has_server = lang
                         .map(|l| crate::lsp::command_for(&self.config, l).is_some())
                         .unwrap_or(false);
-                    if has_server && doc.cursor > 0 {
-                        let prev_char = doc.rope.char(doc.cursor - 1);
-                        prev_char.is_alphanumeric() || prev_char == '_'
-                    } else {
-                        false
-                    }
+                    has_server && self.caret_is_at_identifier_word_end()
                 };
                 if should_complete {
                     self.trigger_completion();
@@ -7861,6 +7872,16 @@ mod tests {
         app.handle_command(Command::SidebarCancel);
         assert!(app.sidebar.is_none());
         assert_eq!(app.docs.len(), docs, "nothing opened by Esc");
+    }
+
+    #[test]
+    fn tab_completion_requires_identifier_word_end() {
+        let mut app = App::new(vec![]);
+        app.doc_mut().rope = ropey::Rope::from_str("alpX");
+        app.doc_mut().cursor = 3;
+        assert!(!app.caret_is_at_identifier_word_end());
+        app.doc_mut().cursor = 4;
+        assert!(app.caret_is_at_identifier_word_end());
     }
 
     #[test]
