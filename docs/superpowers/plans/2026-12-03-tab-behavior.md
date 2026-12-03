@@ -308,6 +308,6 @@ Expected: report existing repo-wide lint debt without feature-related warnings i
 
 Only commit feature files; do not reformat unrelated files.
 
-- [ ] **Step 4: Branch/test/PR workflow.**
+- [x] **Step 4: Branch/test/PR workflow.**
 
 Push `feat/tab-behavior`, open a PR titled `Make Tab behavior contextually consistent (#93)`, and stop for merge approval.
