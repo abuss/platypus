@@ -2049,6 +2049,12 @@ impl App {
             if skipped > 0 {
                 msg += &format!("; skipped {skipped} file op(s)");
             }
+            let undo = self.undo_hint();
+            if files == 1 {
+                msg += &format!(" ({undo} to undo)");
+            } else {
+                msg += &format!(" ({undo} undoes each buffer)");
+            }
             self.status = Some((msg, false));
         }
         self.clamp_viewport();
@@ -10965,6 +10971,10 @@ mod code_action_tests {
         );
         app.docs[0].undo();
         assert_eq!(app.docs[0].rope.to_string(), "aaa\n");
+        assert_eq!(
+            app.status.as_ref().map(|s| s.0.as_str()),
+            Some("applied 2 edit(s) in 2 file(s) (C-z undoes each buffer)")
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
