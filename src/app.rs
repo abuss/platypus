@@ -3528,6 +3528,72 @@ impl App {
         self.clamp_viewport();
     }
 
+    /// The next meaningful Esc action for the current UI context.
+    pub fn esc_hint(&self) -> Option<&'static str> {
+        if let Some(menu) = &self.palette_menu {
+            return Some(match menu.kind {
+                crate::app::PaletteKind::Help(_) => "Esc: close help",
+                _ => "Esc: close palette",
+            });
+        }
+        if self.replace.is_some() {
+            return Some("Esc: stop replace walkthrough");
+        }
+        if let Some(prompt) = &self.prompt {
+            return Some(match prompt.kind {
+                crate::prompt::PromptKind::ConfirmReload => "Esc: cancel reload",
+                crate::prompt::PromptKind::ConfirmQuit => {
+                    if self.quit_after_confirm {
+                        "Esc: cancel quit"
+                    } else {
+                        "Esc: cancel close"
+                    }
+                }
+                _ => "Esc: cancel prompt",
+            });
+        }
+        if self.completion.is_some() {
+            return Some("Esc: close completion");
+        }
+        if self.code_actions.is_some() {
+            return Some("Esc: close code actions");
+        }
+        if self.hover.is_some() {
+            return Some("Esc: close hover");
+        }
+        if self
+            .git_pane
+            .as_ref()
+            .is_some_and(|git| git.visible)
+        {
+            return Some("Esc: send to lazygit");
+        }
+        if self
+            .terminal
+            .as_ref()
+            .is_some_and(|terminal| terminal.visible)
+        {
+            return Some("Esc: send to terminal");
+        }
+        if let Some(sidebar) = &self.sidebar {
+            return Some(if sidebar.input.is_empty() {
+                "Esc: close sidebar"
+            } else {
+                "Esc: clear filter"
+            });
+        }
+        if self.pending.is_some() {
+            return Some("Esc: cancel capture");
+        }
+        if self.mode == crate::app::Mode::Action {
+            if self.doc().selection().is_some() {
+                return Some("Esc: clear selection");
+            }
+            return Some("Esc: enter Edit mode");
+        }
+        Some("Esc: enter Action mode")
+    }
+
     /// Who owns a key event — determines routing priority.
     /// Order: Prompt > Palette > Completion > Terminal > Sidebar > Normal.
     pub fn key_owner(&self, key: &crossterm::event::KeyEvent) -> KeyOwner {
@@ -7022,6 +7088,82 @@ mod tests {
         );
         app.handle_command(Command::EnterEditMode);
         assert_eq!(app.mode, Mode::Edit);
+    }
+
+    #[test]
+    fn esc_hint_matches_the_contextual_next_action() {
+        let mut app = App::new(vec![]);
+        assert_eq!(app.esc_hint(), Some("Esc: enter Action mode"));
+        app.handle_command(Command::InsertChar('a'));
+
+        app.handle_command(Command::EnterActionMode);
+        assert_eq!(app.esc_hint(), Some("Esc: enter Edit mode"));
+        app.handle_command(Command::SelectLine);
+        assert_eq!(app.esc_hint(), Some("Esc: clear selection"));
+
+        app.handle_command(Command::EnterEditMode);
+        app.handle_command(Command::SelectLine);
+        assert_eq!(app.esc_hint(), Some("Esc: clear selection"));
+        app.handle_command(Command::EnterEditMode);
+        assert_eq!(app.esc_hint(), Some("Esc: enter Edit mode"));
+
+        app.prompt = Some(crate::prompt::Prompt::new(
+            crate::prompt::PromptKind::Find,
+            String::new(),
+        ));
+        assert_eq!(app.esc_hint(), Some("Esc: cancel prompt"));
+
+        app.prompt = None;
+        app.replace = Some(ReplaceFlow { next: 0, done: 0 });
+        assert_eq!(app.esc_hint(), Some("Esc: stop replace walkthrough"));
+
+        app.replace = None;
+        app.palette_menu = Some(crate::app::PaletteMenu {
+            filter: String::new(),
+            sel: 0,
+            top: 0,
+            kind: crate::app::PaletteKind::Commands,
+            rows: Vec::new(),
+        });
+        assert_eq!(app.esc_hint(), Some("Esc: close palette"));
+
+        app.palette_menu = None;
+        app.open_sidebar(crate::sidebar::SidebarMode::FuzzyPicker);
+        app.sidebar.as_mut().unwrap().input = "main".to_string();
+        app.sidebar.as_mut().unwrap().filter_items("main");
+        assert_eq!(app.esc_hint(), Some("Esc: clear filter"));
+        app.handle_command(Command::SidebarCancel);
+        assert_eq!(app.esc_hint(), Some("Esc: close sidebar"));
+
+        app.close_sidebar();
+        app.pending = Some(crate::keymap::Pending::JumpForward);
+        assert_eq!(app.esc_hint(), Some("Esc: cancel capture"));
+
+        app.pending = None;
+        app.completion = Some(crate::app::CompMenu {
+            items: Vec::new(),
+            sel: 0,
+            doc_idx: 0,
+            edit_gen: 0,
+        });
+        assert_eq!(app.esc_hint(), Some("Esc: close completion"));
+
+        app.completion = None;
+        app.code_actions = Some(crate::app::ActionMenu {
+            items: Vec::new(),
+            sel: 0,
+            doc_idx: 0,
+            edit_gen: 0,
+        });
+        assert_eq!(app.esc_hint(), Some("Esc: close code actions"));
+
+        app.code_actions = None;
+        app.hover = Some(crate::app::HoverPopup {
+            lines: Vec::new(),
+            doc_idx: 0,
+            edit_gen: 0,
+        });
+        assert_eq!(app.esc_hint(), Some("Esc: close hover"));
     }
 
     #[test]
