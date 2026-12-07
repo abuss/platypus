@@ -18,6 +18,15 @@ func statusLine(m *Model) string {
 	return lines[len(lines)-1]
 }
 
+func TestKeyDebugShowsRawKey(t *testing.T) {
+	m, _, _ := setup(t)
+	m.keyDebug = true
+	m.Update(key(tea.KeyRunes, 'x'))
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "x") {
+		t.Fatalf("missing raw key in view: %s", view)
+	}
+}
+
 func TestStatusBarShowsMode(t *testing.T) {
 	m, _, _ := setup(t)
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})

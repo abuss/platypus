@@ -85,6 +85,9 @@ func (m *Model) toggleComment(e *editor.Model) tea.Cmd {
 }
 
 func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
+	if m.keyDebug {
+		m.status = msg.String()
+	}
 	if cmd, handled := m.modalKey(msg); handled {
 		return cmd
 	}

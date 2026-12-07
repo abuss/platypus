@@ -61,13 +61,21 @@ func TestSaveSettingsRoundTrips(t *testing.T) {
 	}
 }
 
+func TestConfigOverride(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PLATYPUS_CONFIG", dir)
+	if got := UserDir(); got != dir {
+		t.Fatalf("got %s", got)
+	}
+}
+
 func TestUserDirFollowsXDG(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", "/tmp/xdg")
-	if got := UserDir(); got != "/tmp/xdg/tie" {
+	if got := UserDir(); got != "/tmp/xdg/platypus" {
 		t.Fatalf("got %s", got)
 	}
 	t.Setenv("XDG_CONFIG_HOME", "")
-	if got := UserDir(); !strings.HasSuffix(got, "/.config/tie") {
+	if got := UserDir(); !strings.HasSuffix(got, "/.config/platypus") {
 		t.Fatalf("got %s", got)
 	}
 }

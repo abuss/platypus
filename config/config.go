@@ -318,14 +318,17 @@ func save(userDir, name string, v any) error {
 }
 
 func UserDir() string {
+	if override := os.Getenv("PLATYPUS_CONFIG"); override != "" {
+		return override
+	}
 	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
-		return filepath.Join(xdg, "tie")
+		return filepath.Join(xdg, "platypus")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return ""
 	}
-	return filepath.Join(home, ".config", "tie")
+	return filepath.Join(home, ".config", "platypus")
 }
 
 const previewSamplePath = "samples/preview.go.txt"

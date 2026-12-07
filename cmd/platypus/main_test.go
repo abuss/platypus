@@ -7,6 +7,15 @@ import (
 	"testing"
 )
 
+func TestKittyKeyboardSequences(t *testing.T) {
+	if kittyKeyboardPush != "\x1b[>9u" {
+		t.Fatalf("push %q", kittyKeyboardPush)
+	}
+	if kittyKeyboardPop != "\x1b[<u" {
+		t.Fatalf("pop %q", kittyKeyboardPop)
+	}
+}
+
 func TestTargetUsesOnDiskCasing(t *testing.T) {
 	dir := t.TempDir()
 	real := filepath.Join(dir, "Mixed", "Case")
