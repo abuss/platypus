@@ -44,5 +44,7 @@
     "backspace": "delete",
     "delete": "delete",
     "esc": "focusEditor"
-  }
+  },
+  "action": {},
+  "edit": {}
 }

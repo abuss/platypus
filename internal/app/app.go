@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"platypus/internal/app/menubar"
 	"platypus/internal/ui"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -47,12 +47,31 @@ const (
 	focusFind
 )
 
+// Mode is the editing state: typing goes into the buffer in edit mode; keys
+// dispatch commands in action mode.
+type Mode int
+
+const (
+	ModeEdit Mode = iota
+	ModeAction
+)
+
+func (m Mode) String() string {
+	if m == ModeAction {
+		return "ACTION"
+	}
+	return "EDIT"
+}
+
 type Clipboard interface {
 	ReadAll() (string, error)
 	WriteAll(string) error
 }
 
 type Model struct {
+	Mode    Mode
+	pending string
+
 	tree                 *filetree.Model
 	tabs                 *tabs.Bar
 	focus                focus

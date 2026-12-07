@@ -4,9 +4,9 @@ import (
 	"path/filepath"
 	"time"
 
+	"platypus/internal/ui"
 	"regexp"
 	"strings"
-	"platypus/internal/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
 
@@ -87,8 +87,18 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 	if cmd, handled := m.modalKey(msg); handled {
 		return cmd
 	}
-	if msg.Type == tea.KeyEsc {
+	if msg.Type == tea.KeyEsc && m.settings == nil {
 		m.signature = nil
+		if m.Mode == ModeEdit {
+			m.Mode = ModeAction
+		} else {
+			m.Mode = ModeEdit
+		}
+		m.pending = ""
+		if e := m.activeEditor(); e != nil {
+			return m.afterTyping(e, msg)
+		}
+		return nil
 	}
 	pending := m.takeConfirmation()
 	m.clearHover()
@@ -97,7 +107,27 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 		m.completion, m.snippet = nil, nil
 		return command(m, m.activeEditor(), pending)
 	}
+	if m.Mode == ModeAction {
+		return m.actionKey(msg, m.activeEditor())
+	}
 	return m.focusedKey(msg)
+}
+
+func (m *Model) actionKey(msg tea.KeyMsg, e *editor.Model) tea.Cmd {
+	if action, bound := m.cfg.Keymap.Action[msg.String()]; bound {
+		if command, ok := commands[action]; ok {
+			m.completion, m.snippet = nil, nil
+			return command(m, e, m.pending)
+		}
+	}
+	if e == nil {
+		return nil
+	}
+	if msg.Type == tea.KeyRunes && m.cfg.Keymap.Editor[msg.String()] == "" {
+		return nil
+	}
+	e.Key(msg)
+	return nil
 }
 
 var actionsOverSettings = map[string]bool{"settings": true, "quit": true, "palette": true}
