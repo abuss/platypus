@@ -70,8 +70,9 @@ type Clipboard interface {
 }
 
 type Model struct {
-	Mode    Mode
-	pending string
+	Mode      Mode
+	pending   string
+	suspendFn func()
 
 	terminal        *terminal.Pane
 	terminalVisible bool
@@ -139,7 +140,7 @@ type Model struct {
 func (m *Model) UsePlainGlyphs() { m.plainGlyphs = icons.PlainGlyphs(m.cfg.PlainGlyphs) }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles(), terminalHeight: 10}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles(), terminalHeight: 10, suspendFn: defaultSuspend}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.Theme)
 	icons.Configure(cfg.Icons)

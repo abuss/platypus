@@ -33,7 +33,7 @@ func TestChangingSyntaxThemeRecolorsOpenEditors(t *testing.T) {
 
 func TestSyntaxThemeChangedThroughSettingsDialog(t *testing.T) {
 	m := openA(t)
-	m.Update(key(tea.KeyCtrlO))
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}, Alt: true})
 	m.View()
 	before := m.cfg.Settings.SyntaxTheme
 	for _, k := range []tea.KeyType{tea.KeyDown, tea.KeyRight} {
@@ -65,7 +65,7 @@ func TestThemeBackgroundIsPaintedEverywhere(t *testing.T) {
 
 func TestChangingTheThemeRepaintsTheWholeScreen(t *testing.T) {
 	m := openA(t)
-	m.Update(key(tea.KeyCtrlO))
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}, Alt: true})
 	m.View()
 	m.Update(key(tea.KeyDown))
 	m.Update(key(tea.KeyEnter))

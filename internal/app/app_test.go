@@ -447,7 +447,7 @@ func TestCtrlHoverOnAGoImportUnderlinesTheWholePath(t *testing.T) {
 func TestSettingsDropdownOverlaysWithoutBreakingLines(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
-	m.Update(key(tea.KeyCtrlO))
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}, Alt: true})
 	m.Update(key(tea.KeyDown))
 	m.Update(key(tea.KeyEnter))
 	view := m.View()
@@ -469,7 +469,7 @@ func openSettingsModal(t *testing.T) *Model {
 	t.Helper()
 	m := openTwoTabs(t)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 34})
-	m.Update(key(tea.KeyCtrlO))
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'s'}, Alt: true})
 	m.View()
 	return m
 }
