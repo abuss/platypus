@@ -1,0 +1,16 @@
+package main
+
+import "fmt"
+
+// Greeter says hello a number of times.
+type Greeter struct {
+	Name  string
+	Times int
+}
+
+func (g Greeter) Greet() error {
+	for i := 0; i < g.Times; i++ {
+		fmt.Printf("Hello, %s! (%d)\n", g.Name, i+1)
+	}
+	return nil
+}

@@ -1,0 +1,29 @@
+output docs/media/problems.gif
+type tie .
+key enter
+sleep 3
+click 12 11
+sleep 5
+record
+sleep 0.8
+click 100 15
+sleep 0.5
+key enter
+type undefinedThing()
+key escape
+sleep 2
+click 9 6
+sleep 0.7
+click 12 7
+sleep 1.5
+click 100 7
+sleep 0.5
+key enter
+key tab
+type items = items
+key escape
+sleep 3
+move 56 8
+sleep 3
+stop
+key ctrl+q

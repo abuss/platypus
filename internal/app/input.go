@@ -1,0 +1,479 @@
+package app
+
+import (
+	"path/filepath"
+	"time"
+
+	"regexp"
+	"strings"
+	"platypus/internal/ui"
+
+	tea "github.com/charmbracelet/bubbletea"
+
+	"platypus/internal/buffer"
+	"platypus/internal/editor"
+	"platypus/internal/lsp"
+)
+
+type command func(m *Model, e *editor.Model, pending string) tea.Cmd
+
+func withEditor(f func(m *Model, e *editor.Model) tea.Cmd) command {
+	return func(m *Model, e *editor.Model, _ string) tea.Cmd {
+		if e == nil {
+			return nil
+		}
+		return f(m, e)
+	}
+}
+
+var commands = map[string]command{
+	"installServer":     func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.installServer() },
+	"installUpdate":     func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.installUpdate() },
+	"explainServer":     withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.explainServer() }),
+	"restartServer":     withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.restartServer(e) }),
+	"quit":              func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.quit() },
+	"saveAndQuit":       func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.saveAndQuit() },
+	"quitWithoutSaving": func(*Model, *editor.Model, string) tea.Cmd { return tea.Quit },
+	"closeTab": func(m *Model, e *editor.Model, pending string) tea.Cmd {
+		if e != nil {
+			m.closeTab(m.tabs.Active, pending)
+		}
+		return nil
+	},
+	"save":       withEditor((*Model).save),
+	"toggleTree": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.toggleTreeFocus(); return nil }),
+	"nextTab": withEditor(func(m *Model, _ *editor.Model) tea.Cmd {
+		m.tabs.Active = (m.tabs.Active + 1) % len(m.tabs.Editors)
+		return nil
+	}),
+	"find": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
+		m.focus = focusFind
+		m.findBar.Open(e.Buf.SelectedText())
+		e.Query = m.findBar.Query
+		return nil
+	}),
+	"copy":             withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, false); return nil }),
+	"cut":              withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.copy(e, true); return nil }),
+	"paste":            withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.paste(e); return nil }),
+	"hover":            withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.hoverCursor() }),
+	"settings":         func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openSettings() },
+	"showDiff":         withEditor((*Model).showDiff),
+	"nextDiagnostic":   withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextDiagnostic(); return nil }),
+	"complete":         withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.openSuggestions(e) }),
+	"nextError":        withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextOf(editor.SevError); return nil }),
+	"nextWarning":      withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextOf(editor.SevWarning); return nil }),
+	"toggleLineEnding": withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.Buf.SetCRLF(!e.Buf.UsesCRLF()); return nil }),
+	"palette":          func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
+	"goToLine":         withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
+	"togglePreview":    withEditor((*Model).togglePreview),
+	"toggleComment":    withEditor((*Model).toggleComment),
+	"copyBranch": func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+		return m.copyFromFooter(copiedBranch, m.gitBranch, "copyBranch")
+	},
+	"copyFilePath": withEditor(func(m *Model, e *editor.Model) tea.Cmd {
+		return m.copyFromFooter(copiedRelativePath, m.rel(e.Path), "copyFilePath")
+	}),
+	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
+}
+
+func (m *Model) toggleComment(e *editor.Model) tea.Cmd {
+	if prefix, known := m.cfg.Languages.Comments[filepath.Ext(e.Path)]; known {
+		e.Buf.ToggleComment(prefix)
+	}
+	return nil
+}
+
+func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
+	if cmd, handled := m.modalKey(msg); handled {
+		return cmd
+	}
+	if msg.Type == tea.KeyEsc {
+		m.signature = nil
+	}
+	pending := m.takeConfirmation()
+	m.clearHover()
+	action := m.cfg.Keymap.Global[msg.String()]
+	if command, bound := commands[action]; bound && (m.settings == nil || actionsOverSettings[action]) {
+		m.completion, m.snippet = nil, nil
+		return command(m, m.activeEditor(), pending)
+	}
+	return m.focusedKey(msg)
+}
+
+var actionsOverSettings = map[string]bool{"settings": true, "quit": true, "palette": true}
+
+func (m *Model) modalKey(msg tea.KeyMsg) (tea.Cmd, bool) {
+	if m.completion != nil {
+		if cmd, handled := m.completionKey(msg); handled {
+			return cmd, true
+		}
+	}
+	switch {
+	case m.snippet != nil && m.snippetKey(msg):
+		return nil, true
+	case m.confirm != nil:
+		return m.confirmKey(msg), true
+	case m.menu != nil:
+		return m.menuKey(msg), true
+	case m.palette != nil:
+		return m.paletteInput(msg), true
+	case m.prompt != nil:
+		return m.promptKey(msg), true
+	case m.focus == focusFind:
+		m.findKey(msg)
+		return nil, true
+	case m.settings != nil && m.settings.Recording():
+		return m.updateSettings(msg), true
+	default:
+		return nil, false
+	}
+}
+
+func (m *Model) focusedKey(msg tea.KeyMsg) tea.Cmd {
+	switch {
+	case m.settings != nil:
+		return m.updateSettings(msg)
+	case m.focus == focusTree:
+		return m.treeKey(msg)
+	case m.viewer(m.activeEditor()) != nil:
+		return m.mediaKey(m.viewer(m.activeEditor()), msg)
+	case m.preview(m.activeEditor()) != nil:
+		m.previewKey(m.preview(m.activeEditor()), msg)
+		return nil
+	}
+	e := m.activeEditor()
+	e.Key(msg)
+	return m.afterTyping(e, msg)
+}
+
+func (m *Model) takeConfirmation() string {
+	pending := m.awaitingConfirmation
+	m.awaitingConfirmation = ""
+	return pending
+}
+
+func (m *Model) openIfFile(path string) tea.Cmd {
+	if path == "" {
+		return nil
+	}
+	return m.Open(path)
+}
+
+func (m *Model) treeKey(msg tea.KeyMsg) tea.Cmd {
+	action := m.cfg.Keymap.Tree[msg.String()]
+	if action == "focusEditor" {
+		m.setFocus(focusEditor)
+		return nil
+	}
+	if run, ok := explorerActions[action]; ok {
+		return run(m, m.tree.CurrentPath())
+	}
+	return m.openIfFile(m.tree.Key(msg.String()))
+}
+
+func (m *Model) paste(e *editor.Model) {
+	s, err := m.clip.ReadAll()
+	if err != nil {
+		m.status = "paste failed: " + err.Error()
+		return
+	}
+	e.Buf.Insert(s)
+}
+
+func (m *Model) copy(ed *editor.Model, cut bool) {
+	s := ed.Buf.SelectedText()
+	if p := m.preview(ed); p != nil {
+		s, cut = p.SelectedText(), false
+	}
+	if s == "" {
+		return
+	}
+	if err := m.clip.WriteAll(s); err != nil {
+		m.status = "copy failed: " + err.Error()
+		return
+	}
+	if cut {
+		ed.Buf.DeleteSelection()
+	}
+}
+
+type region int
+
+const (
+	regionStatusBar region = iota
+	regionMenuBar
+	regionTree
+	regionTabBar
+	regionEditor
+	regionEmpty
+	regionGap
+)
+
+func (m *Model) regionAt(x, y int) region {
+	switch {
+	case y >= m.h-1:
+		return regionStatusBar
+	case m.onGap(x, y):
+		return regionGap
+	case y < menuBarHeight:
+		return m.topRegion(x)
+	case y < bodyTop, y >= m.h-1-footerGap:
+		return regionEmpty
+	}
+	return m.bodyRegion(x)
+}
+
+func (m *Model) onGap(x, y int) bool {
+	return x >= m.sidebarWidth() && x < m.editorX() && y >= m.handleTop() && y < m.handleBottom()
+}
+
+func (m *Model) topRegion(x int) region {
+	if x >= m.tabsX() {
+		return regionTabBar
+	}
+	return regionMenuBar
+}
+
+func (m *Model) bodyRegion(x int) region {
+	switch {
+	case x < m.editorX():
+		return regionTree
+	case m.activeEditor() != nil:
+		return regionEditor
+	}
+	return regionEmpty
+}
+
+func (m *Model) isDefinitionClick(msg tea.MouseMsg) bool {
+	return ui.IsLeftClick(msg) && m.definitionModifierHeld(msg)
+}
+
+func (m *Model) definitionModifierHeld(msg tea.MouseMsg) bool {
+	held := map[string]bool{"ctrl": msg.Ctrl, "alt": msg.Alt, "shift": msg.Shift}
+	for key, action := range m.cfg.Keymap.Editor {
+		if modifier, isClick := strings.CutSuffix(key, "+click"); isClick && action == "goToDefinition" && held[modifier] {
+			return true
+		}
+	}
+	return false
+}
+
+func (m *Model) showDefinitionLink(e *editor.Model, p buffer.Pos) {
+	if _, hasServer := lsp.ForPath(e.Path); !hasServer {
+		return
+	}
+	if start, end, ok := definitionTarget(e, p); ok {
+		e.SetLink(start, end)
+	}
+}
+
+func definitionTarget(e *editor.Model, p buffer.Pos) (start, end buffer.Pos, ok bool) {
+	if start, end, isImport := importPathAt(e.Buf.Lines[p.Row], p); isImport {
+		return start, end, true
+	}
+	return e.Buf.WordAt(p)
+}
+
+var importLine = regexp.MustCompile(`^\s*(import\b.*|[\w.]+\s+)?["'` + "`" + `]`)
+
+func importPathAt(line []rune, p buffer.Pos) (start, end buffer.Pos, ok bool) {
+	if !isImportLine(string(line)) {
+		return p, p, false
+	}
+	return quotedAt(line, p)
+}
+
+func isImportLine(text string) bool {
+	return importLine.MatchString(text) || strings.Contains(text, " from ")
+}
+
+func quotedAt(line []rune, p buffer.Pos) (start, end buffer.Pos, ok bool) {
+	open := -1
+	for i, r := range line {
+		switch {
+		case !strings.ContainsRune(`"'`+"`", r):
+		case open < 0:
+			open = i
+		case r == line[open] && open < p.Col && p.Col < i:
+			return buffer.Pos{Row: p.Row, Col: open + 1}, buffer.Pos{Row: p.Row, Col: i}, true
+		case r == line[open]:
+			open = -1
+		}
+	}
+	return p, p, false
+}
+
+func (m *Model) mouse(msg tea.MouseMsg) tea.Cmd {
+	defer func() { m.pointer = m.pointerAt(msg.X, msg.Y) }()
+	if ui.IsClick(msg) {
+		m.completion, m.snippet, m.signature = nil, nil, nil
+	}
+	if cmd, handled := m.modalMouse(msg); handled {
+		return cmd
+	}
+	pending := m.takePendingConfirmation(msg)
+	m.tree.Hover, m.menuBar.Hover, m.gapHover, m.paletteButtonHover = -1, -1, false, false
+	m.tabs.ClearHover()
+	m.statusBar.ClearHover()
+	where := m.regionAt(msg.X, msg.Y)
+	if where != regionEditor {
+		m.clearHover()
+	}
+	return m.routeMouse(where, msg, pending)
+}
+
+func (m *Model) modalMouse(msg tea.MouseMsg) (tea.Cmd, bool) {
+	switch {
+	case m.confirm != nil:
+		return m.confirmMouse(msg), true
+	case m.menu != nil && m.isMenuBarClick(msg):
+		m.switchMenuBar(msg)
+		return nil, true
+	case m.menu != nil:
+		return m.menuMouse(msg), true
+	case m.palette != nil:
+		return m.paletteInput(msg), true
+	case m.settings != nil:
+		return m.settingsModalMouse(msg), true
+	case m.continueDrag(msg):
+		return nil, true
+	default:
+		return nil, false
+	}
+}
+
+func (m *Model) continueDrag(msg tea.MouseMsg) bool {
+	e := m.activeEditor()
+	switch {
+	case ui.IsClick(msg):
+		m.tabs.StopDrag()
+		return false
+	case m.tabs.Dragging():
+		m.dragTab(msg)
+		return true
+	case m.sidebarDrag >= 0:
+		m.dragSidebar(msg)
+		return true
+	case e != nil && e.Dragging():
+		e.Mouse(m.local(msg))
+		return true
+	default:
+		return false
+	}
+}
+
+func (m *Model) takePendingConfirmation(msg tea.MouseMsg) string {
+	if !ui.IsClick(msg) {
+		return ""
+	}
+	return m.takeConfirmation()
+}
+
+func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.Cmd {
+	switch where {
+	case regionStatusBar:
+		return m.statusBarMouse(msg)
+	case regionMenuBar:
+		return m.menuBarMouse(msg)
+	case regionTree:
+		return m.treeMouse(msg)
+	case regionTabBar:
+		m.tabMouse(msg, pending)
+	case regionGap:
+		m.gapHover = true
+		m.startSidebarDrag(msg)
+	case regionEditor:
+		if m.viewer(m.activeEditor()) != nil {
+			return nil
+		}
+		if p := m.preview(m.activeEditor()); p != nil {
+			return m.previewMouse(p, msg)
+		}
+		return m.editorMouse(m.activeEditor(), msg)
+	}
+	return nil
+}
+
+func (m *Model) treeMouse(msg tea.MouseMsg) tea.Cmd {
+	row := msg.Y - treeTop
+	m.tree.Hover = m.tree.NodeAt(row)
+	switch {
+	case ui.IsWheel(msg):
+		m.tree.Scroll(ui.WheelDelta(msg))
+	case ui.IsClick(msg) && msg.Button == tea.MouseButtonRight:
+		m.openExplorerMenu(msg)
+	case ui.IsLeftClick(msg):
+		m.setFocus(focusTree)
+		node := m.tree.NodeAt(row)
+		double := m.treeClicks.Register(node, time.Now(), m.cfg.Settings.MultiClick())
+		if path := m.tree.Activate(node); path != "" {
+			return m.open(path, !double)
+		}
+	}
+	return nil
+}
+
+func (m *Model) editorMouse(e *editor.Model, msg tea.MouseMsg) tea.Cmd {
+	local := m.local(msg)
+	p, onText := e.TextPosAt(local.X, local.Y)
+	e.ClearLink()
+	switch {
+	case ui.IsPointerMove(msg) && onText && m.definitionModifierHeld(msg):
+		m.clearHover()
+		m.showDefinitionLink(e, p)
+	case ui.IsPointerMove(msg) && onText:
+		return m.hoverAt(e, p, msg.X, msg.Y)
+	case ui.IsPointerMove(msg):
+		m.clearHover()
+	case m.isDefinitionClick(msg) && onText:
+		m.clearHover()
+		return m.jumpToDefinitionFromClick(e, p)
+	default:
+		m.clearHover()
+		e.Mouse(local)
+		m.focusEditorOnClick(msg)
+	}
+	return nil
+}
+
+func (m *Model) focusEditorOnClick(msg tea.MouseMsg) {
+	if ui.IsClick(msg) {
+		m.setFocus(focusEditor)
+	}
+}
+
+func (m *Model) jumpToDefinitionFromClick(e *editor.Model, p buffer.Pos) tea.Cmd {
+	e.GoTo(p)
+	m.setFocus(focusEditor)
+	return m.definition(e, p)
+}
+
+func (m *Model) local(msg tea.MouseMsg) tea.MouseMsg {
+	msg.X -= m.editorX()
+	msg.Y -= editorTop
+	return msg
+}
+
+func (m *Model) toggleTreeFocus() {
+	if m.focus == focusTree {
+		m.setFocus(focusEditor)
+	} else {
+		m.setFocus(focusTree)
+	}
+}
+
+func (m *Model) startSidebarDrag(msg tea.MouseMsg) {
+	if ui.IsLeftClick(msg) {
+		m.sidebarDrag = msg.X - m.sidebarWidth()
+	}
+}
+
+func (m *Model) dragSidebar(msg tea.MouseMsg) {
+	m.cfg.Settings.SidebarWidth = msg.X - m.sidebarDrag
+	m.cfg.Settings.SidebarWidth = m.sidebarWidth()
+	m.resize()
+	if msg.Action == tea.MouseActionRelease {
+		m.sidebarDrag = -1
+		m.saveSettings(m.cfg.Settings)
+	}
+}

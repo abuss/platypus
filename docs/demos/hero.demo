@@ -1,0 +1,49 @@
+output docs/media/hero.gif
+record
+click 100 25
+sleep 1.5
+typedelay 0.18
+type tie .
+typedelay 0.075
+key enter
+sleep 2
+click 12 11
+sleep 1.2
+click 36 1
+sleep 0.6
+type %bar.Count
+sleep 1.5
+key enter
+sleep 1
+sleep 0.5
+click 100 14
+sleep 0.4
+key enter
+type fmt.Println(bar.
+sleep 1.5
+type Lo
+sleep 0.8
+key tab
+sleep 0.4
+type f.Words(
+sleep 1.5
+type )
+key tab
+type )
+key escape
+key ctrl+s
+sleep 1.5
+move 72 14
+sleep 2.5
+ctrlclick 72 14
+sleep 2
+click 36 1
+sleep 0.6
+type >syntax theme: gruvbox
+sleep 1
+click 50 4
+sleep 1.5
+click 12 9
+sleep 3
+stop
+key ctrl+q

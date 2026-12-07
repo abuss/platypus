@@ -1,0 +1,63 @@
+{
+  "categories": [
+    { "name": "Appearance", "preview": true, "icon": "\uf1fc", "items": [
+      { "key": "syntaxTheme", "label": "Syntax theme", "description": "Color scheme used to highlight code; auto uses the editor's own scheme.", "choicesFrom": "syntaxThemes" }
+    ]},
+    { "name": "Editor", "icon": "\uf121", "items": [
+      { "key": "tabWidth", "label": "Tab width", "description": "How many columns a tab character takes up.", "choices": [2, 4, 8] },
+      { "key": "wordWrap", "label": "Wrap long lines", "description": "On: long lines wrap to fit the editor. Off: each line stays on one row and scrolls sideways." },
+      { "key": "formatOnSave", "label": "Format on save", "description": "Let the file's language server tidy the code each time you save." },
+      { "key": "formatOnType", "label": "Format as you type", "description": "Let the language server fix indentation and spacing after characters like } and ; when it supports that." },
+      { "key": "hoverDelayMs", "label": "Hover delay", "description": "How long the pointer rests on code before its documentation appears.", "choices": [200, 400, 700, 1000], "unit": "ms" },
+      { "key": "multiClickMs", "label": "Double-click speed", "description": "Longest pause between clicks that still counts as a double or triple click.", "choices": [250, 400, 600], "unit": "ms" }
+    ]},
+    {
+      "name": "Suggestions",
+      "icon": "\udb80\ude95",
+      "items": [
+        {
+          "key": "suggestions",
+          "label": "Open suggestions",
+          "description": "When the suggestion list opens by itself; ctrl+space opens it any time.",
+          "choices": ["typing", "dot", "off"],
+          "labels": ["As you type", "After a dot", "Off"]
+        },
+        {
+          "key": "suggestionDocs",
+          "label": "Docs beside suggestions",
+          "description": "Show the chosen suggestion's signature and documentation next to the list."
+        },
+        {
+          "key": "suggestionPreview",
+          "label": "Preview the chosen suggestion",
+          "description": "Show the rest of the chosen suggestion dimmed after the cursor."
+        },
+        {
+          "key": "fileWords",
+          "label": "Words from the file",
+          "description": "Offer words already in the file. As a fallback: only when the language server has no suggestions.",
+          "choices": ["always", "fallback", "off"],
+          "labels": ["Always", "As a fallback", "Off"]
+        },
+        {
+          "key": "argumentHints",
+          "label": "Argument hints",
+          "description": "While typing a call, show its signature above the line with the current argument highlighted."
+        }
+      ]
+    },
+    { "name": "Files", "icon": "\uf115", "items": [
+      { "key": "showHiddenFiles", "label": "Show hidden files", "description": "List files and folders whose names start with a dot in the explorer." },
+      { "key": "showIgnoredFiles", "label": "Show ignored files", "description": "List files and folders matched by .gitignore in the explorer." },
+      { "key": "mediaQuality", "label": "Media quality", "description": "How sharp images are kept; sharper takes longer to load.", "choices": [480, 960, 1920], "labels": ["Fast", "Balanced", "Sharp"] },
+      { "key": "maxFileBytes", "label": "Largest file to open", "description": "Files bigger than this are refused to keep the editor responsive.", "choices": [1048576, 4194304, 16777216], "labels": ["1 MB", "4 MB", "16 MB"] }
+    ]},
+    { "name": "Layout", "icon": "\uf0db", "items": [
+      { "key": "sidebarWidth", "label": "Explorer width", "description": "Width of the file explorer; Narrowest keeps it just wide enough for the menus.", "choices": [0, 45, 50, 60, 70], "labels": ["Narrowest", "45", "50", "60", "70"] }
+    ]},
+    { "name": "Updates", "icon": "\uf019", "items": [
+      { "key": "checkForUpdates", "label": "Check for updates", "description": "Each time tie starts, ask GitHub whether a newer version is out and offer to install it." }
+    ]},
+    { "name": "Keybindings", "icon": "\uf11c", "keybindings": true }
+  ]
+}

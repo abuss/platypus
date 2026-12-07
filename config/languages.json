@@ -1,0 +1,75 @@
+{
+  "servers": {
+    "go": ["gopls"],
+    "rust": ["rust-analyzer"],
+    "typescript": ["typescript-language-server", "--stdio"],
+    "python": ["pyright-langserver", "--stdio"],
+    "c": ["clangd"],
+    "lua": ["lua-language-server"],
+    "zig": ["zls"]
+  },
+  "roots": {
+    "go": ["go.mod"],
+    "rust": ["Cargo.toml"],
+    "typescript": ["tsconfig.json", "package.json"],
+    "python": ["pyproject.toml", "setup.py", "requirements.txt"],
+    "c": ["compile_commands.json", "CMakeLists.txt"],
+    "lua": [".luarc.json"],
+    "zig": ["build.zig"]
+  },
+  "settings": {
+    "go": { "usePlaceholders": true },
+    "typescript": { "completions": { "completeFunctionCalls": true } }
+  },
+  "fallback": {
+    "typescript": ["tsc", "--lsp", "--stdio"]
+  },
+  "install": {
+    "go": ["go", "install", "golang.org/x/tools/gopls@latest"],
+    "rust": ["rustup", "component", "add", "rust-analyzer"],
+    "typescript": ["npm", "install", "-g", "typescript-language-server", "typescript"],
+    "python": ["npm", "install", "-g", "pyright"],
+    "lua": ["brew", "install", "lua-language-server"],
+    "zig": ["brew", "install", "zls"]
+  },
+  "snippets": {
+    "typescript": ["javascript", "typescript", "tie-typescript"],
+    "typescriptreact": ["javascript", "typescript", "tie-typescript"],
+    "javascript": ["javascript", "tie-typescript"],
+    "javascriptreact": ["javascript", "tie-typescript"],
+    "go": ["go"],
+    "python": ["python", "python-comprehension"],
+    "rust": ["rust"],
+    "c": ["c"],
+    "cpp": ["cpp"],
+    "lua": ["lua"],
+    "zig": ["zig"]
+  },
+  "comments": {
+    ".go": "//", ".rs": "//", ".ts": "//", ".tsx": "//", ".js": "//", ".jsx": "//", ".mjs": "//",
+    ".c": "//", ".h": "//", ".cpp": "//", ".cc": "//", ".hpp": "//", ".zig": "//",
+    ".java": "//", ".kt": "//", ".swift": "//", ".cs": "//", ".dart": "//", ".scss": "//",
+    ".py": "#", ".sh": "#", ".bash": "#", ".zsh": "#", ".rb": "#", ".pl": "#", ".r": "#",
+    ".yaml": "#", ".yml": "#", ".toml": "#", ".ini": "#", ".conf": "#", ".mk": "#",
+    ".lua": "--", ".sql": "--", ".hs": "--", ".elm": "--",
+    ".vim": "\"", ".lisp": ";", ".clj": ";", ".el": ";"
+  },
+  "plainText": ["LICENSE", "LICENCE", "NOTICE", "AUTHORS", "CONTRIBUTORS", "CHANGELOG", "README", "CODEOWNERS", "VERSION", "TODO", ".gitignore", ".gitattributes", ".gitmodules", ".dockerignore", ".npmignore", ".prettierignore", ".eslintignore", ".npmrc", ".nvmrc", ".node-version", ".python-version", ".tool-versions", ".editorconfig", "go.sum", "go.work.sum", ".log", ".conf", ".cfg", ".lock", ".env.example"],
+  "extensions": {
+    ".go": { "server": "go", "languageId": "go" },
+    ".rs": { "server": "rust", "languageId": "rust" },
+    ".ts": { "server": "typescript", "languageId": "typescript" },
+    ".tsx": { "server": "typescript", "languageId": "typescriptreact" },
+    ".js": { "server": "typescript", "languageId": "javascript" },
+    ".jsx": { "server": "typescript", "languageId": "javascriptreact" },
+    ".mjs": { "server": "typescript", "languageId": "javascript" },
+    ".py": { "server": "python", "languageId": "python" },
+    ".c": { "server": "c", "languageId": "c" },
+    ".h": { "server": "c", "languageId": "c" },
+    ".cpp": { "server": "c", "languageId": "cpp" },
+    ".cc": { "server": "c", "languageId": "cpp" },
+    ".hpp": { "server": "c", "languageId": "cpp" },
+    ".lua": { "server": "lua", "languageId": "lua" },
+    ".zig": { "server": "zig", "languageId": "zig" }
+  }
+}

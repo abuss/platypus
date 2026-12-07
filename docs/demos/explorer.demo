@@ -1,0 +1,24 @@
+output docs/media/explorer.gif
+type tie .
+key enter
+sleep 3
+record
+sleep 0.8
+click 9 7
+sleep 0.7
+click 9 6
+sleep 0.7
+click 12 7
+sleep 1.5
+rightclick 12 17
+sleep 1
+move 20 18
+sleep 0.5
+click 20 18
+sleep 0.7
+type notes.md
+sleep 0.5
+key enter
+sleep 2
+stop
+key ctrl+q

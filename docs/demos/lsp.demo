@@ -1,0 +1,14 @@
+output docs/media/lsp.gif
+type tie .
+key enter
+sleep 3
+click 12 11
+sleep 5
+record
+sleep 0.8
+move 72 14
+sleep 3
+ctrlclick 72 14
+sleep 2.5
+stop
+key ctrl+q

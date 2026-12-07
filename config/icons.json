@@ -1,0 +1,223 @@
+{
+  "folder": {
+    "glyph": "\uf07b",
+    "color": "#dcb67a"
+  },
+  "folderOpen": {
+    "glyph": "\uf07c",
+    "color": "#dcb67a"
+  },
+  "file": {
+    "glyph": "\uf15b",
+    "color": "#8a8f98"
+  },
+  "byName": {
+    "go.mod": {
+      "glyph": "\ue627",
+      "color": "#00add8"
+    },
+    "go.sum": {
+      "glyph": "\ue627",
+      "color": "#00add8"
+    },
+    "makefile": {
+      "glyph": "\ue615",
+      "color": "#6d8086"
+    },
+    "dockerfile": {
+      "glyph": "\uf308",
+      "color": "#2496ed"
+    },
+    ".gitignore": {
+      "glyph": "\ue702",
+      "color": "#f14e32"
+    },
+    "license": {
+      "glyph": "\uf02d",
+      "color": "#cbcb41"
+    }
+  },
+  "byExtension": {
+    ".go": {
+      "glyph": "\ue627",
+      "color": "#00add8"
+    },
+    ".js": {
+      "glyph": "\ue74e",
+      "color": "#f1e05a"
+    },
+    ".mjs": {
+      "glyph": "\ue74e",
+      "color": "#f1e05a"
+    },
+    ".jsx": {
+      "glyph": "\ue7ba",
+      "color": "#61dafb"
+    },
+    ".ts": {
+      "glyph": "\ue628",
+      "color": "#3178c6"
+    },
+    ".tsx": {
+      "glyph": "\ue7ba",
+      "color": "#3178c6"
+    },
+    ".py": {
+      "glyph": "\ue73c",
+      "color": "#ffd43b"
+    },
+    ".rs": {
+      "glyph": "\ue7a8",
+      "color": "#dea584"
+    },
+    ".c": {
+      "glyph": "\ue61e",
+      "color": "#599eff"
+    },
+    ".h": {
+      "glyph": "\ue61e",
+      "color": "#a074c4"
+    },
+    ".cpp": {
+      "glyph": "\ue61d",
+      "color": "#f34b7d"
+    },
+    ".java": {
+      "glyph": "\ue738",
+      "color": "#cc3e44"
+    },
+    ".rb": {
+      "glyph": "\ue739",
+      "color": "#cc342d"
+    },
+    ".php": {
+      "glyph": "\ue73d",
+      "color": "#a074c4"
+    },
+    ".lua": {
+      "glyph": "\ue620",
+      "color": "#51a0cf"
+    },
+    ".sh": {
+      "glyph": "\uf489",
+      "color": "#89e051"
+    },
+    ".zsh": {
+      "glyph": "\uf489",
+      "color": "#89e051"
+    },
+    ".html": {
+      "glyph": "\ue736",
+      "color": "#e44d26"
+    },
+    ".css": {
+      "glyph": "\ue749",
+      "color": "#42a5f5"
+    },
+    ".scss": {
+      "glyph": "\ue749",
+      "color": "#f55385"
+    },
+    ".json": {
+      "glyph": "\ue60b",
+      "color": "#cbcb41"
+    },
+    ".yaml": {
+      "glyph": "\ue615",
+      "color": "#cb171e"
+    },
+    ".yml": {
+      "glyph": "\ue615",
+      "color": "#cb171e"
+    },
+    ".toml": {
+      "glyph": "\ue615",
+      "color": "#9c4221"
+    },
+    ".md": {
+      "glyph": "\uf48a",
+      "color": "#519aba"
+    },
+    ".txt": {
+      "glyph": "\uf15c",
+      "color": "#8a8f98"
+    },
+    ".sql": {
+      "glyph": "\uf1c0",
+      "color": "#dad8d8"
+    },
+    ".lock": {
+      "glyph": "\uf023",
+      "color": "#8a8f98"
+    },
+    ".png": {
+      "glyph": "\uf1c5",
+      "color": "#a074c4"
+    },
+    ".jpg": {
+      "glyph": "\uf1c5",
+      "color": "#a074c4"
+    },
+    ".svg": {
+      "glyph": "\uf1c5",
+      "color": "#ffb13b"
+    }
+  },
+  "ui": {
+    "files": "\uf115",
+    "settings": "\uf013",
+    "close": "\uf00d",
+    "palette": "\uf002",
+    "clock": "\uf017",
+    "errors": "\uf057",
+    "warnings": "\uf071",
+    "branch": "\ue0a0",
+    "resize": "\u2502",
+    "grip": "\u2503",
+    "running": "\u25cf",
+    "tabClose": "\u00d7",
+    "findPrevious": "\uf077",
+    "findNext": "\uf078",
+    "check": "\uf14a",
+    "unchecked": "\uf096",
+    "preview": "\uf06e",
+    "code": "\uf121",
+    "back": "\uf060",
+    "dropdown": "\uf0d7",
+    "rule": "\u2500",
+    "copy": "\uf0c5",
+    "restart": "\uf01e",
+    "loading": "\uf252",
+    "alerts": { "note": "\uf05a", "tip": "\uf0eb", "important": "\uf06a", "warning": "\uf071", "caution": "\uf05e" },
+    "previewTab": "\uf06e",
+    "jump": "\uf06e",
+    "separator": "\u203a",
+    "problem": "\u25cf",
+    "symbol": "\udb80\ude95",
+    "ahead": "\u2191",
+    "behind": "\u2193",
+    "changed": "\u25cf",
+    "collapsed": "\uf460",
+    "expanded": "\uf47c",
+    "gutterRule": "│",
+    "kinds": {
+      "method": { "glyph": "\udb80\ude95", "color": "#b48ead" },
+      "function": { "glyph": "\udb80\ude95", "color": "#b48ead" },
+      "constructor": { "glyph": "\uf013", "color": "#b48ead" },
+      "field": { "glyph": "\udb81\udf22", "color": "#88c0d0" },
+      "property": { "glyph": "\udb81\udf22", "color": "#88c0d0" },
+      "enum member": { "glyph": "\uf15d", "color": "#88c0d0" },
+      "variable": { "glyph": "\udb80\udc2b", "color": "#81a1c1" },
+      "constant": { "glyph": "\udb80\udfff", "color": "#d08770" },
+      "class": { "glyph": "\udb82\udc31", "color": "#ebcb8b" },
+      "struct": { "glyph": "\udb81\ude45", "color": "#ebcb8b" },
+      "interface": { "glyph": "\uf0e8", "color": "#ebcb8b" },
+      "enum": { "glyph": "\uf15d", "color": "#ebcb8b" },
+      "type parameter": { "glyph": "\udb82\udc31", "color": "#ebcb8b" },
+      "module": { "glyph": "\uf487", "color": "#d08770" },
+      "keyword": { "glyph": "\udb80\udf0b", "color": "#bf616a" },
+      "snippet": { "glyph": "\uf0c4", "color": "#a3be8c" },
+      "text": { "glyph": "\udb80\ude7f", "color": "#7f8490" }
+    }
+  }
+}

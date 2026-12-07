@@ -1,0 +1,17 @@
+{
+  "Promise executor": {
+    "prefix": "Promise",
+    "body": "new Promise((${1:resolve}, ${2:reject}) => {\n\t$0\n})",
+    "description": "new Promise with resolve and reject"
+  },
+  "filter callback": {
+    "prefix": "filter",
+    "body": "filter((${1:item}) => $0)",
+    "description": "Array filter with a callback"
+  },
+  "try/catch/finally": {
+    "prefix": "try",
+    "body": "try {\n\t$1\n} catch (${2:error}) {\n\t$3\n} finally {\n\t$0\n}",
+    "description": "try, catch and finally blocks"
+  }
+}

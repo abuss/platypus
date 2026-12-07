@@ -1,0 +1,11 @@
+/tie
+*.test
+coverage.out
+.DS_Store
+.metrics/
+target/
+/examples/
+/tools/
+/dist/
+
+.superpowers/

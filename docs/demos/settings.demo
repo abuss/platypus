@@ -1,0 +1,24 @@
+output docs/media/settings.gif
+type tie .
+key enter
+sleep 3
+click 12 11
+sleep 2
+record
+sleep 0.8
+click 5 1
+sleep 0.7
+click 8 9
+sleep 1.5
+click 113 7
+sleep 1
+move 98 14
+sleep 1.3
+move 98 20
+sleep 1.3
+click 96 27
+sleep 1.5
+click 25 8
+sleep 2.5
+stop
+key ctrl+q

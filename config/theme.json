@@ -1,0 +1,46 @@
+{
+  "background": "",
+  "panelBackground": "",
+  "border": "#2f3136",
+  "foreground": "#d4d4d4",
+  "muted": "#6b6f76",
+  "success": "#73c991",
+  "accent": "#4fa3ff",
+  "selection": "#264f78",
+  "searchMatch": "#6b5a1e",
+  "cursorLine": "",
+  "error": "#c46262",
+  "warning": "#a8924a",
+  "statusBar": "",
+  "brightText": "#ffffff",
+  "darkText": "#0b0c0e",
+  "git": {
+    "modified": {
+      "color": "#e2c08d",
+      "badge": "M"
+    },
+    "added": {
+      "color": "#81b88b",
+      "badge": "A"
+    },
+    "untracked": {
+      "color": "#73c991",
+      "badge": "U"
+    },
+    "deleted": {
+      "color": "#c74e39",
+      "badge": "D"
+    },
+    "renamed": {
+      "color": "#73c991",
+      "badge": "R"
+    },
+    "conflicted": {
+      "color": "#e4676b",
+      "badge": "!"
+    }
+  },
+  "name": "Default",
+  "syntaxTheme": "monokai",
+  "modalBorder": "#2f3136"
+}

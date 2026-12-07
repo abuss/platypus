@@ -1,0 +1,25 @@
+output docs/media/diff.gif
+type tie .
+key enter
+sleep 3
+click 9 7
+sleep 0.5
+click 12 8
+sleep 5
+record
+sleep 0.8
+click 100 20
+sleep 0.5
+type  + "!"
+sleep 1
+key escape
+click 5 1
+sleep 0.7
+click 8 6
+sleep 2
+click 21 1
+sleep 0.7
+click 25 5
+sleep 3
+stop
+key ctrl+q

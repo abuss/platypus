@@ -1,0 +1,40 @@
+{
+  "tabWidth": 4,
+  "wordWrap": true,
+  "formatOnSave": true,
+  "formatOnType": true,
+  "suggestions": "typing",
+  "suggestionDocs": true,
+  "suggestionPreview": true,
+  "fileWords": "fallback",
+  "argumentHints": true,
+  "mediaQuality": 960,
+  "sidebarWidth": 0,
+  "syntaxTheme": "auto",
+  "hoverDelayMs": 400,
+  "multiClickMs": 400,
+  "maxFileBytes": 4194304,
+  "showHiddenFiles": false,
+  "statusBar": {
+    "left": [
+      "file",
+      "diagnostics",
+      "symbol",
+      "message"
+    ],
+    "right": [
+      "gitBranch",
+      "lsp"
+    ],
+    "drop": [
+      "message",
+      "symbol",
+      "lsp",
+      "gitBranch",
+      "file",
+      "diagnostics"
+    ]
+  },
+  "showIgnoredFiles": false,
+  "checkForUpdates": true
+}

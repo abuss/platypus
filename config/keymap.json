@@ -1,0 +1,48 @@
+{
+  "global": {
+    "ctrl+q": "quit",
+    "ctrl+s": "save",
+    "ctrl+w": "closeTab",
+    "ctrl+b": "toggleTree",
+    "ctrl+]": "nextTab",
+    "ctrl+f": "find",
+    "ctrl+c": "copy",
+    "ctrl+x": "cut",
+    "ctrl+v": "paste",
+    "ctrl+k": "hover",
+    "ctrl+@": "complete",
+    "ctrl+d": "goToDefinition",
+    "ctrl+o": "settings",
+    "ctrl+p": "palette",
+    "ctrl+g": "showDiff",
+    "ctrl+e": "togglePreview",
+    "ctrl+_": "toggleComment"
+  },
+  "editor": {
+    "up": "cursorUp", "shift+up": "selectUp",
+    "down": "cursorDown", "shift+down": "selectDown",
+    "left": "cursorLeft", "shift+left": "selectLeft",
+    "right": "cursorRight", "shift+right": "selectRight",
+    "home": "lineStart", "shift+home": "selectLineStart",
+    "end": "lineEnd", "shift+end": "selectLineEnd",
+    "pgup": "pageUp", "pgdown": "pageDown",
+    "ctrl+home": "documentStart", "ctrl+end": "documentEnd",
+    "enter": "newline", "tab": "indent", " ": "space",
+    "backspace": "deleteBackward", "delete": "deleteForward",
+    "ctrl+z": "undo", "ctrl+y": "redo", "ctrl+a": "selectAll",
+    "ctrl+click": "goToDefinition"
+  },
+  "tree": {
+    "up": "up", "k": "up",
+    "down": "down", "j": "down",
+    "pgup": "pageUp", "pgdown": "pageDown",
+    "enter": "toggleOrOpen", "right": "expandOrOpen", "l": "expandOrOpen",
+    "left": "collapseOrParent", "h": "collapseOrParent",
+    "n": "newFile",
+    "N": "newFolder",
+    "r": "rename",
+    "backspace": "delete",
+    "delete": "delete",
+    "esc": "focusEditor"
+  }
+}

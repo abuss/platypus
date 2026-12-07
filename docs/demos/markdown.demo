@@ -1,0 +1,20 @@
+output docs/media/markdown.gif
+type tie .
+key enter
+sleep 3
+record
+sleep 0.8
+click 12 8
+sleep 2
+scroll 90 20 3
+sleep 1.5
+click 139 1
+sleep 1.5
+click 135 1
+sleep 1
+click 9 5
+sleep 0.7
+click 12 6
+sleep 2.5
+stop
+key ctrl+q

@@ -1,0 +1,333 @@
+{
+  "menuBar": [
+    {
+      "title": "File",
+      "items": [
+        {
+          "label": "New File",
+          "action": "newFile"
+        },
+        {
+          "label": "New Folder",
+          "action": "newFolder"
+        },
+        {
+          "label": "-"
+        },
+        {
+          "label": "Save",
+          "action": "save"
+        },
+        {
+          "label": "Close Tab",
+          "action": "closeTab"
+        },
+        {
+          "label": "-"
+        },
+        {
+          "label": "Settings",
+          "action": "settings"
+        },
+        {
+          "label": "-"
+        },
+        {
+          "label": "Quit",
+          "action": "quit"
+        }
+      ]
+    },
+    {
+      "title": "Edit",
+      "items": [
+        {
+          "label": "Undo",
+          "action": "undo"
+        },
+        {
+          "label": "Redo",
+          "action": "redo"
+        },
+        {
+          "label": "-"
+        },
+        {
+          "label": "Cut",
+          "action": "cut"
+        },
+        {
+          "label": "Copy",
+          "action": "copy"
+        },
+        {
+          "label": "Paste",
+          "action": "paste"
+        },
+        {
+          "label": "Select All",
+          "action": "selectAll"
+        },
+        {
+          "label": "-"
+        },
+        {
+          "label": "Find",
+          "action": "find"
+        },
+        {
+          "label": "Toggle Comment",
+          "action": "toggleComment"
+        }
+      ]
+    },
+    {
+      "title": "View",
+      "items": [
+        {
+          "label": "Hidden Files",
+          "action": "toggleHidden"
+        },
+        {
+          "label": "Command Palette",
+          "action": "palette"
+        },
+        {
+          "label": "Show Git Diff",
+          "action": "showDiff"
+        },
+        {
+          "label": "Markdown Preview",
+          "action": "togglePreview"
+        }
+      ]
+    },
+    {
+      "title": "Go",
+      "items": [
+        {
+          "label": "Go to File",
+          "action": "palette"
+        },
+        {
+          "label": "Go to Line",
+          "action": "goToLine"
+        },
+        {
+          "label": "Go to Definition",
+          "action": "goToDefinition"
+        }
+      ]
+    }
+  ],
+  "explorerItem": [
+    {
+      "label": "New File",
+      "action": "newFile"
+    },
+    {
+      "label": "New Folder",
+      "action": "newFolder"
+    },
+    {
+      "label": "-"
+    },
+    {
+      "label": "Rename",
+      "action": "rename"
+    },
+    {
+      "label": "Delete",
+      "action": "delete"
+    },
+    {
+      "label": "-"
+    },
+    {
+      "label": "Find in Folder",
+      "action": "findInFolder"
+    },
+    {
+      "label": "-"
+    },
+    {
+      "label": "Copy Full Path",
+      "action": "copyPath"
+    },
+    {
+      "label": "Copy Relative Path",
+      "action": "copyRelativePath"
+    }
+  ],
+  "explorerEmpty": [
+    {
+      "label": "New File",
+      "action": "newFile"
+    },
+    {
+      "label": "New Folder",
+      "action": "newFolder"
+    },
+    {
+      "label": "-"
+    },
+    {
+      "label": "Find in Folder",
+      "action": "findInFolder"
+    }
+  ],
+  "serverFailed": [
+    {
+      "label": "Try again",
+      "action": "restartServer"
+    },
+    {
+      "label": "Close",
+      "action": ""
+    }
+  ],
+  "serverRunning": [
+    {
+      "label": "Restart",
+      "action": "restartServer"
+    }
+  ],
+  "confirmInstall": [
+    {
+      "label": "Install",
+      "action": "installServer"
+    },
+    {
+      "label": "Not now",
+      "action": ""
+    }
+  ],
+  "confirmUpdate": [
+    {
+      "label": "Update",
+      "action": "installUpdate"
+    },
+    {
+      "label": "Not now",
+      "action": ""
+    }
+  ],
+  "confirmQuit": [
+    {
+      "label": "Save",
+      "action": "saveAndQuit"
+    },
+    {
+      "label": "Discard",
+      "action": "quitWithoutSaving"
+    },
+    {
+      "label": "Cancel",
+      "action": ""
+    }
+  ],
+  "confirmDelete": [
+    {
+      "label": "Move to Trash",
+      "action": "confirmDelete"
+    },
+    {
+      "label": "Cancel",
+      "action": ""
+    }
+  ],
+  "palette": [
+    {
+      "label": "New file",
+      "action": "newFile"
+    },
+    {
+      "label": "New folder",
+      "action": "newFolder"
+    },
+    {
+      "label": "Save",
+      "action": "save"
+    },
+    {
+      "label": "Close tab",
+      "action": "closeTab"
+    },
+    {
+      "label": "Next tab",
+      "action": "nextTab"
+    },
+    {
+      "label": "Undo",
+      "action": "undo"
+    },
+    {
+      "label": "Redo",
+      "action": "redo"
+    },
+    {
+      "label": "Cut",
+      "action": "cut"
+    },
+    {
+      "label": "Copy",
+      "action": "copy"
+    },
+    {
+      "label": "Paste",
+      "action": "paste"
+    },
+    {
+      "label": "Select all",
+      "action": "selectAll"
+    },
+    {
+      "label": "Find in file",
+      "action": "find"
+    },
+    {
+      "label": "Find in files",
+      "action": "findInFiles"
+    },
+    {
+      "label": "Go to definition",
+      "action": "goToDefinition"
+    },
+    {
+      "label": "Show documentation",
+      "action": "hover"
+    },
+    {
+      "label": "Show suggestions",
+      "action": "complete"
+    },
+    {
+      "label": "Next problem",
+      "action": "nextDiagnostic"
+    },
+    {
+      "label": "Show git diff",
+      "action": "showDiff"
+    },
+    {
+      "label": "Markdown preview",
+      "action": "togglePreview"
+    },
+    {
+      "label": "Windows line endings (CRLF)",
+      "action": "toggleLineEnding"
+    },
+    {
+      "label": "Focus explorer or editor",
+      "action": "toggleTree"
+    },
+    {
+      "label": "Open settings",
+      "action": "settings"
+    },
+    {
+      "label": "Quit",
+      "action": "quit"
+    }
+  ]
+}

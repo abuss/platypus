@@ -1,0 +1,25 @@
+output docs/media/complete.gif
+type tie .
+key enter
+sleep 3
+click 12 11
+sleep 5
+record
+sleep 0.8
+click 100 15
+sleep 0.5
+key enter
+type fmt.Println(bar.
+sleep 2.5
+type Lo
+sleep 2
+key tab
+sleep 2.5
+type f.Words(
+sleep 2
+type )
+key tab
+type )
+sleep 2.5
+stop
+key ctrl+q
