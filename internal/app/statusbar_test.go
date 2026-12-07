@@ -1,9 +1,9 @@
 package app
 
 import (
+	"platypus/internal/icons"
 	"strings"
 	"testing"
-	"platypus/internal/icons"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
@@ -16,6 +16,18 @@ import (
 func statusLine(m *Model) string {
 	lines := strings.Split(ansi.Strip(m.View()), "\n")
 	return lines[len(lines)-1]
+}
+
+func TestStatusBarShowsMode(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "EDIT") {
+		t.Fatal("missing EDIT indicator")
+	}
+	m.Update(key(tea.KeyEsc))
+	if view := ansi.Strip(m.View()); !strings.Contains(view, "ACTION") {
+		t.Fatal("missing ACTION indicator")
+	}
 }
 
 func clickStatus(t *testing.T, m *Model, text string) {

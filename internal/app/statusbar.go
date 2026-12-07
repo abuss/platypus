@@ -13,6 +13,13 @@ import (
 func (m *Model) statusSources() map[string]statusbar.Source {
 	active := m.activeEditor
 	return map[string]statusbar.Source{
+		"mode": func() statusbar.Segment {
+			text := m.Mode.String()
+			if m.pending != "" {
+				text += " " + m.pending
+			}
+			return statusbar.Message(text)
+		},
 		"settings":    statusbar.Settings,
 		"palette":     statusbar.Palette,
 		"clock":       func() statusbar.Segment { return statusbar.Clock(m.now()) },
