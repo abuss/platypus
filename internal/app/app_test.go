@@ -3,11 +3,11 @@ package app
 import (
 	"errors"
 	"os/exec"
-	"slices"
 	"platypus/config"
 	"platypus/internal/icons"
 	"platypus/internal/update"
 	"platypus/internal/watch"
+	"slices"
 
 	"fmt"
 	"os"

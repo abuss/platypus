@@ -2,10 +2,10 @@ package app
 
 import (
 	"maps"
-	"slices"
-	"strings"
 	"platypus/internal/app/menubar"
 	"platypus/internal/ui"
+	"slices"
+	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"

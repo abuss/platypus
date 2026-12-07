@@ -33,6 +33,7 @@ import (
 	"platypus/internal/snippet"
 	"platypus/internal/statusbar"
 	"platypus/internal/tabs"
+	"platypus/internal/terminal"
 	"platypus/internal/theme"
 	"platypus/internal/toast"
 	"platypus/internal/update"
@@ -71,6 +72,12 @@ type Clipboard interface {
 type Model struct {
 	Mode    Mode
 	pending string
+
+	terminal        *terminal.Pane
+	terminalVisible bool
+	terminalHeight  int
+	terminalCols    int
+	terminalRows    int
 
 	tree                 *filetree.Model
 	tabs                 *tabs.Bar
@@ -132,7 +139,7 @@ type Model struct {
 func (m *Model) UsePlainGlyphs() { m.plainGlyphs = icons.PlainGlyphs(m.cfg.PlainGlyphs) }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles()}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles(), terminalHeight: 10}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.Theme)
 	icons.Configure(cfg.Icons)
@@ -360,6 +367,9 @@ func (m *Model) Init() tea.Cmd {
 }
 
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if m.terminalVisible && m.terminal != nil {
+		_ = m.terminal.Pump()
+	}
 	cmd := tea.Batch(m.update(msg), m.showActiveViewer())
 	m.pinEditedPreview()
 	m.lsp.Sync(m.tabs.Editors)

@@ -13,6 +13,7 @@ import (
 	"platypus/internal/buffer"
 	"platypus/internal/editor"
 	"platypus/internal/lsp"
+	"platypus/internal/terminal"
 )
 
 type command func(m *Model, e *editor.Model, pending string) tea.Cmd
@@ -86,6 +87,19 @@ func (m *Model) toggleComment(e *editor.Model) tea.Cmd {
 func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 	if cmd, handled := m.modalKey(msg); handled {
 		return cmd
+	}
+	if m.terminalVisible && m.terminal != nil {
+		switch msg.Type {
+		case tea.KeyPgUp:
+			return commands["terminalScrollUp"](m, m.activeEditor(), "")
+		case tea.KeyPgDown:
+			return commands["terminalScrollDown"](m, m.activeEditor(), "")
+		}
+		action := m.cfg.Keymap.Global[msg.String()]
+		if _, bound := commands[action]; !bound {
+			_ = m.terminal.Write(terminal.EncodeKey(msg, m.terminal.Keypad()))
+			return nil
+		}
 	}
 	if msg.Type == tea.KeyEsc && m.settings == nil {
 		m.signature = nil

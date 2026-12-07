@@ -2,8 +2,8 @@ package app
 
 import (
 	"path/filepath"
-	"strings"
 	"platypus/internal/ui"
+	"strings"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
@@ -62,11 +62,27 @@ func (m *Model) withOverlay(screen string) string {
 }
 
 func (m *Model) mainView(bodyH int) string {
+	width := m.w - m.editorX()
+	if m.terminalVisible && m.terminal != nil {
+		height := max(3, min(m.terminalHeight, bodyH-3))
+		if m.terminalCols != width || m.terminalRows != height {
+			m.terminal.Resize(width, height)
+			m.terminalCols, m.terminalRows = width, height
+		}
+		editorHeight := max(1, bodyH-height-1)
+		e := m.activeEditor()
+		editor := emptyState(width, editorHeight)
+		if e != nil {
+			editor = m.editorArea(e, width, editorHeight)
+		}
+		pane := lipgloss.NewStyle().Width(width).Height(height).MaxHeight(height).Render(m.terminal.View(height))
+		return lipgloss.JoinVertical(lipgloss.Left, editor, "", pane)
+	}
 	e := m.activeEditor()
 	if e == nil {
-		return emptyState(m.w-m.editorX(), bodyH)
+		return emptyState(width, bodyH)
 	}
-	return m.editorArea(e, m.w-m.editorX(), bodyH)
+	return m.editorArea(e, width, bodyH)
 }
 
 func (m *Model) editorArea(e *editor.Model, width, height int) string {

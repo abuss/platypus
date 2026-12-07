@@ -2,8 +2,8 @@ package app
 
 import (
 	"path/filepath"
-	"slices"
 	"platypus/internal/preview"
+	"slices"
 
 	tea "github.com/charmbracelet/bubbletea"
 
