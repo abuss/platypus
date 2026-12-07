@@ -172,6 +172,9 @@ func (m *Model) hoverCursor() tea.Cmd {
 func (m *Model) clearHover() { m.lsp.ClearHover() }
 
 func (m *Model) Close() {
+	if m.terminal != nil {
+		m.terminal.Close()
+	}
 	m.lsp.Close()
 	m.watcher.Close()
 	media.Cleanup()

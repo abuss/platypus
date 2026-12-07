@@ -56,6 +56,25 @@ func TestActionSelectionCommands(t *testing.T) {
 	}
 }
 
+func TestActionChangeReplacementUndoesAsOneStep(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyRunes, 'i'))
+	m.Update(key(tea.KeyRunes, 'c'))
+	m.Update(key(tea.KeyRunes, 'b'))
+	m.Update(key(tea.KeyRunes, 'y'))
+	m.Update(key(tea.KeyEsc))
+	if got := m.activeEditor().Buf.String(); got != "by foo\n" {
+		t.Fatalf("changed buffer %q", got)
+	}
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyCtrlZ))
+	if got := m.activeEditor().Buf.String(); got != "hello foo\n" {
+		t.Fatalf("one undo left %q", got)
+	}
+}
+
 func TestActionDeleteAndChange(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.OpenOnStart(filepath.Join(dir, "a.txt"))

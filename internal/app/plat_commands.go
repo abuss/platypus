@@ -42,10 +42,9 @@ func init() {
 	})
 	commands["deleteSelection"] = withBuffer(func(e *editor.Model) { e.Buf.DeleteSelection() })
 	commands["change"] = func(m *Model, e *editor.Model, _ string) tea.Cmd {
-		if e != nil {
-			e.Buf.DeleteSelection()
+		if e != nil && e.Buf.StartChangeSelection() {
+			m.Mode = ModeEdit
 		}
-		m.Mode = ModeEdit
 		return nil
 	}
 	commands["yank"] = func(m *Model, e *editor.Model, _ string) tea.Cmd {

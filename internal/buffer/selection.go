@@ -144,6 +144,33 @@ func (b *Buffer) JumpToChar(p Pos, ch rune, back bool) (Pos, bool) {
 	return p, false
 }
 
+// StartChangeSelection deletes the selection as the first half of a change.
+func (b *Buffer) StartChangeSelection() bool {
+	a, z, ok := b.Selection()
+	if !ok || b.ReadOnly {
+		return false
+	}
+	old := b.Text(a, z)
+	b.HasSel = false
+	b.removeRange(a, z)
+	b.Cursor = a
+	b.changeOps = []op{{false, a, old}}
+	b.changing = true
+	return true
+}
+
+// EndChangeSelection records the deletion and subsequent typing as one undo step.
+func (b *Buffer) EndChangeSelection() {
+	if !b.changing {
+		return
+	}
+	if len(b.changeOps) > 0 {
+		b.recordGroup(b.changeOps...)
+	}
+	b.changeOps = nil
+	b.changing = false
+}
+
 // ChangeSelection replaces the selection, recording one undo step.
 func (b *Buffer) ChangeSelection(s string) bool {
 	a, z, ok := b.Selection()

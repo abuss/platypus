@@ -11,9 +11,9 @@ import (
 // defaultSuspend leaves the alternate screen, stops the process so the user
 // gets a real shell, then re-enters the alternate screen on resume.
 func defaultSuspend() {
-	fmt.Fprint(os.Stdout, "\x1b[?1049l")
+	fmt.Fprint(os.Stdout, "\x1b[<u\x1b[?1049l")
 	_ = syscall.Kill(os.Getpid(), syscall.SIGTSTP)
-	fmt.Fprint(os.Stdout, "\x1b[?1049h")
+	fmt.Fprint(os.Stdout, "\x1b[?1049h\x1b[>9u")
 }
 
 func (m *Model) suspend() tea.Cmd {

@@ -162,11 +162,13 @@ func (p *Pane) Alive() bool { return !p.exited }
 
 // Close kills the shell and releases the PTY.
 func (p *Pane) Close() {
-	p.closeOnce.Do(func() { close(p.closing) })
-	_ = p.master.Close()
-	if p.cmd.Process != nil {
-		_ = p.cmd.Process.Kill()
-		_ = p.cmd.Wait()
-	}
-	p.exited = true
+	p.closeOnce.Do(func() {
+		close(p.closing)
+		_ = p.master.Close()
+		if p.cmd.Process != nil {
+			_ = p.cmd.Process.Kill()
+			_ = p.cmd.Wait()
+		}
+		p.exited = true
+	})
 }

@@ -98,14 +98,21 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 		case tea.KeyPgDown:
 			return commands["terminalScrollDown"](m, m.activeEditor(), "")
 		}
-		action := m.cfg.Keymap.Global[msg.String()]
-		if _, bound := commands[action]; !bound {
+		switch msg.String() {
+		case "ctrl+\\", "ctrl+q", "ctrl+o", "alt+up", "alt+down":
+			// Reserved app controls.
+		default:
 			_ = m.terminal.Write(terminal.EncodeKey(msg, m.terminal.Keypad()))
 			return nil
 		}
 	}
 	if msg.Type == tea.KeyEsc && m.settings == nil {
 		m.signature = nil
+		if m.Mode == ModeEdit {
+			if e := m.activeEditor(); e != nil {
+				e.Buf.EndChangeSelection()
+			}
+		}
 		if m.Mode == ModeEdit {
 			m.Mode = ModeAction
 		} else {
@@ -140,13 +147,6 @@ func (m *Model) actionKey(msg tea.KeyMsg, e *editor.Model) tea.Cmd {
 			return command(m, e, m.pending)
 		}
 	}
-	if e == nil {
-		return nil
-	}
-	if msg.Type == tea.KeyRunes && m.cfg.Keymap.Editor[msg.String()] == "" {
-		return nil
-	}
-	e.Key(msg)
 	return nil
 }
 

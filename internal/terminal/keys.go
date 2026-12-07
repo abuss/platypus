@@ -1,6 +1,10 @@
 package terminal
 
-import tea "github.com/charmbracelet/bubbletea"
+import (
+	"strings"
+
+	tea "github.com/charmbracelet/bubbletea"
+)
 
 // EncodeKey turns a key message into the bytes a shell expects. Arrows use SS3
 // in application-keypad mode and CSI otherwise.
@@ -30,16 +34,29 @@ func EncodeKey(msg tea.KeyMsg, applicationKeypad bool) []byte {
 	case tea.KeyEsc:
 		return []byte("\x1b")
 	case tea.KeyRunes:
-		return []byte(string(msg.Runes))
+		encoded := []byte(string(msg.Runes))
+		if msg.Alt {
+			return append([]byte("\x1b"), encoded...)
+		}
+		return encoded
 	case tea.KeySpace:
 		return []byte(" ")
 	}
 	name := msg.String()
 	if len(name) == 1 {
+		if msg.Alt {
+			return append([]byte("\x1b"), name...)
+		}
 		return []byte(name)
 	}
-	if len(name) == 6 && name[:5] == "ctrl+" {
-		return []byte{byte(name[5] - 'a' + 1)}
+	if strings.HasPrefix(name, "ctrl+") && len(name) == len("ctrl+")+1 {
+		ch := name[len("ctrl+")]
+		if ch >= 'a' && ch <= 'z' {
+			return []byte{byte(ch - 'a' + 1)}
+		}
+	}
+	if msg.Alt {
+		return append([]byte("\x1b"), []byte(name)...)
 	}
 	return nil
 }

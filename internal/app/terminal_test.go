@@ -63,6 +63,20 @@ func TestTerminalResizeAndScroll(t *testing.T) {
 	}
 }
 
+func TestCloseClosesTerminal(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyCtrlBackslash))
+	pane := m.terminal
+	if pane == nil {
+		t.Fatal("terminal did not open")
+	}
+	m.Close()
+	if pane.Alive() {
+		t.Fatal("Close left the terminal process alive")
+	}
+}
+
 func TestTerminalOwnsKeysWhileVisible(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.OpenOnStart(filepath.Join(dir, "a.txt"))

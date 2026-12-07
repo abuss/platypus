@@ -25,6 +25,8 @@ type Buffer struct {
 	ReadOnly bool
 
 	undo, redo [][]op
+	changing   bool
+	changeOps  []op
 	counted    matchCount
 	placed     matchPlace
 }
@@ -128,7 +130,11 @@ func (b *Buffer) Insert(s string) {
 	b.DeleteSelection()
 	s = strings.ReplaceAll(s, "\r\n", "\n")
 	end := b.insertAt(b.Cursor, s)
-	b.record(op{true, b.Cursor, s})
+	if b.changing {
+		b.changeOps = append(b.changeOps, op{true, b.Cursor, s})
+	} else {
+		b.record(op{true, b.Cursor, s})
+	}
 	b.Cursor = end
 }
 
