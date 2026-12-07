@@ -103,7 +103,7 @@ struct Demo {
     // Every demo window opens at the same place, so its grid lands within a point of the last one even though the
     // window frame measures a few points apart; one calibration serves every demo on this screen layout.
     mutating func calibrate() {
-        let cache = "/tmp/tie-demo-grid", key = NSStringFromRect(NSScreen.screens.first?.frame ?? .zero)
+        let cache = "/tmp/platypus-demo-grid", key = NSStringFromRect(NSScreen.screens.first?.frame ?? .zero)
         let saved = (try? String(contentsOfFile: cache, encoding: .utf8))?.components(separatedBy: "\n") ?? []
         if saved.count == 2, saved[0] == key {
             grid = NSRectFromString(saved[1])
@@ -116,7 +116,7 @@ struct Demo {
     }
 
     mutating func tryCalibrate() -> Bool {
-        let reports = "/tmp/tie-demo-calibration"
+        let reports = "/tmp/platypus-demo-calibration"
         try? FileManager.default.removeItem(atPath: reports)
         type("stty -icanon -echo; printf '\\e[?1000h\\e[?1006h'; cat -uv > \(reports)")
         key("enter")
@@ -265,7 +265,7 @@ struct Demo {
     }
 
     mutating func record() {
-        let movie = NSTemporaryDirectory() + "tie-demo.mov"
+        let movie = NSTemporaryDirectory() + "platypus-demo.mov"
         let input = Pipe()
         let process = run(["ffmpeg", "-y", "-f", "avfoundation", "-capture_cursor", "1", "-capture_mouse_clicks", "1",
                            "-framerate", "30", "-i", "Capture screen 0:none", "-vf", crop,

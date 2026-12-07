@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	LatestURL       = "https://api.github.com/repos/haris-rancevas/tie/releases/latest"
+	LatestURL       = "https://api.github.com/repos/abuss/platypus/releases/latest"
 	downloadTimeout = 2 * time.Minute
 )
 

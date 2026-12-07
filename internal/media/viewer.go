@@ -24,7 +24,7 @@ const (
 	unsupported  = "This file's format isn't supported in "
 	notPlayable  = "Video files can't be played in "
 	loading      = "Loading"
-	appName      = "tie"
+	appName      = "platypus"
 )
 
 const (
@@ -98,7 +98,7 @@ func Open(path string, renderer Renderer) (*Viewer, tea.Cmd) {
 
 var muted = lipgloss.NewStyle().Foreground(theme.Muted)
 
-// Unsupported is a tab for a file tie can neither edit nor show, saying so with its type.
+// Unsupported is a tab for a file platypus can neither edit nor show, saying so with its type.
 func Unsupported(path string) *Viewer {
 	return &Viewer{path: path, id: ImageID(viewerKey + path), cache: rendered{frame: -1}, notice: namedNotice(unsupported)}
 }
@@ -115,7 +115,7 @@ func videoNotice() string { return namedNotice(notPlayable) }
 
 func loadingNotice() string { return icons.UI().Loading + " " + loading }
 
-// namedNotice ends a notice with tie's name in bold.
+// namedNotice ends a notice with platypus's name in bold.
 func namedNotice(text string) string {
 	return muted.Render(text) + muted.Bold(true).Render(appName) + muted.Render(".")
 }

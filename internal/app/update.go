@@ -10,10 +10,10 @@ import (
 )
 
 const (
-	updateQuestion     = "tie %s is available. Update now?"
-	installingTitle    = "Installing tie %s…"
-	updateDetail       = "The new version starts the next time you open tie."
-	updatedNotice      = "Updated to %s. Restart tie to use it."
+	updateQuestion     = "platypus %s is available. Update now?"
+	installingTitle    = "Installing platypus %s…"
+	updateDetail       = "The new version starts the next time you open platypus."
+	updatedNotice      = "Updated to %s. Restart platypus to use it."
 	updateFailedNotice = "Update failed: %v"
 )
 

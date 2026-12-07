@@ -1,7 +1,7 @@
 version: 2
-project_name: tie
+project_name: platypus
 builds:
-  - main: ./cmd/tie
+  - main: ./cmd/platypus
     env: [CGO_ENABLED=0]
     goos: [darwin]
     goarch: [amd64, arm64]

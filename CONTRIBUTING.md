@@ -1,11 +1,11 @@
-# Contributing to tie
+# Contributing to platypus
 
-Thanks for helping. **tie** stays small on purpose, so contributions are welcome when they are small too.
+Thanks for helping. **platypus** stays small on purpose, so contributions are welcome when they are small too.
 
 ## Before you start
 
 - **Small fixes** (a typo, an obvious bug): open a pull request straight away.
-- **Anything else** (a feature, a change in behaviour, a new setting): [open an issue](https://github.com/haris-rancevas/tie/issues/new) first and agree on it, so your work isn't wasted.
+- **Anything else** (a feature, a change in behaviour, a new setting): [open an issue](https://github.com/abuss/platypus/issues/new) first and agree on it, so your work isn't wasted.
 
 ## Keep it small
 
@@ -21,7 +21,7 @@ The standards live in [AGENTS.md](AGENTS.md), written so both people and coding 
 
 ## Using an AI agent
 
-Agents are welcome: about 90% of tie's code was written with AI, so a pull request made with an agent is judged like any other. Coding agents read [AGENTS.md](AGENTS.md) automatically. You stay responsible for the result:
+Agents are welcome: about 90% of platypus's code was written with AI, so a pull request made with an agent is judged like any other. Coding agents read [AGENTS.md](AGENTS.md) automatically. You stay responsible for the result:
 
 - run the change yourself, in the app and with the checks below;
 - read and understand every line before you open the pull request;
@@ -32,7 +32,7 @@ Agents are welcome: about 90% of tie's code was written with AI, so a pull reque
 You need macOS and Go (version in `go.mod`).
 
 ```sh
-make install       # builds tie into ~/.local/bin
+make install       # builds platypus into ~/.local/bin
 go vet ./...       # the same checks CI runs
 go test ./...
 ```
@@ -48,4 +48,4 @@ Try your change in Ghostty, cmux or iTerm2. If it changes something shown in the
 
 ## License
 
-By contributing you agree that your work is released under [GPL-3.0](LICENSE), like the rest of **tie**.
+By contributing you agree that your work is released under [GPL-3.0](LICENSE), like the rest of **platypus**.

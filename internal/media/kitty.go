@@ -18,7 +18,7 @@ import (
 const kittyChunk = 4096
 
 // kittyPlaceholders draws images as Kitty Unicode placeholders. Each image goes to the
-// terminal once, through tie's output between frames, so the lines hold only placeholders.
+// terminal once, through platypus's output between frames, so the lines hold only placeholders.
 type kittyPlaceholders struct {
 	out        io.Writer
 	animates   bool
@@ -161,7 +161,7 @@ func (k *kittyPlaceholders) forgetID(id uint32) {
 	k.drop(id)
 }
 
-// Cleanup drops every image this run sent, so the terminal frees them when tie quits.
+// Cleanup drops every image this run sent, so the terminal frees them when platypus quits.
 func (k *kittyPlaceholders) Cleanup() {
 	k.mu.Lock()
 	defer k.mu.Unlock()
@@ -221,7 +221,7 @@ func (k *kittyPlaceholders) finishAnimation(id uint32, firstDelay time.Duration)
 }
 
 // animationIDs are the images an animation is shown with: one that the terminal plays,
-// or one per frame for tie to switch between.
+// or one per frame for platypus to switch between.
 func (k *kittyPlaceholders) animationIDs(id uint32, count int) []uint32 {
 	if k.animates {
 		return []uint32{id}

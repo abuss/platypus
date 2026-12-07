@@ -35,7 +35,7 @@ type highlightedMsg struct {
 	colors coloring
 }
 
-// IsTextFormat says whether tie opens path as text: it can colour the format, or the
+// IsTextFormat says whether platypus opens path as text: it can colour the format, or the
 // config's plain text list names the file or its extension.
 func IsTextFormat(path string, plainText []string) bool {
 	name := filepath.Base(path)

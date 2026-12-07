@@ -10,7 +10,7 @@ import (
 
 func sample() *Model {
 	p := New(Sources{
-		Files:    []string{"cmd/tie/main.go", "internal/app/app.go", "internal/editor/editor.go", "README.md"},
+		Files:    []string{"cmd/platypus/main.go", "internal/app/app.go", "internal/editor/editor.go", "README.md"},
 		Commands: []Entry{{Label: "Save", Action: "save"}, {Label: "Toggle Hidden Files", Action: "toggleHidden"}},
 		Buffers:  []string{"internal/app/app.go", "notes.txt"},
 	}, "")

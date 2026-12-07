@@ -689,7 +689,7 @@ func TestUpdateDialogShowsInstallingUntilTheInstallFinishes(t *testing.T) {
 			t.Fatal("an available update should be offered")
 		}
 		m.Update(key(tea.KeyEnter))
-		if m.confirm == nil || !strings.Contains(ansi.Strip(m.View()), "Installing tie v9.0.0") {
+		if m.confirm == nil || !strings.Contains(ansi.Strip(m.View()), "Installing platypus v9.0.0") {
 			t.Fatalf("the dialog should stay open while installing:\n%s", ansi.Strip(m.View()))
 		}
 		for _, k := range []tea.KeyType{tea.KeyEnter, tea.KeyEsc} {

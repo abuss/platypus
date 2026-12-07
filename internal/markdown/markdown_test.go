@@ -327,8 +327,8 @@ func TestLabelsWiderThanTheirRoomAreCut(t *testing.T) {
 func TestLargeCodeIsShownUncolouredSoItOpensAtOnce(t *testing.T) {
 	defer lipgloss.SetColorProfile(lipgloss.ColorProfile())
 	lipgloss.SetColorProfile(termenv.TrueColor)
-	small := strings.Join(Code(`{"name": "tie"}`, "json", "monokai", 80), "\n")
-	large := strings.Join(Code(strings.Repeat(`{"name": "tie"}`+"\n", colouredCodeChars/16+1), "json", "monokai", 80), "\n")
+	small := strings.Join(Code(`{"name": "platypus"}`, "json", "monokai", 80), "\n")
+	large := strings.Join(Code(strings.Repeat(`{"name": "platypus"}`+"\n", colouredCodeChars/16+1), "json", "monokai", 80), "\n")
 	if !strings.Contains(small, "\x1b[") {
 		t.Fatal("small code is coloured")
 	}

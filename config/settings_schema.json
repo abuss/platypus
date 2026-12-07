@@ -56,7 +56,7 @@
       { "key": "sidebarWidth", "label": "Explorer width", "description": "Width of the file explorer; Narrowest keeps it just wide enough for the menus.", "choices": [0, 45, 50, 60, 70], "labels": ["Narrowest", "45", "50", "60", "70"] }
     ]},
     { "name": "Updates", "icon": "\uf019", "items": [
-      { "key": "checkForUpdates", "label": "Check for updates", "description": "Each time tie starts, ask GitHub whether a newer version is out and offer to install it." }
+      { "key": "checkForUpdates", "label": "Check for updates", "description": "Each time platypus starts, ask GitHub whether a newer version is out and offer to install it." }
     ]},
     { "name": "Keybindings", "icon": "\uf11c", "keybindings": true }
   ]

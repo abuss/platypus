@@ -33,10 +33,10 @@
     "zig": ["brew", "install", "zls"]
   },
   "snippets": {
-    "typescript": ["javascript", "typescript", "tie-typescript"],
-    "typescriptreact": ["javascript", "typescript", "tie-typescript"],
-    "javascript": ["javascript", "tie-typescript"],
-    "javascriptreact": ["javascript", "tie-typescript"],
+    "typescript": ["javascript", "typescript", "platypus-typescript"],
+    "typescriptreact": ["javascript", "typescript", "platypus-typescript"],
+    "javascript": ["javascript", "platypus-typescript"],
+    "javascriptreact": ["javascript", "platypus-typescript"],
     "go": ["go"],
     "python": ["python", "python-comprehension"],
     "rust": ["rust"],

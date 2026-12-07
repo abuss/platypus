@@ -18,7 +18,7 @@ func TestProjectToolsComeBeforePATH(t *testing.T) {
 	if got, err := Resolve(t.TempDir(), "sh"); err != nil || got == local {
 		t.Fatalf("without a project copy, PATH should be used: %q %v", got, err)
 	}
-	if _, err := Resolve(root, "tie-test-no-such-program"); err == nil {
+	if _, err := Resolve(root, "platypus-test-no-such-program"); err == nil {
 		t.Fatal("a program found nowhere should be an error")
 	}
 }

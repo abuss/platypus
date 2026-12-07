@@ -13,7 +13,7 @@ import (
 )
 
 func newRelease(t *testing.T) update.AvailableMsg {
-	exe := filepath.Join(t.TempDir(), "tie")
+	exe := filepath.Join(t.TempDir(), "platypus")
 	os.WriteFile(exe, []byte("old"), 0o755)
 	unreachable := "http://127.0.0.1:1/"
 	return update.AvailableMsg{
@@ -25,7 +25,7 @@ func newRelease(t *testing.T) update.AvailableMsg {
 func TestANewReleaseAsksInADialog(t *testing.T) {
 	m := openA(t)
 	m.Update(newRelease(t))
-	if m.confirm == nil || !strings.Contains(ansi.Strip(m.View()), "tie v9.9.9 is available") {
+	if m.confirm == nil || !strings.Contains(ansi.Strip(m.View()), "platypus v9.9.9 is available") {
 		t.Fatalf("a new release should open a dialog naming it:\n%s", ansi.Strip(m.View()))
 	}
 }
@@ -37,7 +37,7 @@ func TestNotNowClosesTheUpdateDialog(t *testing.T) {
 	m.Update(key(tea.KeyRunes, 'n'))
 	content, _ := os.ReadFile(release.Exe)
 	if m.confirm != nil || string(content) != "old" {
-		t.Fatal("not now should close the dialog and leave tie as it is")
+		t.Fatal("not now should close the dialog and leave platypus as it is")
 	}
 }
 
@@ -54,7 +54,7 @@ func TestUpdateThatFailsSaysSo(t *testing.T) {
 func TestInstalledUpdateAsksForARestart(t *testing.T) {
 	m := openA(t)
 	m.Update(update.InstalledMsg{Version: "v9.9.9"})
-	if !strings.Contains(ansi.Strip(m.View()), "Updated to v9.9.9. Restart tie to use it.") {
+	if !strings.Contains(ansi.Strip(m.View()), "Updated to v9.9.9. Restart platypus to use it.") {
 		t.Fatalf("an installed update should ask for a restart:\n%s", ansi.Strip(m.View()))
 	}
 }

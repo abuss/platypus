@@ -99,7 +99,7 @@ func TestLSPWithGopls(t *testing.T) {
 func fakeMissingServer(t *testing.T, dir string) (path, marker string) {
 	marker = filepath.Join(dir, "ran-install")
 	lsp.Configure(config.Languages{
-		Servers:    map[string][]string{"fake": {"tie-test-no-such-server"}},
+		Servers:    map[string][]string{"fake": {"platypus-test-no-such-server"}},
 		Install:    map[string][]string{"fake": {"touch", marker}},
 		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
 	})
@@ -115,7 +115,7 @@ func TestOpeningFileWithMissingServerAsksInADialog(t *testing.T) {
 	drive(t, m, m.Open(path), func(tea.Msg) bool { return m.confirm != nil })
 	view := ansi.Strip(m.View())
 	unwrapped := strings.NewReplacer("│", "", " ", "", "\n", "").Replace(view)
-	if !strings.Contains(view, "tie-test-no-such-server isn't installed") || !strings.Contains(view, "touch") || !strings.Contains(unwrapped, "ran-install") {
+	if !strings.Contains(view, "platypus-test-no-such-server isn't installed") || !strings.Contains(view, "touch") || !strings.Contains(unwrapped, "ran-install") {
 		t.Fatalf("dialog should name the server and the command it runs:\n%s", view)
 	}
 	if strings.Contains(statusLine(m), "isn't installed") || strings.Contains(statusLine(m), "unavailable") {
@@ -246,6 +246,6 @@ func TestARunningServerIsRestartedFromAPopupAndSaysWhenItIsBack(t *testing.T) {
 	}
 	drive(t, m, cmd, func(tea.Msg) bool { return m.lsp.Running(m.activeEditor()) })
 	if !strings.Contains(screenText(m), icons.UI().Check+" Restarted gopls") {
-		t.Fatalf("the server is back, so tie should say it restarted:\n%s", screenText(m))
+		t.Fatalf("the server is back, so platypus should say it restarted:\n%s", screenText(m))
 	}
 }

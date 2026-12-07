@@ -26,7 +26,7 @@ func HasNerdFont(getenv func(string) string, profileFonts func(program string) s
 		strings.Contains(term, "ghostty") || strings.Contains(term, "kitty")
 }
 
-// shortcut: true when any profile uses a Nerd Font, not just the one running tie; read the active profile if people mix fonts.
+// shortcut: true when any profile uses a Nerd Font, not just the one running platypus; read the active profile if people mix fonts.
 func UsesNerdFont(profiles string) bool { return nerdFontName.MatchString(profiles) }
 
 var plistData = regexp.MustCompile(`(?s)<data>(.*?)</data>`)

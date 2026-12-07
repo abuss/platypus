@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	binaryName    = "tie"
+	binaryName    = "platypus"
 	checksumsName = "checksums.txt"
 )
 
@@ -40,7 +40,7 @@ func MachineArch() string {
 	return runtime.GOARCH
 }
 
-func ArchiveName(arch string) string { return "tie_Darwin_" + arch + ".tar.gz" }
+func ArchiveName(arch string) string { return "platypus_Darwin_" + arch + ".tar.gz" }
 
 func Latest(client *http.Client, latestURL, arch string) (Release, error) {
 	body, err := fetch(client, latestURL)
@@ -166,7 +166,7 @@ func replace(exe string, binary []byte) error {
 	if err != nil {
 		return err
 	}
-	staged, err := os.CreateTemp(filepath.Dir(target), ".tie-update-*")
+	staged, err := os.CreateTemp(filepath.Dir(target), ".platypus-update-*")
 	if err != nil {
 		return err
 	}

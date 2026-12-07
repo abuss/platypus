@@ -3,7 +3,7 @@ record
 click 100 25
 sleep 1.5
 typedelay 0.18
-type tie .
+type platypus .
 typedelay 0.075
 key enter
 sleep 2

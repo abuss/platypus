@@ -14,6 +14,15 @@ import (
 	"testing"
 )
 
+func TestPlatypusBrandingInReleaseNames(t *testing.T) {
+	if got := ArchiveName("arm64"); got != "platypus_Darwin_arm64.tar.gz" {
+		t.Fatalf("archive name %q", got)
+	}
+	if binaryName != "platypus" {
+		t.Fatalf("binary name %q", binaryName)
+	}
+}
+
 func TestNewerComparesVersionsNumerically(t *testing.T) {
 	cases := []struct {
 		current, latest string
@@ -40,7 +49,7 @@ func TestLatestFindsTheArchiveForThisMachine(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if release.Version != "v1.1.0" || release.Archive != server.URL+"/tie_Darwin_arm64.tar.gz" {
+	if release.Version != "v1.1.0" || release.Archive != server.URL+"/platypus_Darwin_arm64.tar.gz" {
 		t.Fatalf("got %+v", release)
 	}
 }
@@ -85,7 +94,7 @@ func TestInstallKeepsTheBinaryWhenTheChecksumIsWrong(t *testing.T) {
 
 func writeExecutable(t *testing.T, content string) string {
 	t.Helper()
-	exe := filepath.Join(t.TempDir(), "tie")
+	exe := filepath.Join(t.TempDir(), "platypus")
 	if err := os.WriteFile(exe, []byte(content), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +105,7 @@ func fakeGitHub(t *testing.T, version, arch string, binary []byte) *httptest.Ser
 	t.Helper()
 	archive := tarGz(t, binary)
 	sum := sha256.Sum256(archive)
-	name := "tie_Darwin_" + arch + ".tar.gz"
+	name := "platypus_Darwin_" + arch + ".tar.gz"
 	mux := http.NewServeMux()
 	server := httptest.NewServer(mux)
 	t.Cleanup(server.Close)
@@ -124,7 +133,7 @@ func tarGz(t *testing.T, binary []byte) []byte {
 	for _, f := range []struct {
 		name string
 		body []byte
-	}{{"README.md", []byte("readme")}, {"tie", binary}} {
+	}{{"README.md", []byte("readme")}, {"platypus", binary}} {
 		tw.WriteHeader(&tar.Header{Name: f.name, Mode: 0o755, Size: int64(len(f.body))})
 		tw.Write(f.body)
 	}

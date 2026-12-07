@@ -4,11 +4,11 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/muesli/termenv"
-	"regexp"
 	"platypus/internal/git"
 	"platypus/internal/icons"
 	"platypus/internal/theme"
 	"platypus/internal/ui"
+	"regexp"
 
 	"platypus/config"
 	"platypus/internal/editor"

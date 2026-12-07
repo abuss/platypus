@@ -24,7 +24,7 @@ var version = "dev"
 const kittyKeyboardPush = "\x1b[>9u"
 const kittyKeyboardPop = "\x1b[<u"
 
-// cores caps Go's threads: tie draws on one and decodes media on another, so more only sleep.
+// cores caps Go's threads: platypus draws on one and decodes media on another, so more only sleep.
 const cores = 2
 
 type systemClipboard struct{}

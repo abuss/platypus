@@ -302,7 +302,7 @@ func TestQuittingDeletesEveryImageSentToTheTerminal(t *testing.T) {
 	k.Lines(image.NewRGBA(image.Rect(0, 0, 4, 4)), 2, 1, 5)
 	k.Cleanup()
 	if !strings.Contains(out.String(), "a=d,d=I,i=5") {
-		t.Fatal("quitting should drop the images tie sent")
+		t.Fatal("quitting should drop the images platypus sent")
 	}
 }
 
@@ -310,7 +310,7 @@ func TestTerminalsThatAnimatePlayGIFsThemselves(t *testing.T) {
 	var out bytes.Buffer
 	v, cmd := openGIF(t, newKitty(&out, true))
 	if cmd != nil {
-		t.Fatal("tie should not tick frames the terminal plays")
+		t.Fatal("platypus should not tick frames the terminal plays")
 	}
 	first := v.View(20, 10)
 	if sentImages(&out) != 2 || !strings.Contains(out.String(), "a=f") || !strings.Contains(out.String(), "s=3") {
@@ -333,7 +333,7 @@ func TestOtherTerminalsGetEachFrameOnceAndTieSwitchesBetweenThem(t *testing.T) {
 	var out bytes.Buffer
 	v, cmd := openGIF(t, newKitty(&out, false))
 	if cmd == nil {
-		t.Fatal("tie ticks the frames itself")
+		t.Fatal("platypus ticks the frames itself")
 	}
 	if sentImages(&out) != 2 {
 		t.Fatalf("each frame goes once, sent %d", sentImages(&out))
@@ -362,7 +362,7 @@ func TestDetectionMatchesWhatEachSupportedTerminalCanDo(t *testing.T) {
 		t.Error("Ghostty 1.4 shows media files and plays animations")
 	}
 	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "ghostty", "TERM_PROGRAM_VERSION": "1.3.2-HEAD-+cb1ef70"}); !ok || k.animates || !k.showsMediaFiles() {
-		t.Error("cmux reports an older Ghostty: media files show, and tie plays animations")
+		t.Error("cmux reports an older Ghostty: media files show, and platypus plays animations")
 	}
 	if k, ok := kittyIn(map[string]string{"TERM_PROGRAM": "iTerm.app"}); !ok || k.animates || k.showsMediaFiles() {
 		t.Error("iTerm2 draws Markdown images but not media files")
@@ -409,17 +409,17 @@ func TestVideosShowANoticeInEveryTerminal(t *testing.T) {
 	}
 	defer lipgloss.SetColorProfile(lipgloss.ColorProfile())
 	lipgloss.SetColorProfile(termenv.TrueColor)
-	boldName := lipgloss.NewStyle().Bold(true).Foreground(theme.Muted).Render("tie")
+	boldName := lipgloss.NewStyle().Bold(true).Foreground(theme.Muted).Render("platypus")
 	ghostty := newKitty(io.Discard, true)
 	for name, renderer := range map[string]Renderer{"Ghostty": ghostty, "iTerm2": iTermLike(), "other terminals": blocks{}} {
 		v, load := Open(path, renderer)
 		raw := v.View(60, 20)
 		view := ansi.Strip(raw)
-		if load != nil || !strings.Contains(view, "Video files can't be played in tie.") || !strings.Contains(view, "MP4") {
+		if load != nil || !strings.Contains(view, "Video files can't be played in platypus.") || !strings.Contains(view, "MP4") {
 			t.Fatalf("%s: videos show the notice and their facts:\n%s", name, view)
 		}
 		if strings.Contains(view, "video player") || !strings.Contains(raw, boldName) {
-			t.Fatalf("%s: the notice is one line with tie in bold:\n%q", name, raw)
+			t.Fatalf("%s: the notice is one line with platypus in bold:\n%q", name, raw)
 		}
 	}
 }
@@ -431,7 +431,7 @@ func TestMediaFilesOverAMegabyteAreTooBigToOpen(t *testing.T) {
 	}
 	ghostty := newKitty(io.Discard, true)
 	v, load := Open(big, ghostty)
-	if view := ansi.Strip(v.View(60, 20)); load != nil || !strings.Contains(view, "This file is too big to open in tie.") {
+	if view := ansi.Strip(v.View(60, 20)); load != nil || !strings.Contains(view, "This file is too big to open in platypus.") {
 		t.Fatalf("a file over 1 MB should not load and should say why:\n%s", view)
 	}
 	if _, load := Open(small, ghostty); load == nil {
@@ -445,7 +445,7 @@ func TestUnsupportedFilesSayTheirFormatIsNotSupported(t *testing.T) {
 		t.Fatal(err)
 	}
 	view := ansi.Strip(Unsupported(path).View(60, 20))
-	if !strings.Contains(view, "This file's format isn't supported in tie.") || !strings.Contains(view, "TEST") {
+	if !strings.Contains(view, "This file's format isn't supported in platypus.") || !strings.Contains(view, "TEST") {
 		t.Fatalf("an unsupported file should say so and show its type:\n%s", view)
 	}
 }

@@ -40,9 +40,9 @@ func TestMarkdownOpensRenderedAndTogglesToCode(t *testing.T) {
 func TestJSONOpensPrettyPrinted(t *testing.T) {
 	m, dir, _ := setup(t)
 	path := filepath.Join(dir, "data.json")
-	os.WriteFile(path, []byte(`{"name":"tie","tags":["go"]}`), 0o644)
+	os.WriteFile(path, []byte(`{"name":"platypus","tags":["go"]}`), 0o644)
 	m.Open(path)
-	if text := screenText(m); strings.Contains(text, `{"name"`) || !strings.Contains(text, `"name": "tie"`) {
+	if text := screenText(m); strings.Contains(text, `{"name"`) || !strings.Contains(text, `"name": "platypus"`) {
 		t.Fatalf("json should open as an indented preview:\n%s", text)
 	}
 }

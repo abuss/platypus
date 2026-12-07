@@ -1,5 +1,5 @@
 output docs/media/explorer.gif
-type tie .
+type platypus .
 key enter
 sleep 3
 record

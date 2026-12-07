@@ -134,7 +134,7 @@ func TestOpeningABinaryFileShowsThatItsFormatIsNotSupported(t *testing.T) {
 	path := filepath.Join(dir, "app.test")
 	os.WriteFile(path, []byte{0x7f, 'E', 'L', 'F', 0, 1, 2}, 0o755)
 	deliver(m, m.Open(path))
-	if e := m.activeEditor(); e == nil || e.Path != path || !strings.Contains(screenText(m), "This file's format isn't supported in tie.") {
+	if e := m.activeEditor(); e == nil || e.Path != path || !strings.Contains(screenText(m), "This file's format isn't supported in platypus.") {
 		t.Fatalf("a binary file should open a tab saying its format isn't supported:\n%s", screenText(m))
 	}
 }
@@ -147,7 +147,7 @@ func opensAsText(t *testing.T, m *Model, dir, name string) bool {
 	if e := m.activeEditor(); e == nil || e.Path != path {
 		t.Fatalf("%s did not open a tab", name)
 	}
-	return !strings.Contains(screenText(m), "This file's format isn't supported in tie.")
+	return !strings.Contains(screenText(m), "This file's format isn't supported in platypus.")
 }
 
 func TestOnlyDeclaredFormatsOpenAsText(t *testing.T) {

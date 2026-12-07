@@ -1,6 +1,6 @@
 # platypus
 
-A Go terminal editor forked from [`tie`](https://github.com/haris-rancevas/tie), with platypus's edit-as-home model: typing goes into the buffer by default; `Esc` enters action mode for motions and selection commands.
+A Go terminal editor with platypus's edit-as-home model: typing goes into the buffer by default; `Esc` enters action mode for motions and selection commands.
 
 ## Build
 
@@ -36,7 +36,7 @@ go build -o platypus ./cmd/platypus
 - LSP diagnostics, completion, hover, definition and format-on-save
 - Embedded PTY terminal with vt10x rendering and 2000-line scrollback
 - Bracketed paste and kitty keyboard enhancement sequences
-- Git gutter/diff support, Markdown preview and media previews inherited from tie
+- Git gutter/diff support, Markdown preview and media previews
 
 ## Config
 
@@ -46,4 +46,4 @@ Set `PLATYPUS_KEYDEBUG=1` to show raw key names in the status bar.
 
 ## License
 
-GPL-3.0, inherited from tie. Source and license: [`LICENSE`](LICENSE).
+GPL-3.0. Source and license: [`LICENSE`](LICENSE).

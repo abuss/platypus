@@ -1,6 +1,6 @@
-# Working on tie
+# Working on platypus
 
-**tie** is a mouse-friendly terminal IDE for macOS, written in Go with Bubble Tea. These rules apply to every change, whether a person or a coding agent makes it.
+**platypus** is a mouse-friendly terminal IDE for macOS, written in Go with Bubble Tea. These rules apply to every change, whether a person or a coding agent makes it.
 
 ## Test-driven development first
 
@@ -56,4 +56,4 @@ Code is organised by feature, not by layer. Each feature is a slice under `inter
 ## Done means
 
 - The new behaviour has a test, and `go vet ./...` and `go test ./...` pass.
-- You ran **tie** (`make install`) and saw the change work.
+- You ran **platypus** (`make install`) and saw the change work.
