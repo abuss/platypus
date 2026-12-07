@@ -102,6 +102,12 @@ Port just the key-owner/mode state machine onto tie's editor and drive one file 
 edit-mode-as-home. If that feels right, the rest is mechanical; if it doesn't, the product
 decision is learned before paying for the full port.
 
+## Implementation status
+
+The approved Go port was implemented inline from the design and plan:
+`docs/superpowers/specs/2026-12-06-platypus-go-port-design.md` and
+`docs/superpowers/plans/2026-12-06-platypus-go-port.md`.
+
 ## Method / scope note
 
 This was a spike: the deliverable is this recommendation, not code. `abuss/platypus` and

@@ -1,7 +1,7 @@
 # platypus (Go port) — design spec
 
 Date: 2026-12-06
-Status: design approved; implementation not yet authorized
+Status: implemented, M1–M5 complete
 Related: `FEASIBILITY.md` (feasibility spike), `abuss/platypus` `PLAN.md`, `haris-rancevas/tie` `internal/app/input.go`
 
 ## 1. Context and goals
