@@ -13,6 +13,7 @@
     "ctrl+@": "complete",
     "ctrl+d": "goToDefinition",
     "ctrl+o": "settings",
+    "ctrl+n": "newBuffer",
     "ctrl+p": "palette",
     "ctrl+g": "showDiff",
     "ctrl+e": "togglePreview",
@@ -45,6 +46,14 @@
     "delete": "delete",
     "esc": "focusEditor"
   },
-  "action": {},
+  "action": {
+    "left": "cursorLeft", "right": "cursorRight",
+    "up": "cursorUp", "down": "cursorDown",
+    "shift+left": "selectLeft", "shift+right": "selectRight",
+    "shift+up": "selectUp", "shift+down": "selectDown",
+    "w": "nextWord", "b": "prevWord", "f": "jumpChar",
+    "e": "expandSelection", "i": "selectWord", "l": "selectLine",
+    "d": "deleteSelection", "y": "yank", "c": "change", "g": "gotoPrefix"
+  },
   "edit": {}
 }

@@ -114,6 +114,9 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 }
 
 func (m *Model) actionKey(msg tea.KeyMsg, e *editor.Model) tea.Cmd {
+	if consumed, cmd := m.pendingAction(msg, e); consumed {
+		return cmd
+	}
 	if action, bound := m.cfg.Keymap.Action[msg.String()]; bound {
 		if command, ok := commands[action]; ok {
 			m.completion, m.snippet = nil, nil
