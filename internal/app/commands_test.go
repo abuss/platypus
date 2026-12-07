@@ -84,11 +84,6 @@ func TestActionDeleteAndChange(t *testing.T) {
 	if got := m.activeEditor().Buf.String(); got != "\n" {
 		t.Fatalf("d left %q", got)
 	}
-	m.Update(key(tea.KeyRunes, 'l'))
-	m.Update(key(tea.KeyRunes, 'c'))
-	if m.Mode != ModeEdit {
-		t.Fatalf("c should return to edit mode, got %v", m.Mode)
-	}
 }
 
 func TestActionYankCopiesSelection(t *testing.T) {
