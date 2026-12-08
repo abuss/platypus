@@ -16,8 +16,6 @@
     "alt+s": "settings",
     "ctrl+n": "newBuffer",
     "ctrl+\\": "toggleTerminal",
-    "alt+up": "resizeTerminalUp",
-    "alt+down": "resizeTerminalDown",
     "ctrl+p": "palette",
     "ctrl+g": "showDiff",
     "ctrl+_": "toggleComment"
@@ -55,6 +53,7 @@
     "shift+left": "selectLeft", "shift+right": "selectRight",
     "shift+up": "selectUp", "shift+down": "selectDown",
     "w": "nextWord", "b": "prevWord",
+    "alt+up": "moveLineUp", "alt+down": "moveLineDown",
     "f": "jumpForward", "F": "jumpBackward",
     "alt+-": "objectPrefix", "%": "matchBracket",
     "e": "expandSelection", "i": "selectWord", "l": "selectLine",

@@ -99,7 +99,11 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 			return commands["terminalScrollDown"](m, m.activeEditor(), "")
 		}
 		switch msg.String() {
-		case "ctrl+\\", "ctrl+b", "ctrl+q", "ctrl+o", "alt+up", "alt+down":
+		case "alt+up":
+			return commands["resizeTerminalUp"](m, m.activeEditor(), "")
+		case "alt+down":
+			return commands["resizeTerminalDown"](m, m.activeEditor(), "")
+		case "ctrl+\\", "ctrl+b", "ctrl+q", "ctrl+o":
 			// Reserved app controls.
 		default:
 			_ = m.terminal.Write(terminal.EncodeKey(msg, m.terminal.Keypad()))

@@ -20,6 +20,30 @@ func TestEncodeKeyCtrlAndAlt(t *testing.T) {
 	}
 }
 
+func TestEncodeKeyShiftAndAltArrows(t *testing.T) {
+	if got := EncodeKey(key(tea.KeyShiftUp), false); string(got) != "\x1b[1;2A" {
+		t.Fatalf("shift-up %q", got)
+	}
+	if got := EncodeKey(key(tea.KeyCtrlUp), false); string(got) != "\x1b[1;5A" {
+		t.Fatalf("ctrl-up %q", got)
+	}
+	if got := EncodeKey(key(tea.KeyCtrlShiftUp), false); string(got) != "\x1b[1;6A" {
+		t.Fatalf("ctrl-shift-up %q", got)
+	}
+	if got := EncodeKey(key(tea.KeyUp), true); string(got) != "\x1bOA" {
+		t.Fatalf("application-up %q", got)
+	}
+}
+
+func TestEncodeKeyFunctionAndNavigationKeys(t *testing.T) {
+	if got := EncodeKey(key(tea.KeyF5), false); string(got) != "\x1b[15~" {
+		t.Fatalf("f5 %q", got)
+	}
+	if got := EncodeKey(key(tea.KeyCtrlPgUp), false); string(got) != "\x1b[5;5~" {
+		t.Fatalf("ctrl-page-up %q", got)
+	}
+}
+
 func TestEncodeKeyUsesApplicationKeypad(t *testing.T) {
 	if got := EncodeKey(key(tea.KeyUp), false); string(got) != "\x1b[A" {
 		t.Fatalf("normal arrow %q", got)

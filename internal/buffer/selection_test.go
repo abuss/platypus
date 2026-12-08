@@ -2,6 +2,38 @@ package buffer
 
 import "testing"
 
+func TestMoveLinesMovesCurrentLineAndUndo(t *testing.T) {
+	b := New("one\ntwo\nthree\n")
+	b.MoveTo(Pos{Row: 1, Col: 1}, false)
+	if !b.MoveLines(1) {
+		t.Fatal("move down failed")
+	}
+	if b.String() != "one\nthree\ntwo\n" {
+		t.Fatalf("moved text %q", b.String())
+	}
+	if b.Cursor != (Pos{Row: 2, Col: 1}) {
+		t.Fatalf("moved cursor %v", b.Cursor)
+	}
+	b.Undo()
+	if b.String() != "one\ntwo\nthree\n" {
+		t.Fatalf("undo text %q", b.String())
+	}
+}
+
+func TestMoveLinesMovesSelectionRangeAndPreservesSelection(t *testing.T) {
+	b := New("one\ntwo\nthree\nfour\n")
+	b.Select(Pos{Row: 1, Col: 0}, Pos{Row: 2, Col: 5})
+	if !b.MoveLines(-1) {
+		t.Fatal("move selection up failed")
+	}
+	if b.String() != "two\nthree\none\nfour\n" {
+		t.Fatalf("moved selection %q", b.String())
+	}
+	if a, z, ok := b.Selection(); !ok || a != (Pos{Row: 0, Col: 0}) || z != (Pos{Row: 1, Col: 5}) {
+		t.Fatalf("selection %v..%v, %v", a, z, ok)
+	}
+}
+
 func TestChangeSelectionUndoesAsOneStep(t *testing.T) {
 	b := New("hello world\n")
 	b.Select(Pos{0, 0}, Pos{0, 5})

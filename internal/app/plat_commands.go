@@ -26,6 +26,8 @@ func init() {
 	commands["prevWord"] = withBuffer(func(e *editor.Model) {
 		e.GoTo(e.Buf.NextWord(e.Buf.Cursor, true))
 	})
+	commands["moveLineUp"] = withBuffer(func(e *editor.Model) { e.Buf.MoveLines(-1) })
+	commands["moveLineDown"] = withBuffer(func(e *editor.Model) { e.Buf.MoveLines(1) })
 	commands["selectWord"] = withBuffer(func(e *editor.Model) {
 		a, z, ok := e.Buf.SelectWordAt(e.Buf.Cursor)
 		if ok {

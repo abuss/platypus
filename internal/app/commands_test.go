@@ -56,6 +56,23 @@ func TestActionSelectionCommands(t *testing.T) {
 	}
 }
 
+func TestActionMoveLineUpAndDown(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	e := m.activeEditor()
+	e.Buf.Reload("one\ntwo\nthree\n")
+	e.GoTo(buffer.Pos{Row: 1, Col: 1})
+	m.Update(key(tea.KeyEsc))
+	m.Update(tea.KeyMsg{Type: tea.KeyUp, Alt: true})
+	if got := e.Buf.String(); got != "two\none\nthree\n" {
+		t.Fatalf("move up got %q", got)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyDown, Alt: true})
+	if got := e.Buf.String(); got != "one\ntwo\nthree\n" {
+		t.Fatalf("move down got %q", got)
+	}
+}
+
 func TestActionChangeReplacementUndoesAsOneStep(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.OpenOnStart(filepath.Join(dir, "a.txt"))

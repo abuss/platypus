@@ -213,6 +213,51 @@ func (b *Buffer) JumpToChar(p Pos, ch rune, back bool) (Pos, bool) {
 	return p, false
 }
 
+// MoveLines moves the cursor line, or every line covered by the selection,
+// by one line; it records the whole move as one undo step.
+func (b *Buffer) MoveLines(delta int) bool {
+	if b.ReadOnly || delta == 0 {
+		return false
+	}
+	start, end, selected := b.Cursor.Row, b.Cursor.Row, false
+	if a, z, ok := b.Selection(); ok {
+		selected = true
+		start, end = a.Row, z.Row
+		if z.Col == 0 && end > start {
+			end--
+		}
+	}
+	if (delta < 0 && start == 0) || (delta > 0 && end == len(b.Lines)-1) {
+		return false
+	}
+	oldText := b.String()
+	block := make([][]rune, 0, end-start+1)
+	for row := start; row <= end; row++ {
+		block = append(block, append([]rune(nil), b.Lines[row]...))
+	}
+	remaining := make([][]rune, 0, len(b.Lines)-len(block))
+	remaining = append(remaining, b.Lines[:start]...)
+	remaining = append(remaining, b.Lines[end+1:]...)
+	target := start + delta
+	moved := make([][]rune, 0, len(b.Lines))
+	moved = append(moved, remaining[:target]...)
+	moved = append(moved, block...)
+	moved = append(moved, remaining[target:]...)
+	b.Lines = moved
+	b.touch()
+	newText := b.String()
+	b.recordGroup(op{false, Pos{}, oldText}, op{true, Pos{}, newText})
+	if selected {
+		a, z, _ := b.Selection()
+		b.Anchor = Pos{Row: target + (a.Row - start), Col: a.Col}
+		b.Cursor = Pos{Row: target + (z.Row - start), Col: z.Col}
+	} else {
+		b.HasSel = false
+		b.Cursor = Pos{Row: target, Col: b.Clamp(Pos{Row: target, Col: b.Cursor.Col}).Col}
+	}
+	return true
+}
+
 // StartChangeSelection deletes the selection as the first half of a change.
 func (b *Buffer) StartChangeSelection() bool {
 	a, z, ok := b.Selection()

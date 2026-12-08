@@ -49,13 +49,13 @@ Update an item only after its behavior is implemented and covered by a runnable 
 - [x] Text-object prefix and object selection
 - [x] Match bracket
 - [x] Shift-arrow and Shift-movement selection in Edit mode
-- [ ] Selection paste-after and paste-before
+- [ ] Selection paste-after (`p`) and paste-before (`P`)
 - [ ] CUA paste distinction: character register at caret, line register below
 - [ ] Delete selection command separated from normal Delete
 - [x] Change-selection workflow uses one undo step
 - [ ] Helix `x` / `X` select/expand-line bindings (not required for plat parity)
-- [ ] Move current line or selection up
-- [ ] Move current line or selection down
+- [x] Move current line or selection up
+- [x] Move current line or selection down
 - [ ] Indent and de-indent selection
 - [ ] Indentation-aware newline behavior
 - [ ] Complete motion keymap parity
