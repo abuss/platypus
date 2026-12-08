@@ -42,7 +42,7 @@ var commands = map[string]command{
 		return nil
 	},
 	"save":       withEditor((*Model).save),
-	"toggleTree": withEditor(func(m *Model, _ *editor.Model) tea.Cmd { m.toggleTreeFocus(); return nil }),
+	"toggleTree": func(m *Model, _ *editor.Model, _ string) tea.Cmd { m.toggleTreeFocus(); return nil },
 	"nextTab": withEditor(func(m *Model, _ *editor.Model) tea.Cmd {
 		m.tabs.Active = (m.tabs.Active + 1) % len(m.tabs.Editors)
 		return nil
@@ -99,7 +99,7 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 			return commands["terminalScrollDown"](m, m.activeEditor(), "")
 		}
 		switch msg.String() {
-		case "ctrl+\\", "ctrl+q", "ctrl+o", "alt+up", "alt+down":
+		case "ctrl+\\", "ctrl+b", "ctrl+q", "ctrl+o", "alt+up", "alt+down":
 			// Reserved app controls.
 		default:
 			_ = m.terminal.Write(terminal.EncodeKey(msg, m.terminal.Keypad()))
@@ -505,11 +505,13 @@ func (m *Model) local(msg tea.MouseMsg) tea.MouseMsg {
 }
 
 func (m *Model) toggleTreeFocus() {
-	if m.focus == focusTree {
-		m.setFocus(focusEditor)
-	} else {
+	m.sidebarVisible = !m.sidebarVisible
+	if m.sidebarVisible {
 		m.setFocus(focusTree)
+	} else {
+		m.setFocus(focusEditor)
 	}
+	m.resize()
 }
 
 func (m *Model) startSidebarDrag(msg tea.MouseMsg) {

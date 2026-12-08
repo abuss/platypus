@@ -77,6 +77,7 @@ type Model struct {
 
 	terminal        *terminal.Pane
 	terminalVisible bool
+	sidebarVisible  bool
 	terminalHeight  int
 	terminalCols    int
 	terminalRows    int
@@ -141,7 +142,7 @@ type Model struct {
 func (m *Model) UsePlainGlyphs() { m.plainGlyphs = icons.PlainGlyphs(m.cfg.PlainGlyphs) }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles(), terminalHeight: 10, suspendFn: defaultSuspend, keyDebug: os.Getenv("PLATYPUS_KEYDEBUG") == "1"}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles(), terminalHeight: 10, sidebarVisible: true, suspendFn: defaultSuspend, keyDebug: os.Getenv("PLATYPUS_KEYDEBUG") == "1"}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.Theme)
 	icons.Configure(cfg.Icons)
@@ -153,6 +154,9 @@ func New(root string, clip Clipboard, cfg *config.Config) *Model {
 const minEditorWidth = 30
 
 func (m *Model) sidebarWidth() int {
+	if !m.sidebarVisible {
+		return 0
+	}
 	return max(m.minSidebarWidth(), min(m.cfg.Settings.SidebarWidth, m.w-paneGap-minEditorWidth))
 }
 
@@ -167,7 +171,12 @@ const (
 	editorTop           = bodyTop
 )
 
-func (m *Model) editorX() int { return m.sidebarWidth() + paneGap }
+func (m *Model) editorX() int {
+	if !m.sidebarVisible {
+		return 0
+	}
+	return m.sidebarWidth() + paneGap
+}
 
 func (m *Model) bodyHeight() int { return max(0, m.h-bodyTop-footerGap-1) }
 

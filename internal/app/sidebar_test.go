@@ -1,0 +1,36 @@
+package app
+
+import (
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+)
+
+func TestCtrlBTogglesSidebarVisibility(t *testing.T) {
+	m, _, _ := setup(t)
+	if m.sidebarVisible != true {
+		t.Fatal("sidebar should be visible by default")
+	}
+	if got := m.cfg.Keymap.Global[key(tea.KeyCtrlB).String()]; got != "toggleTree" {
+		t.Fatalf("ctrl+b maps to %q", got)
+	}
+	m.Update(key(tea.KeyCtrlB))
+	if m.sidebarVisible {
+		t.Fatal("Ctrl+B should hide the sidebar")
+	}
+	m.Update(key(tea.KeyCtrlB))
+	if !m.sidebarVisible {
+		t.Fatal("Ctrl+B should show the sidebar")
+	}
+}
+
+func TestTerminalVisibleCtrlBControlsSidebar(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyCtrlBackslash))
+	defer m.terminal.Close()
+	m.Update(key(tea.KeyCtrlB))
+	if m.sidebarVisible {
+		t.Fatal("Ctrl+B should still toggle the sidebar while the terminal is visible")
+	}
+}

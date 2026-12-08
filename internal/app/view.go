@@ -24,7 +24,10 @@ func (m *Model) View() string {
 	main := lipgloss.NewStyle().Width(m.w - m.editorX()).Height(bodyH).MaxWidth(m.w - m.editorX()).MaxHeight(bodyH).
 		Render(m.mainView(bodyH))
 	gap := lipgloss.NewStyle().Width(paneGap).Height(bodyH).Render("")
-	body := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, gap, main)
+	body := lipgloss.JoinHorizontal(lipgloss.Top, main)
+	if m.sidebarVisible {
+		body = lipgloss.JoinHorizontal(lipgloss.Top, sidebar, gap, main)
+	}
 	screen := lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusView())
 	screen = m.withSettings(ui.Overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop()))
 	screen = m.withToast(m.withOverlay(screen))
