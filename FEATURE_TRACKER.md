@@ -44,15 +44,15 @@ Update an item only after its behavior is implemented and covered by a runnable 
 
 ## Selection and motion parity
 
-- [ ] Forward and backward char-jump capture
-- [ ] Text-object prefix and object selection
-- [ ] Match bracket
+- [x] Forward and backward char-jump capture
+- [x] Text-object prefix and object selection
+- [x] Match bracket
 - [ ] Begin character selection
 - [ ] Selection paste-after and paste-before
 - [ ] CUA paste distinction: character register at caret, line register below
 - [ ] Delete selection command separated from normal Delete
-- [ ] Change-selection workflow uses one undo step
-- [ ] Expand-line command
+- [x] Change-selection workflow uses one undo step
+- [x] Expand-line command
 - [ ] Move current line or selection up
 - [ ] Move current line or selection down
 - [ ] Indent and de-indent selection

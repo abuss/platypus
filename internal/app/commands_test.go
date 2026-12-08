@@ -97,6 +97,41 @@ func TestActionYankCopiesSelection(t *testing.T) {
 	}
 }
 
+func TestActionFAndFJumpChar(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyRunes, 'f'))
+	m.Update(key(tea.KeyRunes, 'o'))
+	if got := m.activeEditor().Buf.Cursor; got != (buffer.Pos{Row: 0, Col: 4}) {
+		t.Fatalf("forward cursor at %v", got)
+	}
+	m.Update(key(tea.KeyRunes, 'F'))
+	m.Update(key(tea.KeyRunes, 'h'))
+	if got := m.activeEditor().Buf.Cursor; got != (buffer.Pos{Row: 0, Col: 0}) {
+		t.Fatalf("backward cursor at %v", got)
+	}
+}
+
+func TestActionObjectPrefixAndMatchBracket(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "a.txt")
+	m.OpenOnStart(path)
+	m.activeEditor().Buf.Reload("foo(one (two))\n")
+	m.activeEditor().GoTo(buffer.Pos{Row: 0, Col: 10})
+	m.Update(key(tea.KeyEsc))
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'-'}, Alt: true})
+	m.Update(key(tea.KeyRunes, '('))
+	if got := m.activeEditor().Buf.SelectedText(); got != "two" {
+		t.Fatalf("inside object selected %q", got)
+	}
+	m.activeEditor().GoTo(buffer.Pos{Row: 0, Col: 8})
+	m.Update(key(tea.KeyRunes, '%'))
+	if got := m.activeEditor().Buf.Cursor; got != (buffer.Pos{Row: 0, Col: 12}) {
+		t.Fatalf("match bracket cursor at %v", got)
+	}
+}
+
 func TestJumpCharPrefix(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.OpenOnStart(filepath.Join(dir, "a.txt"))

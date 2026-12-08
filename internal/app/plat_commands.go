@@ -53,10 +53,23 @@ func init() {
 		}
 		return nil
 	}
-	commands["jumpChar"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+	commands["jumpForward"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
 		m.pending = "f"
 		return nil
 	}
+	commands["jumpBackward"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+		m.pending = "F"
+		return nil
+	}
+	commands["objectPrefix"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+		m.pending = "object"
+		return nil
+	}
+	commands["matchBracket"] = withBuffer(func(e *editor.Model) {
+		if at, ok := e.Buf.MatchBracket(e.Buf.Cursor); ok {
+			e.GoTo(at)
+		}
+	})
 	commands["suspend"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.suspend() }
 	commands["gotoPrefix"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
 		m.pending = "g"
@@ -118,10 +131,18 @@ func (m *Model) pendingAction(msg tea.KeyMsg, e *editor.Model) (bool, tea.Cmd) {
 		return prefix != "", nil
 	}
 	switch prefix {
-	case "f":
+	case "f", "F":
 		if msg.Type == tea.KeyRunes && len(msg.Runes) == 1 {
-			if at, ok := e.Buf.JumpToChar(e.Buf.Cursor, msg.Runes[0], false); ok {
+			backward := prefix == "F"
+			if at, ok := e.Buf.JumpToChar(e.Buf.Cursor, msg.Runes[0], backward); ok {
 				e.GoTo(at)
+			}
+		}
+		return true, nil
+	case "object":
+		if msg.Type == tea.KeyRunes && len(msg.Runes) == 1 {
+			if a, z, ok := e.Buf.InsideObject(e.Buf.Cursor, msg.Runes[0]); ok {
+				e.Buf.Select(a, z)
 			}
 		}
 		return true, nil

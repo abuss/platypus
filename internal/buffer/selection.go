@@ -49,56 +49,136 @@ func (b *Buffer) NextWord(p Pos, back bool) Pos {
 // MatchBracket finds the bracket matching the one at p.
 func (b *Buffer) MatchBracket(p Pos) (Pos, bool) {
 	p = b.Clamp(p)
-	if p.Row >= len(b.Lines) {
+	anchor := p
+	if line := b.Lines[p.Row]; p.Col >= len(line) {
+		if p.Col > 0 {
+			anchor = Pos{p.Row, p.Col - 1}
+		}
+	} else if _, _, _, ok := bracketKind(line[p.Col]); !ok {
+		if p.Col > 0 {
+			anchor = Pos{p.Row, p.Col - 1}
+		}
+	}
+	ch := rune(0)
+	if anchor.Row < len(b.Lines) && anchor.Col < len(b.Lines[anchor.Row]) {
+		ch = b.Lines[anchor.Row][anchor.Col]
+	}
+	open, close, forward, ok := bracketKind(ch)
+	if !ok {
 		return p, false
 	}
-	line := b.Lines[p.Row]
-	if p.Col >= len(line) {
-		return p, false
-	}
-	pairs := map[rune]rune{'(': ')', '[': ']', '{': '}'}
-	ch := line[p.Col]
 	depth := 0
-	if close, ok := pairs[ch]; ok {
-		for row := p.Row; row < len(b.Lines); row++ {
+	if forward {
+		for row := anchor.Row; row < len(b.Lines); row++ {
 			start := 0
-			if row == p.Row {
-				start = p.Col
+			if row == anchor.Row {
+				start = anchor.Col
 			}
-			for c := start; c < len(b.Lines[row]); c++ {
-				switch b.Lines[row][c] {
-				case ch:
+			for col := start; col < len(b.Lines[row]); col++ {
+				switch b.Lines[row][col] {
+				case open:
 					depth++
 				case close:
 					depth--
 					if depth == 0 {
-						return Pos{row, c}, true
+						return Pos{row, col}, true
 					}
 				}
 			}
 		}
 		return p, false
 	}
-	if open, ok := reverseBracket(ch); ok {
-		for row := p.Row; row >= 0; row-- {
-			end := len(b.Lines[row]) - 1
-			if row == p.Row {
-				end = p.Col
-			}
-			for c := end; c >= 0; c-- {
-				switch b.Lines[row][c] {
-				case ch:
-					depth++
-				case open:
-					depth--
-					if depth == 0 {
-						return Pos{row, c}, true
-					}
+	for row := anchor.Row; row >= 0; row-- {
+		end := len(b.Lines[row]) - 1
+		if row == anchor.Row {
+			end = anchor.Col
+		}
+		for col := end; col >= 0; col-- {
+			switch b.Lines[row][col] {
+			case close:
+				depth++
+			case open:
+				depth--
+				if depth == 0 {
+					return Pos{row, col}, true
 				}
 			}
 		}
 	}
 	return p, false
+}
+
+// InsideObject selects the innermost object enclosed by oc on p's line.
+func (b *Buffer) InsideObject(p Pos, oc rune) (Pos, Pos, bool) {
+	p = b.Clamp(p)
+	line := b.Lines[p.Row]
+	close := oc
+	switch oc {
+	case '(':
+		close = ')'
+	case '[':
+		close = ']'
+	case '{':
+		close = '}'
+	}
+	type objectMatch struct {
+		a, z int
+		ok   bool
+	}
+	if close == oc {
+		positions := make([]int, 0)
+		for c, ch := range line {
+			if ch == oc {
+				positions = append(positions, c)
+			}
+		}
+		best := objectMatch{}
+		for i := 0; i+1 < len(positions); i++ {
+			a, z := positions[i], positions[i+1]
+			if a < p.Col && p.Col < z && (!best.ok || a > best.a) {
+				best = objectMatch{a: a, z: z, ok: true}
+			}
+		}
+		if !best.ok {
+			return p, p, false
+		}
+		return Pos{p.Row, best.a + 1}, Pos{p.Row, best.z}, true
+	}
+	stack := make([]int, 0)
+	best := objectMatch{}
+	for c, ch := range line {
+		if ch == oc {
+			stack = append(stack, c)
+		} else if ch == close && len(stack) > 0 {
+			a := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			if a < p.Col && p.Col < c && (!best.ok || a > best.a) {
+				best = objectMatch{a: a, z: c, ok: true}
+			}
+		}
+	}
+	if !best.ok {
+		return p, p, false
+	}
+	return Pos{p.Row, best.a + 1}, Pos{p.Row, best.z}, true
+}
+
+func bracketKind(ch rune) (open, close rune, forward, ok bool) {
+	switch ch {
+	case '(':
+		return '(', ')', true, true
+	case '[':
+		return '[', ']', true, true
+	case '{':
+		return '{', '}', true, true
+	case ')':
+		return '(', ')', false, true
+	case ']':
+		return '[', ']', false, true
+	case '}':
+		return '{', '}', false, true
+	}
+	return 0, 0, false, false
 }
 
 func reverseBracket(r rune) (rune, bool) {
@@ -113,32 +193,21 @@ func reverseBracket(r rune) (rune, bool) {
 	return 0, false
 }
 
-// JumpToChar finds the next (or previous) occurrence of ch from p.
+// JumpToChar finds the next (or previous) occurrence of ch on p's line.
 func (b *Buffer) JumpToChar(p Pos, ch rune, back bool) (Pos, bool) {
 	p = b.Clamp(p)
+	line := b.Lines[p.Row]
 	if back {
-		for row := p.Row; row >= 0; row-- {
-			end := len(b.Lines[row]) - 1
-			if row == p.Row {
-				end = p.Col - 1
-			}
-			for c := end; c >= 0; c-- {
-				if b.Lines[row][c] == ch {
-					return Pos{row, c}, true
-				}
+		for c := p.Col - 1; c >= 0; c-- {
+			if line[c] == ch {
+				return Pos{p.Row, c}, true
 			}
 		}
 		return p, false
 	}
-	for row := p.Row; row < len(b.Lines); row++ {
-		start := 0
-		if row == p.Row {
-			start = p.Col + 1
-		}
-		for c := start; c < len(b.Lines[row]); c++ {
-			if b.Lines[row][c] == ch {
-				return Pos{row, c}, true
-			}
+	for c := p.Col + 1; c < len(line); c++ {
+		if line[c] == ch {
+			return Pos{p.Row, c}, true
 		}
 	}
 	return p, false

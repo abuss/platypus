@@ -29,6 +29,34 @@ func TestJumpToCharNoMatchLeavesCursor(t *testing.T) {
 	}
 }
 
+func TestJumpToCharStaysOnTheCurrentLine(t *testing.T) {
+	b := New("abc z\n123 z\n")
+	forward, ok := b.JumpToChar(Pos{0, 0}, 'z', false)
+	if !ok || forward != (Pos{0, 4}) {
+		t.Fatalf("forward got %v, %v", forward, ok)
+	}
+	backward, ok := b.JumpToChar(Pos{0, 5}, 'z', true)
+	if !ok || backward != (Pos{0, 4}) {
+		t.Fatalf("backward got %v, %v", backward, ok)
+	}
+}
+
+func TestInsideObjectSelectsNestedContent(t *testing.T) {
+	b := New("foo(one (two))\n")
+	a, z, ok := b.InsideObject(Pos{0, 10}, '(')
+	if !ok || a != (Pos{0, 9}) || z != (Pos{0, 12}) {
+		t.Fatalf("nested brackets got %v..%v, %v", a, z, ok)
+	}
+}
+
+func TestInsideObjectSelectsRepeatedDelimiter(t *testing.T) {
+	b := New(`say "hello world" now` + "\n")
+	a, z, ok := b.InsideObject(Pos{0, 7}, '"')
+	if !ok || a != (Pos{0, 5}) || z != (Pos{0, 16}) {
+		t.Fatalf("quote got %v..%v, %v", a, z, ok)
+	}
+}
+
 func TestExpandSelectionReachesLineBounds(t *testing.T) {
 	b := New("hello world\n")
 	a, z := b.ExpandSelection(Pos{0, 2}, Pos{0, 5})
