@@ -27,11 +27,11 @@ func TestMarkdownOpensRenderedAndTogglesToCode(t *testing.T) {
 	if strings.Contains(screenText(m), "# Title") || strings.Contains(screenText(m), "**bold**") || !strings.Contains(screenText(m), "Title") {
 		t.Fatalf("markdown should open rendered:\n%s", screenText(m))
 	}
-	m.Update(key(tea.KeyCtrlE))
+	m.togglePreview(m.activeEditor())
 	if !strings.Contains(screenText(m), "# Title") {
 		t.Fatal("toggling shows the code")
 	}
-	m.Update(key(tea.KeyCtrlE))
+	m.togglePreview(m.activeEditor())
 	if strings.Contains(screenText(m), "# Title") {
 		t.Fatal("toggling again returns to the preview")
 	}

@@ -48,6 +48,20 @@ func setup(t *testing.T) (*Model, string, *fakeClip) {
 	return m, dir, clip
 }
 
+func TestCtrlEMovesToLineEndInEditMode(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Row: 0, Col: 0})
+	m.Update(key(tea.KeyCtrlE))
+	if e.Buf.Cursor != (buffer.Pos{Row: 0, Col: len(e.Buf.Lines[0])}) {
+		t.Fatalf("Ctrl+E cursor got %v", e.Buf.Cursor)
+	}
+	if _, _, ok := e.Buf.Selection(); ok {
+		t.Fatal("Ctrl+E should move, not select")
+	}
+}
+
 func TestCtrlAMovesToLineStartInEditMode(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.OpenOnStart(filepath.Join(dir, "a.txt"))

@@ -20,7 +20,6 @@
     "alt+down": "resizeTerminalDown",
     "ctrl+p": "palette",
     "ctrl+g": "showDiff",
-    "ctrl+e": "togglePreview",
     "ctrl+_": "toggleComment"
   },
   "editor": {
