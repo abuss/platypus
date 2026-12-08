@@ -23,7 +23,7 @@ const (
 func (m *Model) menuBarView() string {
 	titles := m.menuBar.View()
 	x := lipgloss.Width(titles)
-	gap := strings.Repeat(" ", m.paletteButtonX()-x)
+	gap := strings.Repeat(" ", max(0, m.paletteButtonX()-x))
 	x = m.paletteButtonX() + paletteButtonWidth
 	return titles + gap + m.paletteButton() + strings.Repeat(" ", max(0, m.tabsX()-x)) + m.tabBar()
 }
@@ -33,7 +33,12 @@ const (
 	paletteButtonWidth = 1
 )
 
-func (m *Model) paletteButtonX() int { return m.sidebarEdgeX() }
+func (m *Model) paletteButtonX() int {
+	if !m.sidebarVisible {
+		return 0
+	}
+	return m.sidebarEdgeX()
+}
 
 func (m *Model) onPaletteButton(x, y int) bool {
 	return y < menuBarHeight && x == m.paletteButtonX()

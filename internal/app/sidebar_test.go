@@ -6,6 +6,14 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
+func TestHiddenSidebarViewDoesNotPanic(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	m.sidebarVisible = false
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	_ = m.View()
+}
+
 func TestCtrlBTogglesSidebarVisibility(t *testing.T) {
 	m, _, _ := setup(t)
 	if m.sidebarVisible != true {
