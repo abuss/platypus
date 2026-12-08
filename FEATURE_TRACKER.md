@@ -14,6 +14,7 @@ Update an item only after its behavior is implemented and covered by a runnable 
 - [x] Find
 - [x] Clipboard copy/cut/paste
 - [x] Mouse support
+- [x] Ctrl+A/Ctrl-E line start/end in Edit mode
 - [x] Settings and themes
 - [x] Chroma syntax highlighting
 - [x] LSP diagnostics
@@ -47,12 +48,12 @@ Update an item only after its behavior is implemented and covered by a runnable 
 - [x] Forward and backward char-jump capture
 - [x] Text-object prefix and object selection
 - [x] Match bracket
-- [ ] Begin character selection
+- [x] Shift-arrow and Shift-movement selection in Edit mode
 - [ ] Selection paste-after and paste-before
 - [ ] CUA paste distinction: character register at caret, line register below
 - [ ] Delete selection command separated from normal Delete
 - [x] Change-selection workflow uses one undo step
-- [x] Expand-line command
+- [ ] Helix `x` / `X` select/expand-line bindings (not required for plat parity)
 - [ ] Move current line or selection up
 - [ ] Move current line or selection down
 - [ ] Indent and de-indent selection

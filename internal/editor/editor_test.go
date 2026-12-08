@@ -186,13 +186,17 @@ func TestUnknownKeysChangeNothing(t *testing.T) {
 	expectCursor(t, m, 0, 0)
 }
 
-func TestSelectAllAndShiftArrowsSelect(t *testing.T) {
+func TestLineStartAndShiftArrowsSelect(t *testing.T) {
 	m := newEd("ab\ncd")
+	m.GoTo(buffer.Pos{Row: 1, Col: 2})
 	m.Key(key(tea.KeyCtrlA))
-	if m.Buf.SelectedText() != "ab\ncd" {
-		t.Fatal("select all")
+	if m.Buf.Cursor != (buffer.Pos{Row: 1, Col: 0}) {
+		t.Fatalf("Ctrl+A line start: %v", m.Buf.Cursor)
 	}
-	m.Key(key(tea.KeyCtrlHome))
+	if _, _, ok := m.Buf.Selection(); ok {
+		t.Fatal("Ctrl+A should not select all")
+	}
+	m.GoTo(buffer.Pos{})
 	m.Key(key(tea.KeyShiftDown))
 	m.Key(key(tea.KeyShiftRight))
 	if got := m.Buf.SelectedText(); got != "ab\nc" {

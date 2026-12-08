@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os/exec"
 	"platypus/config"
+	"platypus/internal/buffer"
 	"platypus/internal/icons"
 	"platypus/internal/update"
 	"platypus/internal/watch"
@@ -45,6 +46,20 @@ func setup(t *testing.T) (*Model, string, *fakeClip) {
 	m := New(dir, clip, config.Default())
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	return m, dir, clip
+}
+
+func TestCtrlAMovesToLineStartInEditMode(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Row: 0, Col: 5})
+	m.Update(key(tea.KeyCtrlA))
+	if e.Buf.Cursor != (buffer.Pos{Row: 0, Col: 0}) {
+		t.Fatalf("Ctrl+A cursor got %v", e.Buf.Cursor)
+	}
+	if _, _, ok := e.Buf.Selection(); ok {
+		t.Fatal("Ctrl+A should move, not select all")
+	}
 }
 
 func TestOpenEditSaveQuitGuard(t *testing.T) {
@@ -116,7 +131,7 @@ func TestFindPrompt(t *testing.T) {
 func TestClipboard(t *testing.T) {
 	m, _, clip := setup(t)
 	m.Update(key(tea.KeyEnter))
-	m.Update(key(tea.KeyCtrlA))
+	m.activeEditor().Buf.Select(buffer.Pos{}, m.activeEditor().Buf.End())
 	m.Update(key(tea.KeyCtrlX))
 	if clip.s != "hello foo\n" || m.activeEditor().Buf.String() != "" {
 		t.Fatalf("cut: clip %q buf %q", clip.s, m.activeEditor().Buf.String())

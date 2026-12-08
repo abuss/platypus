@@ -34,7 +34,7 @@
     "ctrl+home": "documentStart", "ctrl+end": "documentEnd",
     "enter": "newline", "tab": "indent", " ": "space",
     "backspace": "deleteBackward", "delete": "deleteForward",
-    "ctrl+z": "undo", "ctrl+y": "redo", "ctrl+a": "selectAll",
+    "ctrl+z": "undo", "ctrl+y": "redo", "ctrl+a": "lineStart", "ctrl+e": "lineEnd",
     "ctrl+click": "goToDefinition"
   },
   "tree": {
