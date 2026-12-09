@@ -22,13 +22,19 @@ func (m *Model) completionKey(msg tea.KeyMsg) (tea.Cmd, bool) {
 	case completion.Moved:
 		return m.describeChosen(), true
 	case completion.Accepted:
+		if m.pickerActions != nil {
+			return m.choosePickerAction(m.completion.Chosen().Label), true
+		}
+		if m.pickerDiags != nil {
+			return m.chooseDiagnostic(m.completion.Chosen().Label), true
+		}
 		if chosen, typed := m.completion.Chosen(), m.typedPrefix(); !chosen.Snippet && chosen.Insert == typed {
 			m.completion = nil
 			return nil, false
 		}
 		return m.acceptCompletion(), true
 	case completion.Dismissed:
-		m.completion = nil
+		m.completion, m.pickerActions, m.pickerDiags = nil, nil, nil
 		return nil, true
 	case completion.ToggleDetails:
 		m.completionDocsHidden = !m.completionDocsHidden

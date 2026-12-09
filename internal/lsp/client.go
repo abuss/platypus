@@ -70,10 +70,14 @@ func (c *Client) initialize(root string, settings json.RawMessage) error {
 		},
 		"capabilities": map[string]any{
 			"textDocument": map[string]any{
-				"hover":              map[string]any{"contentFormat": []string{"markdown", "plaintext"}},
-				"definition":         map[string]any{"linkSupport": true},
-				"documentSymbol":     map[string]any{"hierarchicalDocumentSymbolSupport": true},
-				"completion":         map[string]any{"completionItem": map[string]any{"snippetSupport": true}},
+				"hover":          map[string]any{"contentFormat": []string{"markdown", "plaintext"}},
+				"definition":     map[string]any{"linkSupport": true},
+				"documentSymbol": map[string]any{"hierarchicalDocumentSymbolSupport": true},
+				"completion":     map[string]any{"completionItem": map[string]any{"snippetSupport": true}},
+				"codeAction": map[string]any{
+					"dataSupport":    true,
+					"resolveSupport": map[string]any{"properties": []string{"edit"}},
+				},
 				"publishDiagnostics": map[string]any{"tagSupport": map[string]any{"valueSet": []int{TagUnnecessary, TagDeprecated}}},
 				"synchronization":    map[string]any{"didSave": true},
 				"formatting":         map[string]any{},

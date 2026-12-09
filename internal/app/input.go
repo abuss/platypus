@@ -67,12 +67,12 @@ var commands = map[string]command{
 	"nextError":        withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextOf(editor.SevError); return nil }),
 	"nextWarning":      withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextOf(editor.SevWarning); return nil }),
 	"toggleLineEnding": withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.Buf.SetCRLF(!e.Buf.UsesCRLF()); return nil }),
-	"openFile":      func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
-	"palette":       func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette(">") },
-	"globalSearch":  func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openGlobalSearch() },
-	"goToLine":      withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
-	"togglePreview": withEditor((*Model).togglePreview),
-	"toggleComment": withEditor((*Model).toggleComment),
+	"openFile":         func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
+	"palette":          func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette(">") },
+	"globalSearch":     func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openGlobalSearch() },
+	"goToLine":         withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
+	"togglePreview":    withEditor((*Model).togglePreview),
+	"toggleComment":    withEditor((*Model).toggleComment),
 	"copyBranch": func(m *Model, _ *editor.Model, _ string) tea.Cmd {
 		return m.copyFromFooter(copiedBranch, m.gitBranch, "copyBranch")
 	},
@@ -80,6 +80,11 @@ var commands = map[string]command{
 		return m.copyFromFooter(copiedRelativePath, m.rel(e.Path), "copyFilePath")
 	}),
 	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
+	"codeAction":     withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.codeActions(e) }),
+	"diagnostics":    withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.showDiagnostics(e) }),
+	"rename":         withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.renameCursor(e) }),
+	"prevDiagnostic": withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.PrevDiagnostic(); return nil }),
+	"jump_back":      func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.jumpBack() },
 }
 
 func init() {
@@ -118,8 +123,7 @@ func init() {
 	// Editor-action aliases: passed through runEditorAction → e.Run().
 	for _, name := range []string{
 		"undo", "redo", "select_all", "selectAll",
-		"format_document", "code_action", "diagnostics",
-		"goto_definition", "jump_back",
+		"format_document", "goto_definition",
 		"next_diagnostic", "prev_diagnostic",
 		"refresh_syntax", "restart_lsp",
 	} {

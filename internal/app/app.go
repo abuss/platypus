@@ -82,67 +82,79 @@ type Model struct {
 	terminalCols    int
 	terminalRows    int
 
-	tree                 *filetree.Model
-	tabs                 *tabs.Bar
-	focus                focus
-	findBar              findbar.Bar
-	status               string
-	awaitingConfirmation string
-	clip                 Clipboard
-	w, h                 int
-	menuBar              menubar.Bar
-	statusBar            statusbar.Bar
-	gitBranch            string
-	gitAhead, gitBehind  int
-	gitChanged           int
-	lastIgnored          map[string]bool
-	previews             *preview.Set
-	sidebarDrag          int
-	gapHover             bool
-	paletteButtonHover   bool
-	settingsBackHover    bool
-	pointer              string
-	pointerNames         map[string]string
-	plainGlyphs          func(string) string
-	recent               []string
-	toast                toast.Toast
-	treeClicks           ui.DoubleClick
-	launch               func(target string) error
-	viewers              map[*editor.Model]*media.Viewer
-	tabClicks            ui.DoubleClick
-	cfg                  *config.Config
-	startup              tea.Cmd
-	settings             *settings.Panel
-	menu                 *menu.Model
-	palette              *palette.Model
-	mediaFiles           bool
-	search               *search.Search
-	prompt               *prompt.Model
-	applyPrompt          func(value string) tea.Cmd
-	explorerTarget       string
-	trashDir             string
-	lsp                  *langserver.Session
-	watcher              *watch.Watcher
-	gitDirs              []string
-	pendingInstall       lsp.Server
-	version              string
-	pendingUpdate        *update.AvailableMsg
-	chosenUpdate         *update.AvailableMsg
-	installingUpdate     bool
-	confirm              *confirm.Dialog
-	completion           *completion.Model
-	completionStart      buffer.Pos
-	snippet              *snippet.Session
-	pendingAccept        pendingAccept
-	completionDocsHidden bool
-	signature            *langserver.Hint
-	lazygitVisible       bool
-	lazygitPane          *terminal.Pane
-	lazygitCols          int
-	lazygitRows          int
-	treeFilter           string
-	pendingExternalChange   *editor.Model
-	pendingExternalContent  string
+	tree                   *filetree.Model
+	tabs                   *tabs.Bar
+	focus                  focus
+	findBar                findbar.Bar
+	status                 string
+	awaitingConfirmation   string
+	clip                   Clipboard
+	w, h                   int
+	menuBar                menubar.Bar
+	statusBar              statusbar.Bar
+	gitBranch              string
+	gitAhead, gitBehind    int
+	gitChanged             int
+	lastIgnored            map[string]bool
+	previews               *preview.Set
+	sidebarDrag            int
+	gapHover               bool
+	paletteButtonHover     bool
+	settingsBackHover      bool
+	pointer                string
+	pointerNames           map[string]string
+	plainGlyphs            func(string) string
+	recent                 []string
+	toast                  toast.Toast
+	treeClicks             ui.DoubleClick
+	launch                 func(target string) error
+	viewers                map[*editor.Model]*media.Viewer
+	tabClicks              ui.DoubleClick
+	cfg                    *config.Config
+	startup                tea.Cmd
+	settings               *settings.Panel
+	menu                   *menu.Model
+	palette                *palette.Model
+	mediaFiles             bool
+	search                 *search.Search
+	prompt                 *prompt.Model
+	applyPrompt            func(value string) tea.Cmd
+	explorerTarget         string
+	trashDir               string
+	lsp                    *langserver.Session
+	watcher                *watch.Watcher
+	gitDirs                []string
+	pendingInstall         lsp.Server
+	version                string
+	pendingUpdate          *update.AvailableMsg
+	chosenUpdate           *update.AvailableMsg
+	installingUpdate       bool
+	confirm                *confirm.Dialog
+	completion             *completion.Model
+	completionStart        buffer.Pos
+	snippet                *snippet.Session
+	pendingAccept          pendingAccept
+	completionDocsHidden   bool
+	signature              *langserver.Hint
+	lazygitVisible         bool
+	lazygitPane            *terminal.Pane
+	lazygitCols            int
+	lazygitRows            int
+	treeFilter             string
+	pendingExternalChange  *editor.Model
+	pendingExternalContent string
+	pickerActions          []lsp.CodeAction
+	pickerDiags            []editor.Diag
+	navStack               []navJump
+	pickerTitle            string
+}
+
+type navJump struct {
+	path           string
+	from, to       buffer.Pos
+	hadSelection   bool
+	selectionStart buffer.Pos
+	selectionEnd   buffer.Pos
 }
 
 // UsePlainGlyphs draws every Nerd Font icon as a plain symbol, for terminals that lack them.

@@ -206,7 +206,7 @@ func TestRecordingANewKeybinding(t *testing.T) {
 		t.Fatal("recording should report a change")
 	}
 	global := p.Keymap().Global
-	if global["ctrl+t"] != "goToDefinition" || global["ctrl+d"] != "" {
+	if global["ctrl+t"] != "goToDefinition" || global["ctrl+]"] != "" {
 		t.Fatalf("global keymap %v", global)
 	}
 }

@@ -52,14 +52,17 @@ type Session struct {
 }
 
 type Effect struct {
-	Status      string
-	Jump        *lsp.Location
-	Symbols     *Symbols
-	Completions *Completions
-	Resolved    *Resolved
-	Signature   *Signature
-	Missing     *lsp.Server
-	Save        *editor.Model
+	Status        string
+	Jump          *lsp.Location
+	Symbols       *Symbols
+	Completions   *Completions
+	Resolved      *Resolved
+	Signature     *Signature
+	Missing       *lsp.Server
+	Save          *editor.Model
+	Actions       *Actions
+	WorkspaceEdit *WorkspaceEdit
+	Workspace     *WorkspaceSymbols
 	// Restarted names a server that is back after a restart, RestartFailed one that did not come back.
 	Restarted     string
 	RestartFailed string
@@ -271,6 +274,14 @@ func (s *Session) Update(msg tea.Msg, editors []*editor.Model, active *editor.Mo
 	case SymbolsMsg:
 		applyScopes(editors, msg)
 		return nil, Effect{Symbols: &Symbols{msg.path, msg.symbols}}, true
+	case CodeActionsMsg:
+		return nil, gotCodeActions(msg), true
+	case RenameMsg:
+		return nil, gotRename(msg), true
+	case ActionResolveMsg:
+		return nil, gotActionResolve(msg), true
+	case WorkspaceSymbolsMsg:
+		return nil, gotWorkspaceSymbols(msg), true
 	}
 	return nil, Effect{}, false
 }

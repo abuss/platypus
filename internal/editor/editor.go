@@ -643,6 +643,8 @@ func (m *Model) ProblemPosition(severity Severity) (index, total int) {
 
 func (m *Model) NextDiagnostic() { m.nextIn(m.problems()) }
 
+func (m *Model) PrevDiagnostic() { m.prevIn(m.problems()) }
+
 func (m *Model) NextOf(severity Severity) {
 	m.nextIn(slices.DeleteFunc(m.problems(), func(d Diag) bool { return d.Severity != severity }))
 }
@@ -656,6 +658,19 @@ func (m *Model) nextIn(diags []Diag) {
 	}
 	if len(diags) > 0 {
 		m.GoTo(buffer.Pos{Row: diags[0].Row, Col: diags[0].Start})
+	}
+}
+
+func (m *Model) prevIn(diags []Diag) {
+	for i := len(diags) - 1; i >= 0; i-- {
+		if p := (buffer.Pos{Row: diags[i].Row, Col: diags[i].Start}); p.Less(m.Buf.Cursor) {
+			m.GoTo(p)
+			return
+		}
+	}
+	if len(diags) > 0 {
+		last := diags[len(diags)-1]
+		m.GoTo(buffer.Pos{Row: last.Row, Col: last.Start})
 	}
 }
 

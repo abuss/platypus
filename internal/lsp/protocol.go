@@ -188,6 +188,7 @@ func locations(raw json.RawMessage) []Location {
 type Symbol struct {
 	Name     string
 	Kind     string
+	Path     string
 	Position Position
 	Span     Range
 }

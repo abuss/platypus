@@ -164,6 +164,11 @@ func (m *Model) paletteInput(msg tea.Msg) tea.Cmd {
 	chosen, done := m.palette.Update(msg)
 	if !done {
 		query, _ := m.palette.SearchQuery()
+		if symbols, ok := m.palette.SymbolsQuery(); ok && symbols != "" {
+			if e := m.activeEditor(); e != nil {
+				return tea.Batch(m.search.For(query), m.lsp.WorkspaceSymbols(e, symbols))
+			}
+		}
 		return m.search.For(query)
 	}
 	m.palette = nil

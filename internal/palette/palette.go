@@ -40,12 +40,13 @@ type Sources struct {
 }
 
 const (
-	recentHint   = "recent"
-	hintSpacing  = "   "
-	SearchPrefix = "%"
-	searchHint   = "Search text in "
-	searching    = "Searching"
-	noMatches    = "No matches"
+	recentHint             = "recent"
+	hintSpacing            = "   "
+	SearchPrefix           = "%"
+	workspaceSymbolsPrefix = "@"
+	searchHint             = "Search text in "
+	searching              = "Searching"
+	noMatches              = "No matches"
 )
 
 type Model struct {
@@ -83,7 +84,7 @@ const lineModePrefix = ":"
 var modes = []mode{
 	{">", "commands", func(s Sources) []Entry { return s.Commands }},
 	{"#", "open tabs", func(s Sources) []Entry { return labeled(s.Buffers, func(e *Entry, b string) { e.Buffer = b }) }},
-	{"@", "symbols", func(s Sources) []Entry { return s.Symbols }},
+	{workspaceSymbolsPrefix, "symbols", func(s Sources) []Entry { return s.Symbols }},
 	{"", "files", files},
 }
 
@@ -106,6 +107,25 @@ func hints() string {
 func (p *Model) SetSymbols(symbols []Entry) {
 	p.sources.Symbols = symbols
 	p.filter()
+}
+
+// SymbolsQuery is the text typed after "@", when the palette is in symbols mode.
+func (p *Model) SymbolsQuery() (string, bool) {
+	query, ok := strings.CutPrefix(p.input.Value(), workspaceSymbolsPrefix)
+	if !ok {
+		return "", false
+	}
+	return strings.TrimSpace(query), true
+}
+
+// SetWorkspaceSymbols adds the server's answer to the "@" list, unless the
+// text has changed since the search started.
+func (p *Model) SetWorkspaceSymbols(query string, entries []Entry) {
+	current, ok := p.SymbolsQuery()
+	if !ok || current != query {
+		return
+	}
+	p.SetSymbols(entries)
 }
 
 func labeled(items []string, set func(*Entry, string)) []Entry {

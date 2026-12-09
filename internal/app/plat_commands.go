@@ -153,8 +153,13 @@ func (m *Model) pendingAction(msg tea.KeyMsg, e *editor.Model) (bool, tea.Cmd) {
 		}
 		return true, nil
 	case "g":
-		if msg.String() == "d" {
+		switch msg.String() {
+		case "d":
 			if cmd, ok := commands["goToDefinition"]; ok {
+				return true, cmd(m, e, "")
+			}
+		case "o":
+			if cmd, ok := commands["jump_back"]; ok {
 				return true, cmd(m, e, "")
 			}
 		}

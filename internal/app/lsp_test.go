@@ -47,7 +47,7 @@ func drive(t *testing.T, m *Model, cmd tea.Cmd, done func(tea.Msg) bool) {
 				return
 			}
 		case <-deadline:
-			t.Fatal("timed out waiting for message")
+			t.Fatalf("timed out waiting for message, status: %q", m.status)
 		}
 	}
 }

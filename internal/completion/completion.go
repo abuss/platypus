@@ -117,6 +117,9 @@ func (m *Model) Key(msg tea.KeyMsg) Outcome {
 		return Moved
 	case "tab", "enter":
 		return Accepted
+	case "shift+tab":
+		m.move(-1)
+		return Moved
 	case "esc":
 		return Dismissed
 	case "ctrl+@":
