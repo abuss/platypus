@@ -4,7 +4,6 @@
     "ctrl+s": "save",
     "ctrl+w": "closeTab",
     "ctrl+]": "goToDefinition",
-    "ctrl+[": "jump_back",
     "ctrl+space": "complete",
     "ctrl+.": "codeAction",
     "ctrl+b": "toggleTree",

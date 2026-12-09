@@ -104,6 +104,10 @@ func init() {
 	alias("save_as", "togglePreview") // placeholder until saveAs command exists; will be overridden below
 	alias("global_search", "globalSearch")
 	alias("recent_files", "openFile") // placeholder; overridden below
+	alias("code_action", "codeAction")
+	alias("goto_definition", "goToDefinition")
+	alias("next_diagnostic", "nextDiagnostic")
+	alias("prev_diagnostic", "prevDiagnostic")
 
 	// recent_files opens the recent-files palette.
 	commands["recent_files"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openRecentPalette() }

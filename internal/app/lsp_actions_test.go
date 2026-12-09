@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"platypus/config"
 	"platypus/internal/buffer"
@@ -38,17 +37,6 @@ func openAndWait(t *testing.T, m *Model, path string, ready func() bool) {
 		_, ok := msg.(langserver.DiagnosticsMsg)
 		return ok && ready()
 	})
-}
-
-func waitFor(t *testing.T, what string, done func() bool) {
-	t.Helper()
-	for i := 0; i < 60; i++ {
-		if done() {
-			return
-		}
-		time.Sleep(100 * time.Millisecond)
-	}
-	t.Fatalf("timed out waiting for %s", what)
 }
 
 func editorAt(m *Model, path string) *editor.Model {
@@ -142,7 +130,7 @@ func TestRenamePromptAppliesEditsAcrossFiles(t *testing.T) {
 	}
 }
 
-func TestHoverAndDiagnosticNavigation(t *testing.T) {
+func TestDiagnosticNavigation(t *testing.T) {
 	m, dir := setupGoplsProject(t)
 	path := filepath.Join(dir, "main.go")
 	src := "package main\n\nfunc main() {\n\tundefinedOne()\n\tundefinedTwo()\n}\n"
@@ -188,5 +176,43 @@ func TestDefinitionJumpAndBack(t *testing.T) {
 	}
 	if line := string(e.Buf.Lines[e.Buf.Cursor.Row]); !strings.Contains(line, "greet(\"world\")") {
 		t.Fatalf("jump back did not restore the call location: %q", line)
+	}
+}
+
+func TestCanonicalCommandNamesDispatch(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "notes.txt")
+	if err := os.WriteFile(path, []byte("one\ntwo\nthree\nfour\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := New(dir, &fakeClip{}, config.Default())
+	defer m.Close()
+	m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
+	if cmd := m.Open(path); cmd != nil {
+		drive(t, m, cmd, func(tea.Msg) bool { return m.activeEditor() != nil })
+	}
+	e := m.activeEditor()
+	e.Diags = []editor.Diag{
+		{Row: 1, Start: 0, End: 3, Severity: editor.SevError, Message: "bad one"},
+		{Row: 3, Start: 0, End: 5, Severity: editor.SevError, Message: "bad four"},
+	}
+	e.Buf.HasSel = false
+	e.GoTo(buffer.Pos{Row: 2})
+
+	colonDispatch(m, e, "next_diagnostic", "")
+	if e.Buf.Cursor.Row != 3 {
+		t.Fatalf("next_diagnostic left the cursor on row %d, want row 3", e.Buf.Cursor.Row)
+	}
+	colonDispatch(m, e, "prev_diagnostic", "")
+	if e.Buf.Cursor.Row != 1 {
+		t.Fatalf("prev_diagnostic left the cursor on row %d, want row 1", e.Buf.Cursor.Row)
+	}
+
+	for _, name := range []string{"code_action", "goto_definition"} {
+		m.status = ""
+		colonDispatch(m, e, name, "")
+		if m.status == "" {
+			t.Fatalf("%s did not reach the language-server command", name)
+		}
 	}
 }

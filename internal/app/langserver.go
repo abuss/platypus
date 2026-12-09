@@ -217,9 +217,6 @@ func (m *Model) showCodeActions(found *langserver.Actions) {
 // used for code actions and the diagnostics list.
 func (m *Model) openPicker(items []lsp.CompletionItem) {
 	m.completion, m.completionStart = completion.New(items, ""), m.activeEditor().Buf.Cursor
-	if cmd := m.describeChosen(); cmd != nil {
-		_ = cmd
-	}
 }
 
 func (m *Model) choosePickerAction(label string) tea.Cmd {
