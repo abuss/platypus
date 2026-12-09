@@ -76,3 +76,40 @@ go test ./internal/app -run 'TestCtrlShiftF|TestCtrlP|TestCtrlT|TestAltF|TestCtr
 
 Pre-existing flaky failure unchanged: `TestFindKeepsUpWithTypingAndEnterInALargeFile` (timing; passes when run alone).
 
+
+## Round 2 Fix (fix(sidebar): implement live tree filter)
+
+### Changes
+
+**`internal/filetree/filetree.go`**
+- Added `filter string` and `allNodes []Node` fields to `Model`
+- `Refresh()` now clones the full node list into `allNodes` before applying filter to `Nodes`
+- `SetFilter(s string)` — stores filter, rebuilds `Nodes` from `allNodes` keeping only file nodes whose base name contains the filter (case-insensitive) plus their ancestor directories; resets cursor and scrolls into view
+- `Filter() string` — returns active filter
+- `applyFilter(all []Node) []Node` — the pure filtering function; returns `all` unchanged when filter is empty
+- `renderName()` — extracted helper; underlines the matching substring (lipgloss `Underline(true)`) in file rows when filter is active; directory ancestor rows are not underlined
+
+**`internal/app/input.go`**
+- `treeKey`: calls `m.tree.SetFilter(m.treeFilter)` after every mutation (char append, backspace, Esc-clear)
+
+### Tests added
+
+`internal/filetree/filetree_test.go`:
+- `TestSetFilterShowsOnlyMatchesAndAncestors` — filter narrows nodes, ancestor dirs preserved, clear restores
+- `TestSetFilterCaseInsensitive` — MAIN matches main.go
+- `TestSetFilterUnderlineAppearsInView` — SGR underline present in View output (TrueColor profile)
+- `hasUnderline()` helper (SGR param `4`)
+
+`internal/app/sidebar_owner_test.go`:
+- `TestTreeFilterChangesVisibleRows` — typing drives `tree.Filter()`, b.txt absent; Esc restores
+- `TestTreeFilterBackspaceEditsFilter` — Backspace removes last rune, `tree.Filter()` follows
+
+### Verification
+
+```
+go vet ./... → clean
+go test ./internal/filetree → PASS (all 13 tests)
+go test ./internal/app -run 'TestTreeFilter|TestSetFilter|TestEscClears' → PASS
+```
+
+Pre-existing flaky failure unchanged: `TestFindKeepsUpWithTypingAndEnterInALargeFile` (timing).

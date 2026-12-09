@@ -125,3 +125,70 @@ func TestEscClearsFilterBeforeClosingSidebar(t *testing.T) {
 		t.Fatal("second Esc should leave sidebar focus")
 	}
 }
+
+// TestTreeFilterChangesVisibleRows verifies that typing in a focused tree
+// drives the filetree filter so only matching rows are shown.
+func TestTreeFilterChangesVisibleRows(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.setFocus(focusTree)
+
+	// Before filter: both a.txt and b.txt are visible.
+	before := m.tree.Filter()
+	if before != "" {
+		t.Fatalf("filter should be empty at start, got %q", before)
+	}
+
+	// Type "a" — only a.txt should remain.
+	m.Update(key(tea.KeyRunes, 'a'))
+	if m.treeFilter != "a" {
+		t.Fatalf("treeFilter should be %q, got %q", "a", m.treeFilter)
+	}
+	if m.tree.Filter() != "a" {
+		t.Fatalf("tree.Filter() should be %q, got %q", "a", m.tree.Filter())
+	}
+	// b.txt must not appear in filtered nodes.
+	for _, n := range m.tree.Nodes {
+		if filepath.Base(n.Path) == "b.txt" {
+			t.Fatal("b.txt should be filtered out when filter is 'a'")
+		}
+	}
+
+	// Esc clears filter — b.txt reappears.
+	m.Update(key(tea.KeyEsc))
+	if m.treeFilter != "" {
+		t.Fatal("Esc should clear treeFilter")
+	}
+	if m.tree.Filter() != "" {
+		t.Fatal("Esc should clear tree.Filter()")
+	}
+	found := false
+	for _, n := range m.tree.Nodes {
+		if filepath.Base(n.Path) == "b.txt" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("b.txt should reappear after filter cleared")
+	}
+}
+
+// TestTreeFilterBackspaceEditsFilter verifies Backspace removes the last rune.
+func TestTreeFilterBackspaceEditsFilter(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.setFocus(focusTree)
+
+	m.Update(key(tea.KeyRunes, 'a'))
+	m.Update(key(tea.KeyRunes, 'b'))
+	if m.treeFilter != "ab" {
+		t.Fatalf("expected filter 'ab', got %q", m.treeFilter)
+	}
+	m.Update(key(tea.KeyBackspace))
+	if m.treeFilter != "a" {
+		t.Fatalf("backspace should remove last char, got %q", m.treeFilter)
+	}
+	if m.tree.Filter() != "a" {
+		t.Fatalf("tree.Filter() should follow treeFilter, got %q", m.tree.Filter())
+	}
+}

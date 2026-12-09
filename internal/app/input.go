@@ -179,6 +179,7 @@ func (m *Model) treeKey(msg tea.KeyMsg) tea.Cmd {
 	if msg.Type == tea.KeyEsc {
 		if m.treeFilter != "" {
 			m.treeFilter = ""
+			m.tree.SetFilter("")
 			return nil
 		}
 		m.setFocus(focusEditor)
@@ -193,11 +194,13 @@ func (m *Model) treeKey(msg tea.KeyMsg) tea.Cmd {
 	if msg.Type == tea.KeyBackspace && m.treeFilter != "" {
 		runes := []rune(m.treeFilter)
 		m.treeFilter = string(runes[:len(runes)-1])
+		m.tree.SetFilter(m.treeFilter)
 		return nil
 	}
 	// Printable chars set the filter.
 	if msg.Type == tea.KeyRunes && len(msg.Runes) == 1 && !msg.Alt {
 		m.treeFilter += string(msg.Runes)
+		m.tree.SetFilter(m.treeFilter)
 		return nil
 	}
 	if run, ok := explorerActions[action]; ok {

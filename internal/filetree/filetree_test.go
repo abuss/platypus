@@ -288,3 +288,71 @@ func TestCountsOnTheSelectedRowKeepTheSelectionBehindThem(t *testing.T) {
 		t.Fatalf("selected row %q", row)
 	}
 }
+
+func TestSetFilterShowsOnlyMatchesAndAncestors(t *testing.T) {
+	dir := fixture(t)
+	m := New(dir, false, config.Default().Keymap.Tree)
+	m.SetSize(30, 10)
+	m.Key("enter") // expand src
+	full := names(m)
+	if !strings.Contains(full, "main.go") {
+		t.Fatalf("src not expanded: %s", full)
+	}
+
+	m.SetFilter("main")
+	if m.Filter() != "main" {
+		t.Fatal("Filter() should return current filter")
+	}
+	got := names(m)
+	if !strings.Contains(got, "main.go") {
+		t.Fatalf("filtered tree missing match: %s", got)
+	}
+	if strings.Contains(got, "a.md") || strings.Contains(got, "b.go") {
+		t.Fatalf("filtered tree shows non-matching files: %s", got)
+	}
+	if !strings.Contains(got, "src") {
+		t.Fatalf("filtered tree missing ancestor dir: %s", got)
+	}
+
+	m.SetFilter("")
+	if names(m) != full {
+		t.Fatalf("clearing filter should restore full tree, got %s", names(m))
+	}
+}
+
+func TestSetFilterCaseInsensitive(t *testing.T) {
+	dir := fixture(t)
+	m := New(dir, false, config.Default().Keymap.Tree)
+	m.Key("enter") // expand src
+	m.SetFilter("MAIN")
+	got := names(m)
+	if !strings.Contains(got, "main.go") {
+		t.Fatalf("filter should be case-insensitive: %s", got)
+	}
+}
+
+func TestSetFilterUnderlineAppearsInView(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	dir := fixture(t)
+	m := New(dir, false, config.Default().Keymap.Tree)
+	m.SetSize(40, 10)
+	m.Key("enter") // expand src
+	m.SetFilter("md")
+	v := m.View(false)
+	// The match "md" in "a.md" should appear underlined.
+	if !hasUnderline(v) {
+		t.Fatalf("filter match should be underlined in view:\n%s", ansi.Strip(v))
+	}
+}
+
+func hasUnderline(s string) bool {
+	for _, match := range sgr.FindAllStringSubmatch(s, -1) {
+		for _, p := range strings.Split(match[1], ";") {
+			if p == "4" {
+				return true
+			}
+		}
+	}
+	return false
+}
