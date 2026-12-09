@@ -1,6 +1,10 @@
 package editor
 
-import "platypus/internal/buffer"
+import (
+	"fmt"
+
+	"platypus/internal/buffer"
+)
 
 type visualRow struct {
 	row, start, end int
@@ -233,6 +237,22 @@ func (m *Model) CursorScreen() (x, y int) {
 }
 
 func (m *Model) HiddenAbove() bool { return m.top != (vpos{}) }
+
+// DocPosition names the scroll window: Top, Bot, or a scrolled percentage.
+// Empty when the whole document fits, so nothing needs indicating.
+func (m *Model) DocPosition() string {
+	if !m.HiddenAbove() && !m.HiddenBelow() {
+		return ""
+	}
+	if !m.HiddenAbove() {
+		return "Top"
+	}
+	if !m.HiddenBelow() {
+		return "Bot"
+	}
+	last := max(1, len(m.Buf.Lines)-m.h)
+	return fmt.Sprintf("%d%%", min(99, max(1, m.top.row*100/last)))
+}
 
 func (m *Model) HiddenBelow() bool {
 	v, shown := m.top, 1

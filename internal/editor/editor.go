@@ -244,9 +244,9 @@ func (m *Model) FindNext(q string, back bool) bool {
 }
 
 type cell struct {
-	fg                          lipgloss.Color
-	sel, match, cur, line, link bool
-	diag                        Severity
+	fg                                   lipgloss.Color
+	sel, match, cur, line, link, bracket bool
+	diag                                 Severity
 }
 
 type link struct {
@@ -277,7 +277,7 @@ func (c cell) style() lipgloss.Style {
 		Foreground(c.fg).
 		Background(c.background()).
 		Reverse(c.cur).
-		Underline(c.diag.isProblem() || c.link)
+		Underline(c.diag.isProblem() || c.link || c.bracket)
 	styleCache.styles[c] = s
 	return s
 }
@@ -302,13 +302,30 @@ func (m *Model) View(focused bool) string {
 	m.highlighter.update(b.String, b.Lines, b.Version)
 	lines := make([]string, m.h)
 	rows := m.visibleRows()
+	var brackets bracketPair
+	paired := focused && m.bracketPair(&brackets)
 	for y := range lines {
 		lines[y] = m.emptyRow()
 		if y < len(rows) {
-			lines[y] = m.gutter(rows[y]) + m.renderLine(rows[y], focused)
+			lines[y] = m.gutter(rows[y]) + m.renderLine(rows[y], focused, brackets, paired)
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+type bracketPair struct{ anchor, match buffer.Pos }
+
+// bracketPair finds the pair to underline for the cursor, mirroring the
+// buffer's rule that a cursor just past a bracket points back at it.
+func (m *Model) bracketPair(pair *bracketPair) bool {
+	p := m.Buf.Clamp(m.Buf.Cursor)
+	line := m.Buf.Lines[p.Row]
+	if (p.Col >= len(line) || !strings.ContainsRune("()[]{}", line[p.Col])) && p.Col > 0 {
+		p = buffer.Pos{Row: p.Row, Col: p.Col - 1}
+	}
+	match, ok := m.Buf.MatchBracket(p)
+	*pair = bracketPair{p, match}
+	return ok
 }
 
 // ruleWidth is the space, rule and space between the line number and the code.
@@ -490,29 +507,32 @@ type lineCtx struct {
 	curRow          bool
 	matches         map[int]bool
 	diags           map[int]Severity
+	brackets        bracketPair
+	hasBracket      bool
 }
 
-func (m *Model) lineCtx(vr visualRow, focused bool) lineCtx {
+func (m *Model) lineCtx(vr visualRow, focused bool, brackets bracketPair, hasBracket bool) lineCtx {
 	a, z, ok := m.Buf.Selection()
 	row := vr.row
-	return lineCtx{m, row, a, z, ok, focused, focused && row == m.Buf.Cursor.Row, m.matchMask(vr), m.diagMask(row)}
+	return lineCtx{m, row, a, z, ok, focused, focused && row == m.Buf.Cursor.Row, m.matchMask(vr), m.diagMask(row), brackets, hasBracket}
 }
 
 func (l lineCtx) cellAt(col int) cell {
 	p := buffer.Pos{Row: l.row, Col: col}
 	return cell{
-		fg:    l.m.highlighter.color(l.row, col),
-		sel:   l.hasSel && !p.Less(l.selA) && p.Less(l.selZ),
-		match: l.matches[col],
-		cur:   l.focused && p == l.m.Buf.Cursor,
-		line:  l.curRow,
-		diag:  l.diags[col],
-		link:  l.m.link.on && !p.Less(l.m.link.start) && p.Less(l.m.link.end),
+		fg:      l.m.highlighter.color(l.row, col),
+		sel:     l.hasSel && !p.Less(l.selA) && p.Less(l.selZ),
+		match:   l.matches[col],
+		cur:     l.focused && p == l.m.Buf.Cursor,
+		line:    l.curRow,
+		diag:    l.diags[col],
+		link:    l.m.link.on && !p.Less(l.m.link.start) && p.Less(l.m.link.end),
+		bracket: l.hasBracket && (p == l.brackets.anchor || p == l.brackets.match),
 	}
 }
 
-func (m *Model) renderLine(vr visualRow, focused bool) string {
-	ctx := m.lineCtx(vr, focused)
+func (m *Model) renderLine(vr visualRow, focused bool, brackets bracketPair, hasBracket bool) string {
+	ctx := m.lineCtx(vr, focused, brackets, hasBracket)
 	ghost := m.ghostOn(vr, ctx)
 	var runs styledRuns
 	for _, sc := range m.cells(vr) {

@@ -1,6 +1,7 @@
 package editor
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -426,6 +427,38 @@ func TestStepThroughProblemsShowsWhereTheCursorIs(t *testing.T) {
 		}
 	}
 }
+
+func TestBracketPairHighlightsTwoPositions(t *testing.T) {
+	m := newEd("run(1 + 2)\n")
+	m.Buf.MoveTo(buffer.Pos{Row: 0, Col: 0}, false)
+	if n := underlineRuns(m.View(true)); n != 0 {
+		t.Fatalf("a cursor off any bracket underlines %d cells", n)
+	}
+	m.Buf.MoveTo(buffer.Pos{Row: 0, Col: 3}, false)
+	if n := underlineRuns(m.View(true)); n < 2 {
+		t.Fatalf("the bracket under the cursor and its match should both underline, got %d runs", n)
+	}
+	if n := underlineRuns(m.View(false)); n != 0 {
+		t.Fatalf("an unfocused editor must not highlight brackets, got %d runs", n)
+	}
+
+	across := newEd("(one\ntwo)\n")
+	across.Buf.MoveTo(buffer.Pos{Row: 0, Col: 0}, false)
+	if n := underlineRuns(across.View(true)); n < 2 {
+		t.Fatalf("a pair on different lines should underline on both lines, got %d runs", n)
+	}
+	unmatched := newEd("((\n")
+	unmatched.Buf.MoveTo(buffer.Pos{Row: 0, Col: 0}, false)
+	if n := underlineRuns(unmatched.View(true)); n != 0 {
+		t.Fatalf("an unmatched bracket stays unhighlighted, got %d runs", n)
+	}
+}
+
+func underlineRuns(view string) int {
+	return len(underlineRE.FindAllString(view, -1))
+}
+
+var underlineRE = regexp.MustCompile(`(?:\x1b\[|;)(?:4|4:1)(?:m|:)`)
 
 func TestDefinitionLinkIsUnderlined(t *testing.T) {
 	defer lipgloss.SetColorProfile(lipgloss.ColorProfile())
