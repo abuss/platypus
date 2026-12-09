@@ -19,12 +19,23 @@ func loadWithToml(t *testing.T, toml string) (*Config, error) {
 func TestTomlMissingOverrideIsError(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "gone.toml")
 	t.Setenv("PLAT_CONFIG", missing)
-	_, err := Load("")
+	_, err := Load(t.TempDir())
 	if err == nil {
 		t.Fatal("a PLAT_CONFIG file that does not exist must be an error")
 	}
 	if !strings.Contains(err.Error(), missing) {
 		t.Fatalf("error should name the missing file, got: %v", err)
+	}
+}
+
+func TestEmbeddedDefaultsIgnoreTheUserEnvironment(t *testing.T) {
+	t.Setenv("PLAT_CONFIG", filepath.Join(t.TempDir(), "gone.toml"))
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatalf("the embedded defaults must not read the user environment: %v", err)
+	}
+	if got, want := cfg.Settings.SidebarWidth, Builtin().Settings.SidebarWidth; got != want {
+		t.Fatalf("embedded sidebar width changed: got %d, want %d", got, want)
 	}
 }
 

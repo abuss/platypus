@@ -16,10 +16,14 @@ import (
 
 // applyToml layers config.toml, the canonical user configuration, over the
 // built-in and JSON settings. PLAT_CONFIG names the file explicitly; a missing
-// explicit file is an error, a missing default file is not.
+// explicit file is an error, a missing default file is not. Load("") parses the
+// embedded defaults only: package seeds use it before main reports config errors.
 func (c *Config) applyToml(userDir string) error {
+	if userDir == "" {
+		return nil
+	}
 	path, forced := os.Getenv("PLAT_CONFIG"), os.Getenv("PLAT_CONFIG") != ""
-	if path == "" && userDir != "" {
+	if path == "" {
 		path = filepath.Join(userDir, "config.toml")
 	}
 	if path == "" {
