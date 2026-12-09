@@ -53,6 +53,7 @@ func (m *Model) mediaKey(v *media.Viewer, msg tea.KeyMsg) tea.Cmd {
 func (m *Model) forget(e *editor.Model) {
 	m.lsp.Forget(e)
 	m.previews.Forget(e)
+	e.Close()
 	if v := m.viewers[e]; v != nil {
 		v.Close()
 		delete(m.viewers, e)
