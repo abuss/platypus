@@ -49,7 +49,8 @@ func TestShowDiffOpensReadOnlyDiffTab(t *testing.T) {
 	m := New(dir, &fakeClip{}, config.Default())
 	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	m.Open(path)
-	_, cmd := m.Update(key(tea.KeyCtrlG))
+	// Ctrl-G is now the ctrl+g prefix, so run showDiff like the palette does.
+	cmd := m.runAction("showDiff")
 	drive(t, m, cmd, func(msg tea.Msg) bool { _, ok := msg.(diffMsg); return ok })
 	diff := m.activeEditor()
 	if filepath.Base(diff.Path) != "a.txt.diff" || !strings.Contains(diff.Buf.String(), "+TWO") {
