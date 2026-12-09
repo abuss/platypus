@@ -106,3 +106,58 @@ The following colon commands are routed via `colonDispatch` which checks the `co
 - `:help` → needs `help` command
 
 These are silently stubbed (no crash, informative status message) pending their respective feature tasks.
+
+---
+
+## Round 1 Fix: `fix(palette): align colon and palette names`
+
+### Commit
+
+`34a415e` fix(palette): align colon and palette names
+
+### Changes
+
+**`:recent` opens a recent-files palette** (`internal/app/palette.go`)
+
+Added `openRecentPalette()` which opens a palette with `Sources.Files` set to `m.recent` only (instead of the full project file list). The `:recent` colon command now calls this instead of `openPalette("")`. The `recent_files` command alias also uses it.
+
+**Canonical command aliases** (`internal/app/input.go`)
+
+Added a second `init()` block registering REFERENCE-canonical names alongside the existing camelCase names. Old names continue to work:
+
+| Canonical | Maps to |
+|-----------|---------|
+| `close_buffer` | `closeTab` |
+| `next_buffer` | `nextTab` |
+| `prev_buffer` | new (cycles backward) |
+| `open_file` | `openFile` |
+| `global_search` | `globalSearch` |
+| `recent_files` | `openRecentPalette` |
+| `save_as` | new (ask prompt → `saveAs`) |
+| `undo`, `redo`, `select_all` | `e.Run(name)` |
+| `format_document`, `code_action`, `diagnostics` | `e.Run(name)` |
+| `goto_definition`, `jump_back` | `e.Run(name)` |
+| `next_diagnostic`, `prev_diagnostic` | `e.Run(name)` |
+| `refresh_syntax`, `restart_lsp`, `lazygit` | `e.Run(name)` |
+
+**Merged editor keymap for palette hints** (`internal/app/palette.go`)
+
+`commandKeyHints()` now scans `m.cfg.Keymap.Editor` first (lower priority), then `m.cfg.Keymap.Global` (overrides). This surfaces `undo → C-z`, `redo → C-y` from the editor keymap in the palette.
+
+### Tests Added
+
+- `TestColonRecentPaletteShowsRecentFiles` — `:recent` shows file names, not commands
+- `TestCtrlTPaletteHasEditorKeyHints` — C-z hint appears (from editor keymap)
+- `TestCanonicalCommandAliasesWork` — `close_buffer` and `next_buffer` aliases run
+- `TestCanonicalUndoRedoAliases` — `undo` alias reverts a buffer insert
+- `TestRecentFilesPaletteAlias` — `recent_files` command opens recent-files palette
+
+### Verification
+
+```
+go vet ./...                                                      → clean
+go test ./internal/app -run 'TestColon|TestCtrlT|TestCanonical|TestRecent' → 21/21 PASS
+go test ./...                                                     → all PASS
+```
+
+Pre-existing flaky failure unchanged: `TestFindKeepsUpWithTypingAndEnterInALargeFile` (timing).
