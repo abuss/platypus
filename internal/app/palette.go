@@ -80,16 +80,37 @@ func (m *Model) skipInPalette(name, path string) bool {
 }
 
 func (m *Model) paletteCommands() []palette.Entry {
+	hints := m.commandKeyHints()
 	toggles := m.menuToggles()
 	var entries []palette.Entry
 	for _, item := range m.cfg.Menus.Palette {
 		checked, toggle := toggles[item.Action]
-		entries = append(entries, palette.Entry{Label: item.Label, Action: item.Action, Toggle: toggle, Checked: checked})
+		hint := hints[item.Action]
+		entries = append(entries, palette.Entry{Label: item.Label, Hint: hint, Action: item.Action, Toggle: toggle, Checked: checked})
 	}
 	for _, option := range settings.New(m.settingsConfig(), m.settingChoiceSets()).Options() {
 		entries = append(entries, palette.Entry{Label: option.Label, Hint: settingHint, Setting: option.Key, Value: option.Value, Toggle: option.Toggle, Checked: option.On})
 	}
 	return entries
+}
+
+// commandKeyHints builds an inverted map from action name to display key hint.
+func (m *Model) commandKeyHints() map[string]string {
+	hints := make(map[string]string)
+	for k, action := range m.cfg.Keymap.Global {
+		if _, exists := hints[action]; !exists {
+			hints[action] = formatKeyHint(k)
+		}
+	}
+	return hints
+}
+
+// formatKeyHint converts a keymap key string like "ctrl+s" to a display form like "C-s".
+func formatKeyHint(k string) string {
+	k = strings.ReplaceAll(k, "ctrl+", "C-")
+	k = strings.ReplaceAll(k, "alt+", "A-")
+	k = strings.ReplaceAll(k, "shift+", "S-")
+	return k
 }
 
 func (m *Model) openBuffers() []string {

@@ -1,0 +1,204 @@
+package app
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/x/ansi"
+)
+
+// typeColon opens the colon prompt and submits a command.
+func typeColon(m *Model, cmd string) {
+	// Enter action mode: need an active editor first so focus can leave the tree.
+	// If no editor is open, open the first file from the tree via Enter.
+	if m.activeEditor() == nil {
+		m.Update(key(tea.KeyEnter))
+	}
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyRunes, ':'))
+	for _, r := range cmd {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	m.Update(key(tea.KeyEnter))
+}
+
+func echoLine(m *Model) string {
+	lines := strings.Split(m.View(), "\n")
+	if len(lines) == 0 {
+		return ""
+	}
+	return ansi.Strip(lines[len(lines)-1])
+}
+
+func TestColonQClosesBuffer(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	if m.activeEditor() == nil {
+		t.Fatal("no editor open")
+	}
+	typeColon(m, "q")
+	if m.activeEditor() != nil {
+		t.Fatal(":q should close the buffer")
+	}
+}
+
+func TestColonWSavesBuffer(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.activeEditor().Buf.Insert("X")
+	typeColon(m, "w")
+	b, err := os.ReadFile(filepath.Join(dir, "a.txt"))
+	if err != nil || !strings.HasPrefix(string(b), "X") {
+		t.Fatalf(":w should save; got %q err=%v", string(b), err)
+	}
+}
+
+func TestColonWQSavesAndCloses(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.activeEditor().Buf.Insert("Y")
+	typeColon(m, "wq")
+	b, err := os.ReadFile(filepath.Join(dir, "a.txt"))
+	if err != nil || !strings.HasPrefix(string(b), "Y") {
+		t.Fatalf(":wq should save; got %q err=%v", string(b), err)
+	}
+	if m.activeEditor() != nil {
+		t.Fatal(":wq should close the buffer")
+	}
+}
+
+func TestColonWSavesAs(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	newPath := filepath.Join(dir, "copy.txt")
+	typeColon(m, "w "+newPath)
+	if _, err := os.Stat(newPath); err != nil {
+		t.Fatalf(":w <path> should save to new path: %v", err)
+	}
+}
+
+func TestColonEOpensFile(t *testing.T) {
+	m, dir, _ := setup(t)
+	typeColon(m, "e "+filepath.Join(dir, "b.txt"))
+	e := m.activeEditor()
+	if e == nil || !strings.HasSuffix(e.Path, "b.txt") {
+		t.Fatalf(":e <path> should open file; got %v", e)
+	}
+}
+
+func TestColonCdPrintsCwd(t *testing.T) {
+	m, _, _ := setup(t)
+	typeColon(m, "cd")
+	echo := echoLine(m)
+	if !strings.Contains(echo, m.tree.Root) {
+		t.Fatalf(":cd should print cwd, got %q", echo)
+	}
+}
+
+func TestColonCdDirChangesRoot(t *testing.T) {
+	m, _, _ := setup(t)
+	subdir := t.TempDir()
+	typeColon(m, "cd "+subdir)
+	if m.tree.Root != subdir {
+		t.Fatalf(":cd <dir> should change root to %q, got %q", subdir, m.tree.Root)
+	}
+}
+
+func TestColonTermTogglesTerminalPane(t *testing.T) {
+	m, _, _ := setup(t)
+	typeColon(m, "term")
+	if !m.terminalVisible {
+		t.Fatal(":term should open terminal pane")
+	}
+	// When terminal is visible, keys go to it; use Ctrl-\ to toggle back.
+	m.Update(key(tea.KeyCtrlBackslash))
+	if m.terminalVisible {
+		t.Fatal("Ctrl-\\ should hide terminal pane")
+	}
+}
+
+func TestColonUnknownCommandShowsError(t *testing.T) {
+	m, _, _ := setup(t)
+	typeColon(m, "xyzzy")
+	echo := echoLine(m)
+	if !strings.Contains(echo, "unknown command") || !strings.Contains(echo, "xyzzy") {
+		t.Fatalf("unknown command should show error in echo line, got %q", echo)
+	}
+}
+
+func TestColonGitNoPanicWhenMissing(t *testing.T) {
+	m, _, _ := setup(t)
+	// :git either opens the overlay or shows an error; must not panic.
+	typeColon(m, "git")
+}
+
+func TestColonRecentOpensPalette(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.recent = []string{"a.txt"}
+	typeColon(m, "recent")
+	if m.palette == nil {
+		t.Fatal(":recent should open the palette")
+	}
+}
+
+func TestColonPreviewNoPanic(t *testing.T) {
+	m, dir, _ := setup(t)
+	mdPath := filepath.Join(dir, "README.md")
+	os.WriteFile(mdPath, []byte("# Hello\n"), 0o644)
+	m.OpenOnStart(mdPath)
+	// :preview requires glow externally; just ensure no panic.
+	typeColon(m, "preview")
+}
+
+func TestColonHelpSetsEchoOrStatus(t *testing.T) {
+	m, _, _ := setup(t)
+	typeColon(m, "help")
+	// Should not crash; echo or status may contain something.
+}
+
+// TestCtrlTPaletteHasCanonicalNames verifies canonical names are in the palette.
+func TestCtrlTPaletteHasCanonicalNames(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyCtrlT))
+	if m.palette == nil {
+		t.Fatal("Ctrl-T should open palette")
+	}
+	// Check the full rendered view (after placePalette sets bounds) for visible items.
+	full := strings.ToLower(ansi.Strip(m.View()))
+	for _, want := range []string{"save", "find"} {
+		if !strings.Contains(full, want) {
+			t.Errorf("palette should contain %q; view:\n%s", want, full)
+		}
+	}
+	// Verify quit is in the commands list (may be below the fold).
+	cmds := m.paletteCommands()
+	hasQuit := false
+	for _, c := range cmds {
+		if strings.ToLower(c.Label) == "quit" || strings.EqualFold(c.Action, "quit") {
+			hasQuit = true
+			break
+		}
+	}
+	if !hasQuit {
+		t.Error("palette commands should include quit")
+	}
+}
+
+// TestCtrlTPaletteHasKeyHints verifies that at least one key hint appears.
+func TestCtrlTPaletteHasKeyHints(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyCtrlT))
+	if m.palette == nil {
+		t.Fatal("Ctrl-T should open palette")
+	}
+	// Render full view so placePalette sets bounds.
+	full := ansi.Strip(m.View())
+	// Canonical hint for save is "C-s".
+	if !strings.Contains(full, "C-s") {
+		t.Errorf("palette should show C-s hint for save; view:\n%s", full)
+	}
+}

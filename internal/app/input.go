@@ -63,12 +63,12 @@ var commands = map[string]command{
 	"nextError":        withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextOf(editor.SevError); return nil }),
 	"nextWarning":      withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextOf(editor.SevWarning); return nil }),
 	"toggleLineEnding": withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.Buf.SetCRLF(!e.Buf.UsesCRLF()); return nil }),
-	"openFile":         func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
-	"palette":          func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette(">") },
-	"globalSearch":     func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openGlobalSearch() },
-	"goToLine":         withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
-	"togglePreview":    withEditor((*Model).togglePreview),
-	"toggleComment":    withEditor((*Model).toggleComment),
+	"openFile":      func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
+	"palette":       func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette(">") },
+	"globalSearch":  func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openGlobalSearch() },
+	"goToLine":      withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
+	"togglePreview": withEditor((*Model).togglePreview),
+	"toggleComment": withEditor((*Model).toggleComment),
 	"copyBranch": func(m *Model, _ *editor.Model, _ string) tea.Cmd {
 		return m.copyFromFooter(copiedBranch, m.gitBranch, "copyBranch")
 	},
@@ -76,7 +76,11 @@ var commands = map[string]command{
 		return m.copyFromFooter(copiedRelativePath, m.rel(e.Path), "copyFilePath")
 	}),
 	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
-	"commandMode":    func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openCommandPrompt() },
+}
+
+func init() {
+	// Registered separately to avoid init cycle (commandMode → openCommandPrompt → runColonCommand → commands).
+	commands["commandMode"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openCommandPrompt() }
 }
 
 func (m *Model) toggleComment(e *editor.Model) tea.Cmd {

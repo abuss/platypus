@@ -67,10 +67,10 @@ func TestPaletteListsCommandsBeyondTheMenus(t *testing.T) {
 	m := openTwoTabs(t)
 	active := m.tabs.Active
 	m.Update(key(tea.KeyCtrlP))
-	typeInto(m, ">next tab")
+	typeInto(m, ">next buffer")
 	m.Update(key(tea.KeyEnter))
 	if m.tabs.Active == active {
-		t.Fatal("Next tab is not in any menu but should run from the palette")
+		t.Fatal("Next buffer is not in any menu but should run from the palette")
 	}
 }
 

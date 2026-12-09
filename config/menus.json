@@ -238,24 +238,28 @@
   ],
   "palette": [
     {
+      "label": "Save",
+      "action": "save"
+    },
+    {
+      "label": "New buffer",
+      "action": "newBuffer"
+    },
+    {
+      "label": "Close buffer",
+      "action": "closeTab"
+    },
+    {
+      "label": "Next buffer",
+      "action": "nextTab"
+    },
+    {
       "label": "New file",
       "action": "newFile"
     },
     {
       "label": "New folder",
       "action": "newFolder"
-    },
-    {
-      "label": "Save",
-      "action": "save"
-    },
-    {
-      "label": "Close tab",
-      "action": "closeTab"
-    },
-    {
-      "label": "Next tab",
-      "action": "nextTab"
     },
     {
       "label": "Undo",
@@ -282,7 +286,7 @@
       "action": "selectAll"
     },
     {
-      "label": "Find in file",
+      "label": "Find",
       "action": "find"
     },
     {
@@ -290,8 +294,16 @@
       "action": "findInFiles"
     },
     {
+      "label": "Toggle terminal",
+      "action": "toggleTerminal"
+    },
+    {
       "label": "Go to definition",
       "action": "goToDefinition"
+    },
+    {
+      "label": "Next diagnostic",
+      "action": "nextDiagnostic"
     },
     {
       "label": "Show documentation",
@@ -300,10 +312,6 @@
     {
       "label": "Show suggestions",
       "action": "complete"
-    },
-    {
-      "label": "Next problem",
-      "action": "nextDiagnostic"
     },
     {
       "label": "Show git diff",
