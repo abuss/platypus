@@ -63,6 +63,20 @@ func (m *Model) showFound(found search.FoundMsg) {
 	m.palette.SetFound(found.Query, entries)
 }
 
+// openRecentPalette opens the palette showing only recent files.
+func (m *Model) openRecentPalette() tea.Cmd {
+	m.clearHover()
+	m.search = search.New(m.tree.Root, m.tree.Root)
+	m.palette = palette.New(palette.Sources{
+		Files:       m.recent,
+		Recent:      m.recent,
+		Commands:    m.paletteCommands(),
+		Buffers:     m.openBuffers(),
+		SearchScope: m.folderName(m.tree.Root),
+	}, "")
+	return nil
+}
+
 func (m *Model) openGlobalSearch() tea.Cmd {
 	return m.openPaletteIn(palette.SearchPrefix, m.tree.Root)
 }
@@ -94,13 +108,19 @@ func (m *Model) paletteCommands() []palette.Entry {
 	return entries
 }
 
-// commandKeyHints builds an inverted map from action name to display key hint.
+// commandKeyHints builds an inverted map from action name to display key hint,
+// merging the global and editor keymaps (global takes priority).
 func (m *Model) commandKeyHints() map[string]string {
 	hints := make(map[string]string)
-	for k, action := range m.cfg.Keymap.Global {
+	// Editor keymap first (lower priority).
+	for k, action := range m.cfg.Keymap.Editor {
 		if _, exists := hints[action]; !exists {
 			hints[action] = formatKeyHint(k)
 		}
+	}
+	// Global keymap overrides editor keymap.
+	for k, action := range m.cfg.Keymap.Global {
+		hints[action] = formatKeyHint(k)
 	}
 	return hints
 }

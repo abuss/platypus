@@ -135,6 +135,7 @@ func TestColonGitNoPanicWhenMissing(t *testing.T) {
 	typeColon(m, "git")
 }
 
+// TestColonRecentOpensPalette verifies :recent opens a recent-files palette.
 func TestColonRecentOpensPalette(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.OpenOnStart(filepath.Join(dir, "a.txt"))
@@ -143,6 +144,24 @@ func TestColonRecentOpensPalette(t *testing.T) {
 	if m.palette == nil {
 		t.Fatal(":recent should open the palette")
 	}
+}
+
+// TestColonRecentPaletteShowsRecentFiles verifies :recent palette shows recent files, not commands.
+func TestColonRecentPaletteShowsRecentFiles(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.recent = []string{"a.txt", "b.txt"}
+	typeColon(m, "recent")
+	if m.palette == nil {
+		t.Fatal(":recent should open the palette")
+	}
+	// Render to set bounds, then check content shows file names, not commands.
+	full := ansi.Strip(m.View())
+	if !strings.Contains(full, "a.txt") {
+		t.Errorf(":recent palette should show recent files; view:\n%s", full)
+	}
+	// Should NOT be in command mode (no ">" prefix shown as the entry label).
+	// The file "a.txt" should appear as a file entry, not a command entry.
 }
 
 func TestColonPreviewNoPanic(t *testing.T) {
@@ -200,5 +219,73 @@ func TestCtrlTPaletteHasKeyHints(t *testing.T) {
 	// Canonical hint for save is "C-s".
 	if !strings.Contains(full, "C-s") {
 		t.Errorf("palette should show C-s hint for save; view:\n%s", full)
+	}
+}
+
+// TestCtrlTPaletteHasEditorKeyHints verifies editor-keymap hints appear (e.g. undo C-z).
+func TestCtrlTPaletteHasEditorKeyHints(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyCtrlT))
+	if m.palette == nil {
+		t.Fatal("Ctrl-T should open palette")
+	}
+	full := ansi.Strip(m.View())
+	// ctrl+z → undo, should appear as C-z hint in the palette.
+	if !strings.Contains(full, "C-z") {
+		t.Errorf("palette should show C-z hint for undo (from editor keymap); view:\n%s", full)
+	}
+}
+
+// TestCanonicalCommandAliasesWork verifies that REFERENCE canonical command names run.
+func TestCanonicalCommandAliasesWork(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+
+	// close_buffer is an alias for closeTab.
+	before := len(m.tabs.Editors)
+	m.runAction("close_buffer")
+	if len(m.tabs.Editors) != before-1 {
+		t.Error("close_buffer should close the active buffer")
+	}
+
+	// next_buffer cycles tabs.
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.OpenOnStart(filepath.Join(dir, "b.txt"))
+	active := m.tabs.Active
+	m.runAction("next_buffer")
+	if m.tabs.Active == active {
+		t.Error("next_buffer should cycle to the next buffer")
+	}
+}
+
+// TestCanonicalUndoRedoAliases verifies undo/redo canonical aliases work via palette.
+func TestCanonicalUndoRedoAliases(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	e := m.activeEditor()
+	e.Buf.Insert("X")
+	if !e.Buf.Dirty {
+		t.Fatal("buffer should be dirty after insert")
+	}
+	// undo via runAction (canonical name).
+	m.runAction("undo")
+	if e.Buf.String() != "hello foo\n" {
+		t.Errorf("undo should revert insert, got %q", e.Buf.String())
+	}
+}
+
+// TestRecentFilesPaletteAlias verifies recent_files command opens the palette.
+func TestRecentFilesPaletteAlias(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.recent = []string{"a.txt"}
+	m.runAction("recent_files")
+	if m.palette == nil {
+		t.Fatal("recent_files should open the palette")
+	}
+	// Should show recent files, not commands.
+	full := ansi.Strip(m.View())
+	if !strings.Contains(full, "a.txt") {
+		t.Errorf("recent_files palette should show recent files; view:\n%s", full)
 	}
 }

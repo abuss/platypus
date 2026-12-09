@@ -85,7 +85,7 @@ func (m *Model) runColonCommand(input string) tea.Cmd {
 	case "diagnostics":
 		return colonDispatch(m, e, "diagnostics", "diagnostics: not yet implemented")
 	case "recent":
-		return m.openPalette("")
+		return m.openRecentPalette()
 	case "help":
 		return colonDispatch(m, e, "help", "")
 	default:

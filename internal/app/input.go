@@ -81,6 +81,54 @@ var commands = map[string]command{
 func init() {
 	// Registered separately to avoid init cycle (commandMode → openCommandPrompt → runColonCommand → commands).
 	commands["commandMode"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openCommandPrompt() }
+
+	// REFERENCE-canonical aliases. These point to the same underlying function as the
+	// existing camelCase names so old references continue to work.
+	alias := func(canonical, existing string) {
+		if f, ok := commands[existing]; ok {
+			commands[canonical] = f
+		}
+	}
+	alias("close_buffer", "closeTab")
+	alias("next_buffer", "nextTab")
+	alias("open_file", "openFile")
+	alias("save_as", "togglePreview") // placeholder until saveAs command exists; will be overridden below
+	alias("global_search", "globalSearch")
+	alias("recent_files", "openFile") // placeholder; overridden below
+
+	// recent_files opens the recent-files palette.
+	commands["recent_files"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openRecentPalette() }
+	// save_as opens a save-as prompt (reuses the ask mechanism).
+	commands["save_as"] = withEditor(func(m *Model, e *editor.Model) tea.Cmd {
+		m.ask("Save as", e.Path, func(path string) tea.Cmd { return m.saveAs(e, path) })
+		return nil
+	})
+	// prev_buffer cycles backwards.
+	commands["prev_buffer"] = withEditor(func(m *Model, _ *editor.Model) tea.Cmd {
+		n := len(m.tabs.Editors)
+		if n > 0 {
+			m.tabs.Active = (m.tabs.Active + n - 1) % n
+		}
+		return nil
+	})
+	// Editor-action aliases: passed through runEditorAction → e.Run().
+	for _, name := range []string{
+		"undo", "redo", "select_all", "selectAll",
+		"format_document", "code_action", "diagnostics",
+		"goto_definition", "jump_back",
+		"next_diagnostic", "prev_diagnostic",
+		"refresh_syntax", "restart_lsp", "lazygit",
+	} {
+		n := name // capture
+		if _, already := commands[n]; !already {
+			commands[n] = func(m *Model, e *editor.Model, _ string) tea.Cmd {
+				if e != nil {
+					e.Run(n)
+				}
+				return nil
+			}
+		}
+	}
 }
 
 func (m *Model) toggleComment(e *editor.Model) tea.Cmd {
