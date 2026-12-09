@@ -67,14 +67,22 @@ func (b *Bar) View(width int, layout config.StatusBar, sources map[string]Source
 		hover = b.hover
 	}
 	segments := fit(resolve(layout, sources), layout, width)
+	leftWidth := padding + lipgloss.Width(rendered(layout.Left, segments))
+	rightWidth := lipgloss.Width(rendered(layout.Right, segments))
+	centerWidth := lipgloss.Width(rendered(layout.Center, segments))
+	centerX := min(max((width-centerWidth)/2, leftWidth), max(width-rightWidth-centerWidth, 0))
+	rightX := max(width-rightWidth, leftWidth)
+
 	left, leftClickables := render(layout.Left, segments, padding, hover)
 	left = theme.StatusMuted.Render(strings.Repeat(" ", padding)) + left
-	unplaced, _ := render(layout.Right, segments, 0, noHover)
-	rightWidth := lipgloss.Width(unplaced)
-	right, rightClickables := render(layout.Right, segments, max(lipgloss.Width(left), width-rightWidth), hover)
-	gap := theme.StatusMuted.Render(strings.Repeat(" ", max(0, width-lipgloss.Width(left)-rightWidth)))
-	b.clickables = append(leftClickables, rightClickables...)
-	return lipgloss.NewStyle().MaxWidth(width).Render(left + gap + right)
+	center, centerClickables := render(layout.Center, segments, centerX, hover)
+	right, rightClickables := render(layout.Right, segments, rightX, hover)
+	gapBefore := max(0, centerX-lipgloss.Width(left))
+	gapAfter := max(0, rightX-lipgloss.Width(left)-gapBefore-lipgloss.Width(center))
+	b.clickables = append(leftClickables, append(centerClickables, rightClickables...)...)
+	return lipgloss.NewStyle().MaxWidth(width).Render(
+		left + theme.StatusMuted.Render(strings.Repeat(" ", gapBefore)) + center +
+			theme.StatusMuted.Render(strings.Repeat(" ", gapAfter)) + right)
 }
 
 func (b *Bar) SpanOf(action string) (ui.Span, bool) {
@@ -97,12 +105,17 @@ func (b *Bar) ActionAt(x int) string {
 
 func resolve(layout config.StatusBar, sources map[string]Source) map[string]Segment {
 	segments := map[string]Segment{}
-	for _, name := range append(slices.Clone(layout.Left), layout.Right...) {
+	for _, name := range append(append(slices.Clone(layout.Left), layout.Center...), layout.Right...) {
 		if source, known := sources[name]; known {
 			segments[name] = source()
 		}
 	}
 	return segments
+}
+
+func rendered(names []string, segments map[string]Segment) string {
+	out, _ := render(names, segments, 0, noHover)
+	return out
 }
 
 func (s Segment) clickable() bool {

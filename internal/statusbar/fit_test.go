@@ -9,6 +9,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"platypus/config"
+	"platypus/internal/buffer"
 	"platypus/internal/editor"
 	"platypus/internal/icons"
 )
@@ -74,6 +75,53 @@ func TestFooterAlwaysFitsAndGivesWayInDropOrder(t *testing.T) {
 				t.Errorf("%d cols: %q should have given way in %q", c.width, gone, line)
 			}
 		}
+	}
+}
+
+func TestBreadcrumbSurvivesNarrowTerminal(t *testing.T) {
+	e := editor.New("/repo/src/app.rs", strings.Repeat("fn f() {}\n", 20), config.Default().ResolvedSettings(), nil)
+	e.Scopes = []editor.Scope{
+		{Name: "mod", FirstRow: 0, LastRow: 19},
+		{Name: "Server", FirstRow: 4, LastRow: 15},
+		{Name: "Start", FirstRow: 6, LastRow: 12},
+		{Name: "handle_command", FirstRow: 8, LastRow: 10},
+	}
+	e.Buf.MoveTo(buffer.Pos{Row: 9, Col: 3}, false)
+	layout := config.StatusBar{
+		Left:   []string{"mode"},
+		Center: []string{"breadcrumb"},
+		Right:  []string{"cursor"},
+		Drop:   []string{"breadcrumb", "mode", "cursor"},
+	}
+	footer := func(width int) string {
+		var bar Bar
+		sources := map[string]Source{
+			"mode":       func() Segment { return Message("Action") },
+			"breadcrumb": func() Segment { return Breadcrumb(e, "repo/src/app.rs") },
+			"cursor":     func() Segment { return Plain("9:3") },
+		}
+		return ansi.Strip(bar.View(width, layout, sources))
+	}
+
+	wide := footer(140)
+	for _, want := range []string{"src", "app.rs", "Server", "Start", "handle_command"} {
+		if !strings.Contains(wide, want) {
+			t.Errorf("breadcrumb %q lacks %q", wide, want)
+		}
+	}
+	if strings.Contains(wide, "mod") || strings.Contains(wide, "repo") {
+		t.Errorf("breadcrumb should show only 2 path segments and the 3 innermost symbols: %q", wide)
+	}
+
+	narrow := footer(40)
+	if got := lipgloss.Width(narrow); got != 40 {
+		t.Errorf("breadcrumb should shrink to fit 40 cols, got %d: %q", got, narrow)
+	}
+	if !strings.Contains(narrow, "handle_command") {
+		t.Errorf("the deepest symbol must survive a narrow terminal: %q", narrow)
+	}
+	if strings.Contains(narrow, "src") {
+		t.Errorf("narrow terminals clip the breadcrumb from the head: %q", narrow)
 	}
 }
 

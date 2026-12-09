@@ -19,22 +19,24 @@
   "statusBar": {
     "left": [
       "mode",
-      "file",
-      "diagnostics",
-      "symbol",
       "message"
+    ],
+    "center": [
+      "breadcrumb"
     ],
     "right": [
       "gitBranch",
-      "lsp"
+      "lsp",
+      "position",
+      "diagnostics"
     ],
     "drop": [
       "message",
-      "symbol",
       "lsp",
       "gitBranch",
-      "file",
-      "diagnostics"
+      "position",
+      "diagnostics",
+      "breadcrumb"
     ]
   },
   "showIgnoredFiles": false,

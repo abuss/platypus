@@ -43,9 +43,10 @@ type Settings struct {
 }
 
 type StatusBar struct {
-	Left  []string `json:"left"`
-	Right []string `json:"right"`
-	Drop  []string `json:"drop"`
+	Left   []string `json:"left"`
+	Center []string `json:"center"`
+	Right  []string `json:"right"`
+	Drop   []string `json:"drop"`
 }
 
 func (s Settings) HoverDelay() time.Duration { return time.Duration(s.HoverDelayMs) * time.Millisecond }
@@ -124,6 +125,7 @@ type UIIcons struct {
 	Jump         string            `json:"jump"`
 	Separator    string            `json:"separator"`
 	Symbol       string            `json:"symbol"`
+	Breadcrumb   string            `json:"breadcrumb"`
 	Problem      string            `json:"problem"`
 	Ahead        string            `json:"ahead"`
 	Behind       string            `json:"behind"`

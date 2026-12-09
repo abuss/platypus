@@ -8,6 +8,7 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
+	"platypus/internal/buffer"
 	"platypus/internal/icons"
 )
 
@@ -34,6 +35,24 @@ func TestMarkdownOpensRenderedAndTogglesToCode(t *testing.T) {
 	m.togglePreview(m.activeEditor())
 	if strings.Contains(screenText(m), "# Title") {
 		t.Fatal("toggling again returns to the preview")
+	}
+}
+
+func TestMarkdownPreviewReplacesInPlace(t *testing.T) {
+	m := openMarkdown(t, "# Title\n\nSome **bold** words.\n")
+	e := m.activeEditor()
+	if len(m.tabs.Editors) != 1 {
+		t.Fatalf("previewing must not add a buffer: %d tabs", len(m.tabs.Editors))
+	}
+	m.togglePreview(e)
+	if len(m.tabs.Editors) != 1 || m.activeEditor() != e {
+		t.Fatal("toggling to code must reuse the same buffer, not stack a pane")
+	}
+	e.Buf.MoveTo(buffer.Pos{Row: 2, Col: len("Some **bold** words.")}, false)
+	e.Buf.Insert(" More")
+	m.togglePreview(e)
+	if text := screenText(m); strings.Contains(text, "# Title") || !strings.Contains(text, "More") {
+		t.Fatalf("the preview must re-render the edited buffer in place:\n%s", text)
 	}
 }
 
@@ -75,16 +94,23 @@ func TestPreviewIsReadOnlyAndScrolls(t *testing.T) {
 	for range 5 {
 		m.Update(key(tea.KeyPgDown))
 	}
-	if strings.Contains(screenText(m), "Top") {
+	if strings.Contains(bodyText(m), "Top") {
 		t.Fatal("page down should scroll the preview")
 	}
 	m.Update(mouseAt(m.editorX()+5, editorY(2), tea.MouseActionPress, tea.MouseButtonWheelUp))
 	for range 40 {
 		m.Update(mouseAt(m.editorX()+5, editorY(2), tea.MouseActionPress, tea.MouseButtonWheelUp))
 	}
-	if !strings.Contains(screenText(m), "Top") {
+	if !strings.Contains(bodyText(m), "Top") {
 		t.Fatal("wheel up should scroll back to the top")
 	}
+}
+
+// bodyText covers only the editor body rows, so footer segments cannot
+// collide with text asserted from the preview itself.
+func bodyText(m *Model) string {
+	lines := screenLines(m)
+	return strings.Join(lines[bodyTop:bodyTop+m.bodyHeight()], "\n")
 }
 
 func linkCell(t *testing.T, m *Model, text string) (int, int) {

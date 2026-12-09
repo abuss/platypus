@@ -3,10 +3,12 @@ package statusbar
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/charmbracelet/lipgloss"
+	"github.com/mattn/go-runewidth"
 
 	"platypus/internal/editor"
 	"platypus/internal/icons"
@@ -103,12 +105,91 @@ func Cursor(e *editor.Model) Segment {
 	return Plain(fmt.Sprintf("%d:%d", c.Row+1, c.Col+1))
 }
 
+func Position(e *editor.Model) Segment { return Plain(e.DocPosition()) }
+
 func Symbol(e *editor.Model) Segment {
 	scope, inside := e.ScopeAtCursor()
 	if !inside {
 		return Segment{}
 	}
 	return Plain(icons.Label(icons.UI().Symbol, scope.Name))
+}
+
+const (
+	maxCrumbs     = 3
+	maxPathCrumbs = 2
+)
+
+// Breadcrumb is the centered path and symbol chain, clipped from the head in
+// narrow terminals so the innermost symbol survives.
+func Breadcrumb(e *editor.Model, relativePath string) Segment {
+	if relativePath == "" {
+		return Segment{}
+	}
+	parts := strings.Split(relativePath, "/")
+	if len(parts) > maxPathCrumbs {
+		parts = parts[len(parts)-maxPathCrumbs:]
+	}
+	return crumb(append(parts, symbolCrumbs(e)...))
+}
+
+func crumb(crumbs []string) Segment {
+	if len(crumbs) == 0 {
+		return Segment{}
+	}
+	segment := Clickable(strings.Join(crumbs, " "+icons.UI().Breadcrumb+" "), copyPathAction, dim())
+	segment.HoverIcon = icons.UI().Copy
+	for i, text := range crumbs {
+		if i > 0 {
+			text = " " + icons.UI().Breadcrumb + " " + text
+		}
+		segment.Parts = append(segment.Parts, Part{Text: text})
+	}
+	segment.Shrink = func(overflow int) Segment {
+		if len(crumbs) > 1 {
+			return crumb(crumbs[1:])
+		}
+		return crumb([]string{clipHead(crumbs[0], lipgloss.Width(crumbs[0])-overflow)})
+	}
+	return segment
+}
+
+func symbolCrumbs(e *editor.Model) []string {
+	row := e.Buf.Cursor.Row
+	var inside []editor.Scope
+	for _, s := range e.Scopes {
+		if s.FirstRow <= row && row <= s.LastRow {
+			inside = append(inside, s)
+		}
+	}
+	slices.SortFunc(inside, func(a, b editor.Scope) int {
+		return (a.LastRow - a.FirstRow) - (b.LastRow - b.FirstRow)
+	})
+	innermost := inside[:min(maxCrumbs, len(inside))]
+	slices.Reverse(innermost)
+	var names []string
+	for _, s := range innermost {
+		if len(names) == 0 || names[len(names)-1] != s.Name {
+			names = append(names, s.Name)
+		}
+	}
+	return names
+}
+
+func clipHead(text string, keep int) string {
+	text = strings.TrimPrefix(text, ellipsis)
+	if keep < 2 || lipgloss.Width(text) <= keep {
+		return text
+	}
+	runes := []rune(text)
+	total := 0
+	for i := len(runes) - 1; i >= 0; i-- {
+		total += runewidth.RuneWidth(runes[i])
+		if total > keep-1 {
+			return ellipsis + string(runes[i+1:])
+		}
+	}
+	return text
 }
 
 func Diagnostics(e *editor.Model) Segment {
