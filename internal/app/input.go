@@ -112,10 +112,15 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 	}
 	if msg.Type == tea.KeyEsc && m.settings == nil {
 		m.signature = nil
+		e := m.activeEditor()
 		if m.Mode == ModeEdit {
 			m.Mode = ModeAction
-		} else {
-			m.Mode = ModeEdit
+		} else if e != nil {
+			if _, _, ok := e.Buf.Selection(); ok {
+				e.Buf.HasSel = false
+			} else {
+				m.Mode = ModeEdit
+			}
 		}
 		m.pending = ""
 		return nil
