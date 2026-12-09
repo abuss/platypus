@@ -6,6 +6,7 @@
     { "name": "Editor", "icon": "\uf121", "items": [
       { "key": "tabWidth", "label": "Tab width", "description": "How many columns a tab character takes up.", "choices": [2, 4, 8] },
       { "key": "wordWrap", "label": "Wrap long lines", "description": "On: long lines wrap to fit the editor. Off: each line stays on one row and scrolls sideways." },
+      { "key": "lineNumbers", "label": "Line numbers", "description": "Show line numbers in the gutter beside each line." },
       { "key": "formatOnSave", "label": "Format on save", "description": "Let the file's language server tidy the code each time you save." },
       { "key": "formatOnType", "label": "Format as you type", "description": "Let the language server fix indentation and spacing after characters like } and ; when it supports that." },
       { "key": "hoverDelayMs", "label": "Hover delay", "description": "How long the pointer rests on code before its documentation appears.", "choices": [200, 400, 700, 1000], "unit": "ms" },

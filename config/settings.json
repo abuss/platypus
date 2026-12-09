@@ -1,6 +1,7 @@
 {
   "tabWidth": 4,
   "wordWrap": true,
+  "lineNumbers": true,
   "formatOnSave": true,
   "formatOnType": true,
   "suggestions": "typing",

@@ -165,6 +165,7 @@ func New(root string, clip Clipboard, cfg *config.Config) *Model {
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.Theme)
 	icons.Configure(cfg.Icons)
+	lsp.Configure(cfg.Languages)
 	media.SetQuality(cfg.Settings.MediaQuality)
 	m.watcher.Watch(append(m.tree.OpenDirs(), m.gitDirs...))
 	return m

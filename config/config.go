@@ -35,9 +35,11 @@ type Settings struct {
 	SuggestionDocs    bool   `json:"suggestionDocs"`
 	SuggestionPreview bool   `json:"suggestionPreview"`
 	// SuggestFileWords is when the file's words are offered: "always", "fallback" or "off".
-	SuggestFileWords string    `json:"fileWords"`
-	ArgumentHints    bool      `json:"argumentHints"`
-	StatusBar        StatusBar `json:"statusBar"`
+	SuggestFileWords string `json:"fileWords"`
+	// LineNumbers shows the line number gutter.
+	LineNumbers   bool      `json:"lineNumbers"`
+	ArgumentHints bool      `json:"argumentHints"`
+	StatusBar     StatusBar `json:"statusBar"`
 }
 
 type StatusBar struct {
@@ -69,6 +71,8 @@ type Theme struct {
 	BrightText      string            `json:"brightText"`
 	DarkText        string            `json:"darkText"`
 	Git             map[string]Marker `json:"git"`
+	// Syntax maps tree-sitter scope names to color specs; longest prefix wins.
+	Syntax map[string]string `json:"syntax"`
 }
 
 type Marker struct {
@@ -137,6 +141,7 @@ type FileType struct {
 
 type Languages struct {
 	Servers    map[string][]string        `json:"servers"`
+	Formatting map[string][]string        `json:"formatting"`
 	Install    map[string][]string        `json:"install"`
 	Fallback   map[string][]string        `json:"fallback"`
 	Roots      map[string][]string        `json:"roots"`
@@ -145,6 +150,15 @@ type Languages struct {
 	PlainText  []string                   `json:"plainText"`
 	Snippets   map[string][]string        `json:"snippets"`
 	Settings   map[string]json.RawMessage `json:"settings"`
+}
+
+// LookupServer returns the server binary and its arguments for a language.
+func (l Languages) LookupServer(lang string) (string, []string, bool) {
+	command := l.Servers[lang]
+	if len(command) == 0 {
+		return "", nil, false
+	}
+	return command[0], command[1:], true
 }
 
 type Keymap struct {
@@ -250,6 +264,9 @@ func Load(userDir string) (*Config, error) {
 		if err := loadUserOverride(userDir, name, target); err != nil {
 			return nil, err
 		}
+	}
+	if err := c.applyToml(userDir); err != nil {
+		return nil, err
 	}
 	return c, c.addBundledSnippets()
 }

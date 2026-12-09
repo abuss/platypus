@@ -42,5 +42,31 @@
   },
   "name": "Default",
   "syntaxTheme": "monokai",
-  "modalBorder": "#2f3136"
+  "modalBorder": "#2f3136",
+  "syntax": {
+    "keyword": "#5b8fd4",
+    "conditional": "#5b8fd4",
+    "repeat": "#5b8fd4",
+    "function": "#c678dd",
+    "function.method": "#c678dd",
+    "method": "#c678dd",
+    "type": "#56b6c2",
+    "type.builtin": "#56b6c2",
+    "string": "#98c379",
+    "char": "#98c379",
+    "number": "#d19a66",
+    "constant": "#d19a66",
+    "boolean": "#d19a66",
+    "comment": "#6b6f76",
+    "property": "#e06c75",
+    "field": "#e06c75",
+    "parameter": "#56b6c2",
+    "markup.heading": "#e5c07b",
+    "markup.italic": "#98c379",
+    "markup.bold": "#56b6c2",
+    "markup.link": "#5b8fd4",
+    "markup.raw": "#98c379",
+    "markup.quote": "#6b6f76",
+    "error": "#c46262"
+  }
 }

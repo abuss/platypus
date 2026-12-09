@@ -1,0 +1,228 @@
+package config
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func loadWithToml(t *testing.T, toml string) (*Config, error) {
+	t.Helper()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "config.toml"), []byte(toml), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return Load(dir)
+}
+
+func TestTomlMissingOverrideIsError(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "gone.toml")
+	t.Setenv("PLAT_CONFIG", missing)
+	_, err := Load("")
+	if err == nil {
+		t.Fatal("a PLAT_CONFIG file that does not exist must be an error")
+	}
+	if !strings.Contains(err.Error(), missing) {
+		t.Fatalf("error should name the missing file, got: %v", err)
+	}
+}
+
+func TestTomlDefaultFileIsOptional(t *testing.T) {
+	cfg, err := Load(t.TempDir())
+	if err != nil {
+		t.Fatalf("a missing config.toml must stay silent: %v", err)
+	}
+	if got, want := cfg.Settings.SidebarWidth, Builtin().Settings.SidebarWidth; got != want {
+		t.Fatalf("built-in sidebar width lost: got %d, want %d", got, want)
+	}
+}
+
+func TestUnknownKeyReportsNameAndSuggestion(t *testing.T) {
+	_, err := loadWithToml(t, "[editor]\nident_width = 2\n")
+	if err == nil {
+		t.Fatal("an unknown key must be an error")
+	}
+	if !strings.Contains(err.Error(), "ident_width") {
+		t.Errorf("error must name the unknown key, got: %v", err)
+	}
+	if !strings.Contains(err.Error(), "indent_width") {
+		t.Errorf("error must suggest the nearest name, got: %v", err)
+	}
+}
+
+func TestUnknownSectionIsError(t *testing.T) {
+	_, err := loadWithToml(t, "[editer]\nindent_width = 2\n")
+	if err == nil {
+		t.Fatal("an unknown section must be an error")
+	}
+	if !strings.Contains(err.Error(), "editer") || !strings.Contains(err.Error(), "editor") {
+		t.Errorf("error must name the section and suggest the nearest one, got: %v", err)
+	}
+}
+
+func TestTomlOverridesBuiltIns(t *testing.T) {
+	cfg, err := loadWithToml(t, `
+[editor]
+indent_width = 3
+format_on_save = false
+line_numbers = false
+
+[sidebar]
+width = 30
+
+[lsp]
+go = ["gopls", "-v"]
+rust = false
+
+[formatting]
+go = ["gofmt", "-w", "{file}"]
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Settings.TabWidth; got != 3 {
+		t.Errorf("indent_width: got %d, want 3", got)
+	}
+	if cfg.Settings.FormatOnSave {
+		t.Error("format_on_save = false must clear the setting")
+	}
+	if got := cfg.Settings.SidebarWidth; got != 30 {
+		t.Errorf("sidebar width: got %d, want 30", got)
+	}
+	if cfg.Settings.LineNumbers {
+		t.Error("line_numbers = false must clear the setting")
+	}
+	if server, fields, ok := cfg.Languages.LookupServer("go"); !ok || server != "gopls" || fields[0] != "-v" {
+		t.Errorf("lsp override for go: got %q %v ok=%v", server, fields, ok)
+	}
+	if _, _, ok := cfg.Languages.LookupServer("rust"); ok {
+		t.Error("rust = false must disable the language server")
+	}
+	if args, ok := cfg.Languages.Formatting["go"]; !ok || args[0] != "gofmt" {
+		t.Errorf("formatting command for go: got %v", args)
+	}
+}
+
+func TestTomlIndentWidthIsClamped(t *testing.T) {
+	cfg, err := loadWithToml(t, "[editor]\nindent_width = 20\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Settings.TabWidth != 8 {
+		t.Errorf("indent_width must clamp at 8, got %d", cfg.Settings.TabWidth)
+	}
+}
+
+func TestTomlThemeOverrides(t *testing.T) {
+	cfg, err := loadWithToml(t, `
+[theme.ui]
+accent = "#ff0000"
+foreground = "blue"
+status_bar = { fg = "white", bg = "#1e1e2e" }
+
+[theme.syntax]
+keyword = { fg = "magenta", bold = true }
+comment = "gray"
+function = 5
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Theme.Accent != "#ff0000" {
+		t.Errorf("accent: got %q", cfg.Theme.Accent)
+	}
+	if cfg.Theme.Foreground != "blue" {
+		t.Errorf("foreground: got %q", cfg.Theme.Foreground)
+	}
+	if cfg.Theme.StatusBar != "#1e1e2e" {
+		t.Errorf("status_bar bg: got %q", cfg.Theme.StatusBar)
+	}
+	if cfg.Theme.Syntax["keyword"] != "magenta" {
+		t.Errorf("syntax keyword: got %q", cfg.Theme.Syntax["keyword"])
+	}
+	if cfg.Theme.Syntax["comment"] != "gray" {
+		t.Errorf("syntax comment: got %q", cfg.Theme.Syntax["comment"])
+	}
+	if cfg.Theme.Syntax["function"] != "5" {
+		t.Errorf("index color must be kept as written, got %q", cfg.Theme.Syntax["function"])
+	}
+}
+
+func TestTomlThemeColorAliasesNormalize(t *testing.T) {
+	cfg, err := loadWithToml(t, `
+[theme.ui]
+accent = "light-cyan"
+muted = "dark-yellow"
+bright_text = "reset"
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Theme.Accent != "bright-cyan" {
+		t.Errorf("light-cyan must normalize to bright-cyan, got %q", cfg.Theme.Accent)
+	}
+	if cfg.Theme.Muted != "yellow" {
+		t.Errorf("dark-yellow must normalize to yellow, got %q", cfg.Theme.Muted)
+	}
+	if cfg.Theme.BrightText != "" {
+		t.Errorf(`reset must clear the color, got %q`, cfg.Theme.BrightText)
+	}
+}
+
+func TestTomlInvalidColorIsError(t *testing.T) {
+	_, err := loadWithToml(t, "[theme.ui]\nforeground = \"notacolor\"\n")
+	if err == nil {
+		t.Fatal("an invalid color must be an error")
+	}
+	if !strings.Contains(err.Error(), "notacolor") {
+		t.Errorf("error should name the bad color, got: %v", err)
+	}
+}
+
+func TestTomlKeysOverrideBuiltInBindings(t *testing.T) {
+	cfg, err := loadWithToml(t, `
+[keys]
+"C-q" = "close_buffer"
+"A-Right" = "move.word_next"
+"C-\\" = "none"
+"C-S-End" = "move.buffer_end"
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Keymap.Global["ctrl+q"] != "closeTab" {
+		t.Errorf("close_buffer: global map is %v", cfg.Keymap.Global)
+	}
+	if cfg.Keymap.Editor["alt+right"] != "nextWord" {
+		t.Errorf("move.word_next: editor map is %v", cfg.Keymap.Editor)
+	}
+	for name, table := range map[string]map[string]string{"global": cfg.Keymap.Global, "editor": cfg.Keymap.Editor, "tree": cfg.Keymap.Tree, "action": cfg.Keymap.Action} {
+		if action, bound := table["ctrl+\\"]; bound {
+			t.Errorf(`toggle_terminal = none must unbind ctrl+\, %s still binds %q`, name, action)
+		}
+	}
+	if cfg.Keymap.Editor["ctrl+shift+end"] != "documentEnd" {
+		t.Errorf("move.buffer_end: editor map is %v", cfg.Keymap.Editor)
+	}
+}
+
+func TestTomlUnknownActionSuggests(t *testing.T) {
+	_, err := loadWithToml(t, "[keys]\n\"C-q\" = \"close_buferr\"\n")
+	if err == nil {
+		t.Fatal("an unknown action must be an error")
+	}
+	if !strings.Contains(err.Error(), "close_buferr") || !strings.Contains(err.Error(), "close_buffer") {
+		t.Errorf("error must name the action and suggest the nearest, got: %v", err)
+	}
+}
+
+func TestTomlShiftKeyCanonicalizes(t *testing.T) {
+	cfg, err := loadWithToml(t, "[keys]\n\"S-9\" = \"save\"\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Keymap.Global["("] != "save" {
+		t.Errorf("S-9 must bind the shifted glyph the terminal reports, global map is %v", cfg.Keymap.Global)
+	}
+}
