@@ -250,7 +250,7 @@ func (m *Model) DocPosition() string {
 	if !m.HiddenBelow() {
 		return "Bot"
 	}
-	last := max(1, len(m.Buf.Lines)-m.h)
+	last := max(1, len(m.Buf.Lines)-m.h) // ponytail: logical rows; wrapped docs skew the percent slightly
 	return fmt.Sprintf("%d%%", min(99, max(1, m.top.row*100/last)))
 }
 
