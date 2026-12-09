@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"sync"
 	"unicode"
 	"unsafe"
 
@@ -33,6 +34,10 @@ type Highlighter struct {
 	tree   *ts.Tree
 	src    []byte
 	err    error
+	// mu serializes the C parser with Close, which can run while a
+	// background colouring parse is still in flight.
+	mu     sync.Mutex
+	closed bool
 }
 
 var languages = map[string]struct {
@@ -74,15 +79,29 @@ func (h *Highlighter) Language() string { return h.name }
 
 // Whole throws the old tree away and parses the text from scratch.
 func (h *Highlighter) Whole(text []byte) []Span {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.closed {
+		return nil
+	}
 	if h.tree != nil {
 		h.tree.Close()
 		h.tree = nil
 	}
-	return h.Highlight(text)
+	return h.highlight(text)
 }
 
 // Highlight parses text against the previous tree and returns colored spans.
 func (h *Highlighter) Highlight(text []byte) []Span {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.closed {
+		return nil
+	}
+	return h.highlight(text)
+}
+
+func (h *Highlighter) highlight(text []byte) []Span {
 	if string(h.src) == string(text) && h.tree != nil {
 		return h.spans()
 	}
@@ -107,10 +126,21 @@ func (h *Highlighter) Highlight(text []byte) []Span {
 }
 
 // LastError reports the parse problems of the most recent Highlight.
-func (h *Highlighter) LastError() error { return h.err }
+func (h *Highlighter) LastError() error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.err
+}
 
-// Close releases the parse tree and the parser.
+// Close releases the parse tree and the parser, waiting for any parse in
+// flight so no C free races a parse.
 func (h *Highlighter) Close() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.closed {
+		return
+	}
+	h.closed = true
 	if h.tree != nil {
 		h.tree.Close()
 		h.tree = nil

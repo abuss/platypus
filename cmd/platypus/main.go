@@ -58,6 +58,9 @@ func run() error {
 }
 
 func start(target, configDir string) (*app.Model, error) {
+	if configDir == "" && os.Getenv("PLAT_CONFIG") != "" {
+		return nil, fmt.Errorf("cannot find a config directory for PLAT_CONFIG=%s", os.Getenv("PLAT_CONFIG"))
+	}
 	root, file, err := resolveTarget(target)
 	if err != nil {
 		return nil, err

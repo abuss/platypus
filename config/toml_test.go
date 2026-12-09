@@ -208,7 +208,7 @@ func TestTomlKeysOverrideBuiltInBindings(t *testing.T) {
 	if cfg.Keymap.Editor["alt+right"] != "nextWord" {
 		t.Errorf("move.word_next: editor map is %v", cfg.Keymap.Editor)
 	}
-	for name, table := range map[string]map[string]string{"global": cfg.Keymap.Global, "editor": cfg.Keymap.Editor, "tree": cfg.Keymap.Tree, "action": cfg.Keymap.Action} {
+	for name, table := range map[string]map[string]string{"global": cfg.Keymap.Global, "editor": cfg.Keymap.Editor, "tree": cfg.Keymap.Tree, "action": cfg.Keymap.Action, "edit": cfg.Keymap.Edit} {
 		if action, bound := table["ctrl+\\"]; bound {
 			t.Errorf(`toggle_terminal = none must unbind ctrl+\, %s still binds %q`, name, action)
 		}
@@ -235,5 +235,32 @@ func TestTomlShiftKeyCanonicalizes(t *testing.T) {
 	}
 	if cfg.Keymap.Global["("] != "save" {
 		t.Errorf("S-9 must bind the shifted glyph the terminal reports, global map is %v", cfg.Keymap.Global)
+	}
+}
+
+func TestTomlUnbindClearsTheEditTable(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "keymap.json"), []byte(`{"edit": {"ctrl+u": "undo"}}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "config.toml"), []byte("[keys]\n\"C-u\" = \"none\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if action, bound := cfg.Keymap.Edit["ctrl+u"]; bound {
+		t.Errorf(`none must unbind ctrl+u from edit, still bound to %q`, action)
+	}
+}
+
+func TestTomlTypeErrorsNameTheFileAndKey(t *testing.T) {
+	_, err := loadWithToml(t, "[editor]\nline_numbers = \"yes\"\n")
+	if err == nil {
+		t.Fatal(`line_numbers = "yes" must be an error`)
+	}
+	if !strings.Contains(err.Error(), "config.toml") || !strings.Contains(err.Error(), "line_numbers") {
+		t.Errorf("error must name the file and the key, got: %v", err)
 	}
 }

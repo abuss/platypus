@@ -177,6 +177,7 @@ func (h *highlighter) colorizeTree(text string, counts []int, ver int) coloring 
 		c.shades[i] = make([]uint8, width)
 	}
 	shadeOf := map[string]uint8{}
+	offsets := lineOffsets(text, len(counts))
 	for _, span := range h.tree.Highlight([]byte(text)) {
 		shade, known := shadeOf[span.Scope]
 		if !known {
@@ -186,25 +187,42 @@ func (h *highlighter) colorizeTree(text string, counts []int, ver int) coloring 
 		if shade == 0 {
 			continue
 		}
-		h.paint(&c, text, span, shade)
+		paint(&c, text, offsets, span, shade)
 	}
 	return c
 }
 
-// paint shades the part of each line the span covers.
-func (h *highlighter) paint(c *coloring, text string, span syntax.Span, shade uint8) {
-	offset := 0
-	for row, line := range strings.Split(text, "\n") {
-		if row >= len(c.shades) {
+// lineOffsets gives the byte offset of each line's first character, so paint
+// can walk spans against one pass instead of re-splitting the text per span.
+func lineOffsets(text string, rows int) []int {
+	offsets := make([]int, 0, rows)
+	for offset := 0; len(offsets) < rows; offset++ {
+		offsets = append(offsets, offset)
+		newline := strings.IndexByte(text[offset:], '\n')
+		if newline < 0 {
 			break
 		}
-		start, end := clamp(int(span.Start)-offset, 0, len(line)), clamp(int(span.End)-offset, 0, len(line))
-		col := utf8.RuneCountInString(line[:start])
-		for range line[start:end] {
+		offset += newline
+	}
+	return offsets
+}
+
+// paint shades the part of each line the span covers.
+func paint(c *coloring, text string, offsets []int, span syntax.Span, shade uint8) {
+	for row, start := range offsets {
+		if start >= span.End {
+			break
+		}
+		width := len(text) - start
+		if row+1 < len(offsets) {
+			width = offsets[row+1] - start - 1
+		}
+		from, to := clamp(span.Start-start, 0, width), clamp(span.End-start, 0, width)
+		col := utf8.RuneCountInString(text[start : start+from])
+		for range text[start+from : start+to] {
 			c.shades[row][col] = shade
 			col++
 		}
-		offset += len(line) + 1
 	}
 }
 

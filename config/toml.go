@@ -78,14 +78,14 @@ func (t *tomlLoader) section(name string, table map[string]any) error {
 		if !known {
 			if apply, known = keys["*"]; known {
 				if err := apply(t, key, table[key]); err != nil {
-					return err
+					return t.errorf("[%s] %s: %s", name, key, err)
 				}
 				continue
 			}
 			return t.errorf("unknown key %s in [%s] (did you mean %s?)", key, name, nearest(key, slices.Sorted(maps.Keys(keys))))
 		}
 		if err := apply(t, key, table[key]); err != nil {
-			return err
+			return t.errorf("[%s] %s: %s", name, key, err)
 		}
 	}
 	return nil
@@ -388,13 +388,13 @@ func setFormatter(t *tomlLoader, lang string, v any) error {
 func setKey(t *tomlLoader, keyspec string, v any) error {
 	action, ok := v.(string)
 	if !ok {
-		return t.errorf("[keys] %q must be bound to a string", keyspec)
+		return fmt.Errorf("%q must be bound to a string", keyspec)
 	}
 	key, err := parseKeySpec(keyspec)
 	if err != nil {
-		return t.errorf("[keys] %q: %s", keyspec, err)
+		return fmt.Errorf("%s", err)
 	}
-	for _, table := range []map[string]string{t.c.Keymap.Global, t.c.Keymap.Editor, t.c.Keymap.Tree, t.c.Keymap.Action} {
+	for _, table := range []map[string]string{t.c.Keymap.Global, t.c.Keymap.Editor, t.c.Keymap.Tree, t.c.Keymap.Action, t.c.Keymap.Edit} {
 		delete(table, key)
 	}
 	if action == "none" {
@@ -402,11 +402,11 @@ func setKey(t *tomlLoader, keyspec string, v any) error {
 	}
 	binding, known := keyBindings[action]
 	if !known {
-		return t.errorf("unknown action %q in [keys] (did you mean %s?)", action, nearest(action, slices.Sorted(maps.Keys(keyBindings))))
+		return fmt.Errorf("unknown action %q (did you mean %s?)", action, nearest(action, slices.Sorted(maps.Keys(keyBindings))))
 	}
 	table, ok := t.c.Keymap.table(binding.Table)
 	if !ok {
-		return t.errorf("[keys] %q: no key table named %s", keyspec, binding.Table)
+		return fmt.Errorf("no key table named %s", binding.Table)
 	}
 	table[key] = binding.Action
 	return nil

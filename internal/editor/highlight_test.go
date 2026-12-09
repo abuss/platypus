@@ -38,6 +38,23 @@ func TestGoFileIsHighlightedWithTreeSitter(t *testing.T) {
 	}
 }
 
+func TestClosingDuringBackgroundColoringIsSafe(t *testing.T) {
+	text := strings.Repeat("package main\n\nfunc main() { println(1) } // note\n", 3000)
+	lines := strings.Split(text, "\n")
+	counts := make([]int, len(lines))
+	for i, line := range lines {
+		counts[i] = len([]rune(line))
+	}
+	h := newHighlighter("big.go", "monokai")
+	parse := make(chan coloring, 1)
+	go func() { parse <- h.colorize(text, counts, 1) }()
+	h.Close()
+	<-parse
+	if c := h.colorize(text, counts, 2); len(c.palette) != 1 {
+		t.Error("a closed highlighter must not produce colors")
+	}
+}
+
 func TestLineNumbersCanBeHidden(t *testing.T) {
 	settings := config.Default().ResolvedSettings()
 	settings.LineNumbers = false

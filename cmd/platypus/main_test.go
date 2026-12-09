@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"platypus/config"
 )
 
 func TestKittyKeyboardSequences(t *testing.T) {
@@ -63,5 +65,15 @@ func TestStartOpensTheTargetWithTheGivenConfig(t *testing.T) {
 	os.WriteFile(filepath.Join(broken, "settings.json"), []byte("{not json"), 0o644)
 	if _, err := start(dir, broken); err == nil {
 		t.Fatal("a broken config should fail")
+	}
+}
+
+func TestPlatConfigNeedsAConfigDirectory(t *testing.T) {
+	t.Setenv("PLATYPUS_CONFIG", "")
+	t.Setenv("XDG_CONFIG_HOME", "")
+	t.Setenv("HOME", "")
+	t.Setenv("PLAT_CONFIG", filepath.Join(t.TempDir(), "config.toml"))
+	if _, err := start(t.TempDir(), config.UserDir()); err == nil {
+		t.Fatal("PLAT_CONFIG without a resolvable config directory should fail")
 	}
 }
