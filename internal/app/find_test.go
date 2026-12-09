@@ -152,6 +152,68 @@ func bufferText(m *Model) string {
 	return m.activeEditor().Buf.String()
 }
 
+func TestReplaceAllReachesAdjacentMatches(t *testing.T) {
+	m := walkSetup(t, "aXaa", "a", "b")
+	m.Update(key(tea.KeyRunes, 'a'))
+	if got := bufferText(m); got != "bXbb" {
+		t.Errorf("replace-all skipped adjacent matches:\n%q", got)
+	}
+}
+
+func TestDeleteAllRemovesEveryAdjacentMatch(t *testing.T) {
+	m := walkSetup(t, "foo", "o", "")
+	m.Update(key(tea.KeyRunes, 'a'))
+	if got := bufferText(m); got != "f" {
+		t.Errorf("delete-all skipped adjacent matches:\n%q", got)
+	}
+}
+
+func TestReplaceOneWalkCoversAdjacentMatches(t *testing.T) {
+	m := walkSetup(t, "aa", "a", "b")
+	m.Update(key(tea.KeyRunes, 'y'))
+	m.Update(key(tea.KeyRunes, 'y'))
+	if got := bufferText(m); got != "bb" {
+		t.Errorf("y twice skipped the adjacent match:\n%q", got)
+	}
+	if !strings.Contains(screenText(m), "2 replaced") {
+		t.Errorf("the walk did not end after the last match:\n%s", screenText(m))
+	}
+}
+
+func TestClickingTheEditorEndsTheWalk(t *testing.T) {
+	m := walkSetup(t, "a1 a2", "a", "b")
+	m.Update(click(m.editorX()+6, editorY(0)))
+	if m.walk != nil {
+		t.Fatal("a click in the editor left the walk running with its undo batch open")
+	}
+	typeInto(m, "Z")
+	if !strings.Contains(bufferText(m), "Z") {
+		t.Fatalf("typing after the click did not reach the editor:\n%q", bufferText(m))
+	}
+	m.Update(key(tea.KeyCtrlZ))
+	if got := bufferText(m); got != "a1 a2" {
+		t.Errorf("Ctrl-Z did not undo exactly the typed text:\n%q", got)
+	}
+}
+
+// walkSetup opens text with a query→repl replacement walk standing on its first match.
+func walkSetup(t *testing.T, text, query, repl string) *Model {
+	t.Helper()
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "text.txt")
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	deliver(m, m.Open(path))
+	m.setFocus(focusEditor)
+	m.Update(key(tea.KeyCtrlF))
+	typeInto(m, query)
+	m.Update(key(tea.KeyTab))
+	typeInto(m, repl)
+	m.Update(key(tea.KeyEnter))
+	return m
+}
+
 func TestFindKeepsUpWithTypingAndEnterInALargeFile(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})

@@ -42,8 +42,8 @@ func TestRecentListCappedAndNoArgOpensPicker(t *testing.T) {
 	if len(stored) != recent.Cap {
 		t.Errorf("%d files are remembered, want %d", len(stored), recent.Cap)
 	}
-	if stored[0] != filepath.Join(dir, "f26.go") {
-		t.Errorf("the newest file is not first: %q", stored[0])
+	if stored[0] != canonical(t, filepath.Join(dir, "f26.go")) {
+		t.Errorf("the newest file is not first: %q, want %q", stored[0], canonical(t, filepath.Join(dir, "f26.go")))
 	}
 	if strings.Contains(strings.Join(stored, "\n"), "f01.go") {
 		t.Errorf("the oldest file survived the cap:\n%s", strings.Join(stored, "\n"))
@@ -64,4 +64,39 @@ func TestRecentListCappedAndNoArgOpensPicker(t *testing.T) {
 	if empty.palette != nil {
 		t.Errorf("starting without history opened a picker:\n%s", screenText(empty))
 	}
+}
+
+func TestRecentFilesAreStoredOnceAndCanonically(t *testing.T) {
+	m, dir, _ := setup(t)
+	store := filepath.Join(dir, "recent.json")
+	m.TrackRecents(store)
+	target := filepath.Join(dir, "target.txt")
+	link := filepath.Join(dir, "link.txt")
+	if err := os.WriteFile(target, []byte("one\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	deliver(m, m.Open(target))
+	deliver(m, m.Open(link))
+
+	real := canonical(t, target)
+	stored, err := recent.Load(store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(stored) != 1 || stored[0] != real {
+		t.Errorf("a file opened directly and by its symlink stored %q, want one entry %q", stored, real)
+	}
+}
+
+// canonical is the path recents store: symlinks resolved, newest-first.
+func canonical(t *testing.T, path string) string {
+	t.Helper()
+	real, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return real
 }

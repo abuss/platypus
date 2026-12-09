@@ -227,3 +227,14 @@ func TestMatchPositionCountsMatchesBeforeTheOneAtACursor(t *testing.T) {
 		t.Fatalf("away from a match: %d of %d, want 0 of 4", current, total)
 	}
 }
+
+func TestNextMatchExpandsLiteralDollarAndNamedGroups(t *testing.T) {
+	b := New("ab")
+	_, _, text, ok := b.NextMatch(`(?P<first>a)(b)`, `$$${first}$2`, Pos{Row: 0, Col: -1}, false)
+	if !ok {
+		t.Fatal("the named-group pattern found nothing")
+	}
+	if text != "$ab" {
+		t.Fatalf("template expanded to %q, want %q", text, "$ab")
+	}
+}

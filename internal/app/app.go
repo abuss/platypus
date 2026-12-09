@@ -213,6 +213,9 @@ func (m *Model) setFocus(f focus) {
 	if f != focusTree && m.activeEditor() == nil {
 		f = focusTree
 	}
+	if m.focus == focusFind && f != focusFind {
+		m.endWalk()
+	}
 	m.focus = f
 }
 

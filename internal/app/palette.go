@@ -148,6 +148,10 @@ func (m *Model) rememberRecent(path string) {
 	if absolute, err := filepath.Abs(path); err == nil {
 		path = absolute
 	}
+	// REFERENCE: recents store canonical paths, so a file and its symlink share one entry.
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		path = real
+	}
 	m.recent = recent.Remember(m.recent, path)
 	if m.recentPath != "" {
 		recent.Save(m.recentPath, m.recent)

@@ -41,7 +41,7 @@ func (m *Model) walkStep(replace bool) {
 		w.replaced++
 		w.pos = w.e.Buf.EndOf(start, text)
 	} else {
-		w.pos = buffer.Pos{Row: end.Row, Col: end.Col - 1}
+		w.pos = end
 	}
 	m.walkShow()
 }
@@ -89,11 +89,12 @@ func (w *walk) replaceMatch(replace bool) (buffer.Pos, buffer.Pos, string, bool)
 	return start, end, text, true
 }
 
-// nextMatch walks forward only: NextMatch wraps around, but a replacement walk
-// must stop at the last match, especially when replacements re-create matches.
+// nextMatch walks forward only: pos is the earliest start a match may have, so
+// adjacent matches count but replacements can never re-create a match.
 func (w *walk) nextMatch() (buffer.Pos, buffer.Pos, string, bool) {
-	start, end, text, ok := w.e.Buf.NextMatch(w.query, w.repl, w.pos, false)
-	if !ok || start.Row < w.pos.Row || (start.Row == w.pos.Row && start.Col <= w.pos.Col) {
+	from := buffer.Pos{Row: w.pos.Row, Col: w.pos.Col - 1}
+	start, end, text, ok := w.e.Buf.NextMatch(w.query, w.repl, from, false)
+	if !ok || start.Row < w.pos.Row || (start.Row == w.pos.Row && start.Col < w.pos.Col) {
 		return start, end, text, false
 	}
 	return start, end, text, true
