@@ -102,23 +102,22 @@ func (m *Model) editorArea(e *editor.Model, width, height int) string {
 	return ui.FadeRows(e.View(m.focus != focusTree), e.HiddenAbove(), e.HiddenBelow(), cursorRow)
 }
 
-func (m *Model) statusView() string {
-	if m.prompt != nil {
-		return m.prompt.View(m.w)
-	}
-	if m.focus == focusFind {
-		return m.findPromptView()
-	}
-	return m.statusBarView()
-}
-
-// echoView renders the last row: prompt, find bar, or empty.
+// echoView renders the last (echo) row.
+// Precedence: prompt > find bar > transient status message > diagnostic under cursor.
 func (m *Model) echoView() string {
 	if m.prompt != nil {
 		return m.prompt.View(m.w)
 	}
 	if m.focus == focusFind {
 		return m.findPromptView()
+	}
+	if m.status != "" {
+		return theme.Prompt.Width(m.w).MaxWidth(m.w).Render(" " + m.status)
+	}
+	if e := m.activeEditor(); e != nil {
+		if d, ok := e.DiagAt(e.Buf.Cursor.Row); ok {
+			return editor.SeverityStyle(d.Severity).Width(m.w).MaxWidth(m.w).Render(" " + d.Message)
+		}
 	}
 	return lipgloss.NewStyle().Width(m.w).Render("")
 }

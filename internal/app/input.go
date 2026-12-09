@@ -220,11 +220,14 @@ const (
 	regionEditor
 	regionEmpty
 	regionGap
+	regionEchoLine
 )
 
 func (m *Model) regionAt(x, y int) region {
 	switch {
-	case y >= m.h-2:
+	case y == m.h-1:
+		return regionEchoLine
+	case y == m.h-2:
 		return regionStatusBar
 	case m.onGap(x, y):
 		return regionGap
@@ -384,6 +387,11 @@ func (m *Model) takePendingConfirmation(msg tea.MouseMsg) string {
 
 func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.Cmd {
 	switch where {
+	case regionEchoLine:
+		if m.focus == focusFind {
+			m.findBarMouse(msg)
+		}
+		return nil
 	case regionStatusBar:
 		return m.statusBarMouse(msg)
 	case regionMenuBar:
