@@ -235,9 +235,9 @@ func (m *Model) FindNext(q string, back bool) bool {
 	if a, _, ok := m.Buf.Selection(); ok {
 		from = a
 	}
-	p, ok := m.Buf.Find(q, from, back)
+	start, end, ok := m.Buf.FindSpan(q, from, back)
 	if ok {
-		m.Buf.Select(p, buffer.Pos{Row: p.Row, Col: p.Col + len([]rune(q))})
+		m.Buf.Select(start, end)
 		m.follow()
 	}
 	return ok
@@ -474,9 +474,8 @@ func (m *Model) diagMask(row int) map[int]Severity {
 
 func (m *Model) matchMask(vr visualRow) map[int]bool {
 	mask := map[int]bool{}
-	n := len([]rune(m.Query))
-	for _, start := range m.Buf.MatchesTouching(vr.row, m.Query, vr.start, vr.end) {
-		for i := start; i < start+n; i++ {
+	for _, s := range m.Buf.MatchSpans(vr.row, m.Query, vr.start, vr.end) {
+		for i := s[0]; i < s[1]; i++ {
 			mask[i] = true
 		}
 	}

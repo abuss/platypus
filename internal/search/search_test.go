@@ -24,11 +24,17 @@ func writeFiles(t *testing.T, files map[string]string) string {
 
 func found(t *testing.T, root, folder, query string) []Match {
 	t.Helper()
-	msg := New(root, folder).For(query)().(FoundMsg)
+	s := New(root, folder)
+	msg := s.For(query)().(FoundMsg)
+	all := msg.Matches
+	for !msg.Done {
+		msg = s.Next(query)().(FoundMsg)
+		all = append(all, msg.Matches...)
+	}
 	if msg.Query != query {
 		t.Fatalf("results for %q, want %q", msg.Query, query)
 	}
-	return msg.Matches
+	return all
 }
 
 func TestFindsTextInEveryFileBelowTheFolderIgnoringCase(t *testing.T) {

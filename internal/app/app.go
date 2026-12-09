@@ -28,6 +28,7 @@ import (
 	"platypus/internal/palette"
 	"platypus/internal/preview"
 	"platypus/internal/prompt"
+	"platypus/internal/recent"
 	"platypus/internal/search"
 	"platypus/internal/settings"
 	"platypus/internal/snippet"
@@ -105,6 +106,7 @@ type Model struct {
 	pointerNames           map[string]string
 	plainGlyphs            func(string) string
 	recent                 []string
+	recentPath             string
 	toast                  toast.Toast
 	treeClicks             ui.DoubleClick
 	launch                 func(target string) error
@@ -117,6 +119,9 @@ type Model struct {
 	palette                *palette.Model
 	mediaFiles             bool
 	search                 *search.Search
+	walk                   *walk
+	foundFor               string
+	foundMatches           []search.Match
 	prompt                 *prompt.Model
 	applyPrompt            func(value string) tea.Cmd
 	explorerTarget         string
@@ -399,6 +404,21 @@ func (m *Model) OpenOnStart(path string) {
 	}
 }
 
+// TrackRecents keeps the recent-files list in path, keeping what is already stored.
+func (m *Model) TrackRecents(path string) {
+	m.recentPath = path
+	if stored, err := recent.Load(path); err == nil {
+		m.recent = stored
+	}
+}
+
+// OpenRecentsOnStart offers the recent files when the app started without one.
+func (m *Model) OpenRecentsOnStart() {
+	if len(m.recent) > 0 {
+		m.startup = m.openRecentPalette()
+	}
+}
+
 func (m *Model) Init() tea.Cmd {
 	return tea.Batch(m.startup, m.refreshGit(), m.watcher.Wait(), m.checkForUpdate())
 }
@@ -465,6 +485,9 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 		m.gotDiff(msg)
 	case search.FoundMsg:
 		m.showFound(msg)
+		if !msg.Done {
+			return m.search.Next(msg.Query)
+		}
 	case update.AvailableMsg, update.InstalledMsg, update.FailedMsg:
 		m.gotUpdate(msg)
 	default:

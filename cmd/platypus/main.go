@@ -17,6 +17,7 @@ import (
 	"platypus/internal/icons"
 	"platypus/internal/media"
 	"platypus/internal/pointer"
+	"platypus/internal/recent"
 )
 
 var version = "dev"
@@ -44,6 +45,10 @@ func run() error {
 	m, err := start(argOrCurrentDir(), config.UserDir())
 	if err != nil {
 		return err
+	}
+	m.TrackRecents(recent.Path())
+	if len(os.Args) < 2 {
+		m.OpenRecentsOnStart()
 	}
 	defer m.Close()
 	m.SetVersion(version)

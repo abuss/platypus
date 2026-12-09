@@ -27,11 +27,15 @@ func (b *Buffer) ApplyEdits(edits []Edit) {
 			ops = append(ops, op{true, from, text})
 			b.insertAt(from, text)
 		}
-		end := b.endOf(from, text)
+		end := b.EndOf(from, text)
 		b.Cursor, b.Anchor = afterEdit(b.Cursor, from, to, end), afterEdit(b.Anchor, from, to, end)
 	}
 	if len(ops) > 0 {
-		b.recordGroup(ops...)
+		if b.changing {
+			b.changeOps = append(b.changeOps, ops...)
+		} else {
+			b.recordGroup(ops...)
+		}
 	}
 }
 

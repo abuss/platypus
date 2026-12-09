@@ -12,9 +12,11 @@ import (
 )
 
 const (
-	gap       = "   "
-	arrowGap  = "  "
-	noMatches = "No matches"
+	gap        = "   "
+	arrowGap   = "  "
+	replaceGap = " → "
+	locateGap  = " · "
+	noMatches  = "No matches"
 )
 
 type Action int
@@ -25,37 +27,91 @@ const (
 	Next
 	Previous
 	Close
+	StartWalk
+	ReplaceOne
+	SkipMatch
+	ReplaceAll
+	ReplaceStop
 )
 
 // Bar is the find prompt: what is typed, how many matches, and arrows to step through them.
+// With a replacement it also walks through the matches asking what to replace.
 type Bar struct {
-	Query          string
-	previous, next ui.Span
+	Query, Replacement, Error, Locate string
+	field, walking                    bool
+	previous, next                    ui.Span
 }
 
-func (b *Bar) Open(query string) { b.Query = query }
+const (
+	findField = false
+	replField = true
+)
+
+func (b *Bar) Open(query string) { b.Query, b.field, b.walking, b.Error = query, findField, false, "" }
+
+// StartWalk and EndWalk switch between editing the query and stepping through matches.
+func (b *Bar) StartWalk() { b.walking = true }
+func (b *Bar) EndWalk()   { b.walking = false }
 
 func (b *Bar) Key(msg tea.KeyMsg) Action {
+	if b.walking {
+		if msg.Type == tea.KeyRunes && len(msg.Runes) == 1 && !msg.Alt {
+			switch msg.Runes[0] {
+			case 'y':
+				return ReplaceOne
+			case 'n':
+				return SkipMatch
+			case 'a':
+				return ReplaceAll
+			case 'e':
+				return ReplaceStop
+			}
+		}
+		if msg.Type == tea.KeyEsc {
+			b.reset()
+			return Close
+		}
+		return None
+	}
 	switch msg.Type {
 	case tea.KeyEsc:
-		b.Query = ""
+		b.reset()
 		return Close
-	case tea.KeyEnter, tea.KeyDown:
+	case tea.KeyTab:
+		b.field = replField
+	case tea.KeyEnter:
+		if b.field == replField {
+			return StartWalk
+		}
+		return Next
+	case tea.KeyDown:
 		return Next
 	case tea.KeyUp:
 		return Previous
 	case tea.KeyBackspace:
-		if r := []rune(b.Query); len(r) > 0 {
-			b.Query = string(r[:len(r)-1])
+		target := &b.Query
+		if b.field == replField {
+			target = &b.Replacement
+		}
+		if r := []rune(*target); len(r) > 0 {
+			*target = string(r[:len(r)-1])
 		}
 	case tea.KeyRunes, tea.KeySpace:
-		b.Query += string(msg.Runes)
+		if b.field == replField {
+			b.Replacement += string(msg.Runes)
+		} else {
+			b.Query += string(msg.Runes)
+		}
 	}
 	return Edited
 }
 
+func (b *Bar) reset() {
+	b.Query, b.Replacement, b.Error, b.Locate, b.field, b.walking = "", "", "", "", findField, false
+}
+
 func (b *Bar) Mouse(msg tea.MouseMsg) Action {
-	if !ui.IsLeftClick(msg) {
+	if !ui.IsLeftClick(msg) || b.walking {
 		return None
 	}
 	return b.ArrowAt(msg.X)
@@ -72,7 +128,24 @@ func (b *Bar) ArrowAt(x int) Action {
 }
 
 func (b *Bar) View(width, current, total int) string {
-	text := fmt.Sprintf(" Find: %s█%s%s%s", b.Query, gap, count(current, total), gap)
+	text := " Find: " + b.Query
+	if b.field == findField && !b.walking {
+		text += "█"
+	}
+	if b.Replacement != "" {
+		text += replaceGap + b.Replacement
+		if b.field == replField && !b.walking {
+			text += "█"
+		}
+	}
+	status := b.Error
+	if status == "" {
+		status = count(current, total)
+	}
+	text += gap + status + gap
+	if b.walking && b.Locate != "" {
+		text += locateGap + b.Locate + gap
+	}
 	previous, next := icons.UI().FindPrevious, icons.UI().FindNext
 	start := lipgloss.Width(text)
 	b.previous = ui.Span{Start: start, End: start + lipgloss.Width(previous)}

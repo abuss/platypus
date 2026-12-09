@@ -3,7 +3,6 @@ package app
 import (
 	"fmt"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -11,17 +10,17 @@ import (
 	"platypus/internal/buffer"
 	"platypus/internal/langserver"
 	"platypus/internal/palette"
+	"platypus/internal/recent"
 	"platypus/internal/search"
 	"platypus/internal/settings"
 	"platypus/internal/ui"
 )
 
 const (
-	maxRecentFiles = 10
-	settingHint    = "setting"
-	paletteMargin  = 4
-	paletteWidth   = 80
-	paletteHeight  = 18
+	settingHint   = "setting"
+	paletteMargin = 4
+	paletteWidth  = 80
+	paletteHeight = 18
 )
 
 func (m *Model) openPalette(prefix string) tea.Cmd {
@@ -34,7 +33,7 @@ func (m *Model) openPaletteIn(prefix, folder string) tea.Cmd {
 	m.search = search.New(m.tree.Root, folder)
 	m.palette = palette.New(palette.Sources{
 		Files:       palette.ProjectFiles(m.tree.Root, m.skipInPalette),
-		Recent:      m.recent,
+		Recent:      m.shownRecents(),
 		Commands:    m.paletteCommands(),
 		Buffers:     m.openBuffers(),
 		SearchScope: m.folderName(folder),
@@ -56,8 +55,12 @@ func (m *Model) showFound(found search.FoundMsg) {
 	if m.palette == nil {
 		return
 	}
-	entries := make([]palette.Entry, len(found.Matches))
-	for i, match := range found.Matches {
+	if m.foundFor != found.Query {
+		m.foundFor, m.foundMatches = found.Query, nil
+	}
+	m.foundMatches = append(m.foundMatches, found.Matches...)
+	entries := make([]palette.Entry, len(m.foundMatches))
+	for i, match := range m.foundMatches {
 		entries[i] = palette.Entry{Label: fmt.Sprintf("%s:%d  %s", match.Path, match.Line, match.Text), Path: match.Path, Line: match.Line, Col: match.Col}
 	}
 	m.palette.SetFound(found.Query, entries)
@@ -68,8 +71,8 @@ func (m *Model) openRecentPalette() tea.Cmd {
 	m.clearHover()
 	m.search = search.New(m.tree.Root, m.tree.Root)
 	m.palette = palette.New(palette.Sources{
-		Files:       m.recent,
-		Recent:      m.recent,
+		Files:       m.shownRecents(),
+		Recent:      m.shownRecents(),
 		Commands:    m.paletteCommands(),
 		Buffers:     m.openBuffers(),
 		SearchScope: m.folderName(m.tree.Root),
@@ -142,10 +145,22 @@ func (m *Model) openBuffers() []string {
 }
 
 func (m *Model) rememberRecent(path string) {
-	relative := m.rel(path)
-	m.recent = slices.DeleteFunc(m.recent, func(p string) bool { return p == relative })
-	m.recent = append([]string{relative}, m.recent...)
-	m.recent = m.recent[:min(len(m.recent), maxRecentFiles)]
+	if absolute, err := filepath.Abs(path); err == nil {
+		path = absolute
+	}
+	m.recent = recent.Remember(m.recent, path)
+	if m.recentPath != "" {
+		recent.Save(m.recentPath, m.recent)
+	}
+}
+
+// shownRecents lists the recent files relative to the folder, like the palette's file list.
+func (m *Model) shownRecents() []string {
+	shown := make([]string, len(m.recent))
+	for i, path := range m.recent {
+		shown[i] = m.rel(path)
+	}
+	return shown
 }
 
 func (m *Model) showSymbols(found *langserver.Symbols) {
@@ -179,7 +194,7 @@ func (m *Model) paletteInput(msg tea.Msg) tea.Cmd {
 func (m *Model) runPaletteEntry(e palette.Entry) tea.Cmd {
 	switch {
 	case e.Path != "":
-		opened := m.Open(filepath.Join(m.tree.Root, e.Path))
+		opened := m.Open(m.absolute(e.Path))
 		if e.Line > 0 {
 			m.goTo(e.Line, e.Col)
 		}
@@ -188,7 +203,7 @@ func (m *Model) runPaletteEntry(e palette.Entry) tea.Cmd {
 		m.explorerTarget = m.tree.CurrentPath()
 		return m.runAction(e.Action)
 	case e.Buffer != "":
-		return m.Open(filepath.Join(m.tree.Root, e.Buffer))
+		return m.Open(m.absolute(e.Buffer))
 	case e.Setting != "":
 		before := m.cfg.Settings
 		m.applySettings(settings.New(m.settingsConfig(), m.settingChoiceSets()).With(e.Setting, e.Value))
@@ -197,6 +212,14 @@ func (m *Model) runPaletteEntry(e palette.Entry) tea.Cmd {
 		m.goTo(e.Line, e.Col)
 	}
 	return nil
+}
+
+// absolute anchors a palette path at the folder, unless it is already absolute.
+func (m *Model) absolute(path string) string {
+	if filepath.IsAbs(path) {
+		return path
+	}
+	return filepath.Join(m.tree.Root, path)
 }
 
 func (m *Model) goTo(line, utf16Col int) {

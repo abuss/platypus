@@ -1,8 +1,10 @@
 package buffer
 
 import (
+	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 type Pos struct{ Row, Col int }
@@ -29,6 +31,13 @@ type Buffer struct {
 	changeOps  []op
 	counted    matchCount
 	placed     matchPlace
+	searched   foundPattern
+}
+
+type foundPattern struct {
+	query string
+	re    *regexp.Regexp
+	err   error
 }
 
 type matchPlace struct {
@@ -215,7 +224,7 @@ func (b *Buffer) extendsLastTyping(o op) bool {
 		return false
 	}
 	last := b.undo[len(b.undo)-1]
-	return len(last) == 1 && last[0].insert && !strings.Contains(last[0].text, "\n") && b.endOf(last[0].at, last[0].text) == o.at
+	return len(last) == 1 && last[0].insert && !strings.Contains(last[0].text, "\n") && b.EndOf(last[0].at, last[0].text) == o.at
 }
 
 func (b *Buffer) recordGroup(ops ...op) {
@@ -223,7 +232,20 @@ func (b *Buffer) recordGroup(ops ...op) {
 	b.undo = append(b.undo, ops)
 }
 
-func (b *Buffer) endOf(p Pos, s string) Pos {
+// BeginBatch and EndBatch make all edits between them one undo step.
+func (b *Buffer) BeginBatch() { b.changing, b.changeOps = true, nil }
+
+func (b *Buffer) EndBatch() {
+	if !b.changing {
+		return
+	}
+	if len(b.changeOps) > 0 {
+		b.recordGroup(b.changeOps...)
+	}
+	b.changeOps, b.changing = nil, false
+}
+
+func (b *Buffer) EndOf(p Pos, s string) Pos {
 	parts := strings.Split(s, "\n")
 	if len(parts) == 1 {
 		return Pos{p.Row, p.Col + len([]rune(s))}
@@ -236,7 +258,7 @@ func (b *Buffer) apply(o op, invert bool) {
 	if o.insert != invert {
 		b.Cursor = b.insertAt(o.at, o.text)
 	} else {
-		b.removeRange(o.at, b.endOf(o.at, o.text))
+		b.removeRange(o.at, b.EndOf(o.at, o.text))
 		b.Cursor = o.at
 	}
 }
@@ -267,80 +289,120 @@ func (b *Buffer) Redo() bool {
 	return true
 }
 
-func lower(r []rune) []rune {
-	out := make([]rune, len(r))
-	for i, c := range r {
-		out[i] = unicode.ToLower(c)
-	}
-	return out
-}
-
 func (b *Buffer) MatchesInLine(row int, q string) []int {
 	return b.MatchesTouching(row, q, 0, len(b.Lines[row]))
 }
 
-// MatchesTouching lists the matches in a row that overlap the columns from..to.
+// MatchesTouching lists where a row's matches of q start, keeping the ones that overlap the columns from..to.
 func (b *Buffer) MatchesTouching(row int, q string, from, to int) []int {
-	qr := lower([]rune(q))
-	if len(qr) == 0 {
+	spans := b.MatchSpans(row, q, from, to)
+	if len(spans) == 0 {
 		return nil
 	}
-	l := b.Lines[row]
-	var out []int
-	for i := max(0, from-len(qr)+1); i < to && i+len(qr) <= len(l); i++ {
-		if matchesAt(l, i, qr) {
-			out = append(out, i)
+	starts := make([]int, len(spans))
+	for i, s := range spans {
+		starts[i] = s[0]
+	}
+	return starts
+}
+
+// MatchSpans lists the matches of q in a row that overlap the columns from..to.
+// Finds are case-insensitive regular expressions; a broken pattern matches nothing.
+func (b *Buffer) MatchSpans(row int, q string, from, to int) [][2]int {
+	re, err := b.pattern(q)
+	if q == "" || err != nil {
+		return nil
+	}
+	line := string(b.Lines[row])
+	ascii := isASCII(line)
+	var out [][2]int
+	for _, loc := range re.FindAllStringIndex(line, -1) {
+		start, end := spanCols(line, ascii, loc[0], loc[1])
+		if end > start && end > from && start < to {
+			out = append(out, [2]int{start, end})
 		}
 	}
 	return out
 }
 
-func matchesAt(line []rune, at int, lowered []rune) bool {
-	for i, r := range lowered {
-		if unicode.ToLower(line[at+i]) != r {
-			return false
-		}
+// FindPattern compiles a find query, so the app can tell a broken pattern from no matches.
+func (b *Buffer) FindPattern(q string) (*regexp.Regexp, error) { return b.pattern(q) }
+
+func (b *Buffer) pattern(q string) (*regexp.Regexp, error) {
+	if b.searched.query != q {
+		re, err := regexp.Compile("(?i)" + q)
+		b.searched = foundPattern{q, re, err}
 	}
-	return true
+	return b.searched.re, b.searched.err
 }
 
-func (b *Buffer) Find(q string, from Pos, back bool) (Pos, bool) {
+// NextMatch finds the match of q that starts after from (before it when back), and returns
+// its ends together with the text the replacement template produces for it.
+func (b *Buffer) NextMatch(q, repl string, from Pos, back bool) (Pos, Pos, string, bool) {
+	re, err := b.pattern(q)
+	if q == "" || err != nil {
+		return Pos{}, Pos{}, "", false
+	}
 	n, step := len(b.Lines), 1
 	if back {
 		step = -1
 	}
 	for i := 0; i <= n; i++ {
 		row := ((from.Row+i*step)%n + n) % n
-		if col, ok := pick(b.MatchesInLine(row, q), from.Col, i == 0, back); ok {
-			return Pos{row, col}, true
+		line := string(b.Lines[row])
+		ascii := isASCII(line)
+		locs := re.FindAllStringSubmatchIndex(line, -1)
+		if back {
+			// the match closest before the position, so look from the row's right end
+			for j := len(locs) - 1; j >= 0; j-- {
+				if start, end, text, ok := expandMatch(re, repl, line, ascii, locs[j]); ok && (i > 0 || start < from.Col) {
+					return Pos{row, start}, Pos{row, end}, text, true
+				}
+			}
+			continue
+		}
+		for _, loc := range locs {
+			if start, end, text, ok := expandMatch(re, repl, line, ascii, loc); ok && (i > 0 || start > from.Col) {
+				return Pos{row, start}, Pos{row, end}, text, true
+			}
 		}
 	}
-	return Pos{}, false
+	return Pos{}, Pos{}, "", false
 }
 
-func pick(matches []int, col int, sameRow, back bool) (int, bool) {
-	if back {
-		return lastBefore(matches, col, sameRow)
+func expandMatch(re *regexp.Regexp, repl, line string, ascii bool, loc []int) (int, int, string, bool) {
+	start, end := spanCols(line, ascii, loc[0], loc[1])
+	if end <= start {
+		return 0, 0, "", false
 	}
-	return firstAfter(matches, col, sameRow)
+	return start, end, string(re.Expand(nil, []byte(repl), []byte(line), loc)), true
 }
 
-func firstAfter(matches []int, col int, sameRow bool) (int, bool) {
-	for _, c := range matches {
-		if !sameRow || c > col {
-			return c, true
+// FindSpan is NextMatch without a replacement template.
+func (b *Buffer) FindSpan(q string, from Pos, back bool) (Pos, Pos, bool) {
+	start, end, _, ok := b.NextMatch(q, "", from, back)
+	return start, end, ok
+}
+
+func (b *Buffer) Find(q string, from Pos, back bool) (Pos, bool) {
+	start, _, _, ok := b.NextMatch(q, "", from, back)
+	return start, ok
+}
+
+func spanCols(line string, ascii bool, start, end int) (int, int) {
+	if ascii {
+		return start, end
+	}
+	return utf8.RuneCountInString(line[:start]), utf8.RuneCountInString(line[:end])
+}
+
+func isASCII(s string) bool {
+	for i := range len(s) {
+		if s[i] >= utf8.RuneSelf {
+			return false
 		}
 	}
-	return 0, false
-}
-
-func lastBefore(matches []int, col int, sameRow bool) (int, bool) {
-	for i := len(matches) - 1; i >= 0; i-- {
-		if !sameRow || matches[i] < col {
-			return matches[i], true
-		}
-	}
-	return 0, false
+	return true
 }
 
 func utf16Units(r rune) int {

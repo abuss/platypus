@@ -40,11 +40,30 @@ func (m *Model) runFindAction(action findbar.Action) {
 	e := m.activeEditor()
 	switch action {
 	case findbar.Close:
+		m.endWalk()
 		e.Query = ""
 		m.setFocus(focusEditor)
 	case findbar.Next, findbar.Previous:
 		m.findStep(action == findbar.Previous)
 	case findbar.Edited:
-		e.Query = m.findBar.Query
+		if _, err := e.Buf.FindPattern(m.findBar.Query); err != nil {
+			m.findBar.Error = err.Error()
+		} else {
+			m.findBar.Error = ""
+			e.Query = m.findBar.Query
+		}
+	case findbar.StartWalk:
+		if m.findBar.Error == "" && m.findBar.Query != "" {
+			m.findBar.StartWalk()
+			m.startWalk()
+		}
+	case findbar.ReplaceOne:
+		m.walkStep(true)
+	case findbar.SkipMatch:
+		m.walkStep(false)
+	case findbar.ReplaceAll:
+		m.walkRest()
+	case findbar.ReplaceStop:
+		m.walkStop()
 	}
 }

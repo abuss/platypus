@@ -47,6 +47,111 @@ func timeKey(m *Model, msg tea.KeyMsg) time.Duration {
 	return time.Since(start)
 }
 
+func TestRegexFindAndCaptureReplacement(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "text.txt")
+	if err := os.WriteFile(path, []byte("cat 1\nhat 2\ncat 3"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	deliver(m, m.Open(path))
+	m.setFocus(focusEditor)
+
+	m.Update(key(tea.KeyCtrlF))
+	typeInto(m, "cat")
+	if bar := findBar(m); !strings.Contains(bar, "2 matches") {
+		t.Fatalf("plain find lost its matches, bar %q", bar)
+	}
+
+	m.Update(key(tea.KeyEscape))
+	m.Update(key(tea.KeyCtrlF))
+	typeInto(m, "(c|h)at")
+	if bar := findBar(m); !strings.Contains(bar, "3 matches") {
+		t.Fatalf("regex find counts wrong, bar %q", bar)
+	}
+
+	m.Update(key(tea.KeyRunes, '(')) // "cat..." is gone; "(c|h)at(" cannot compile
+	if bar := findBar(m); strings.Contains(bar, "matches") {
+		t.Fatalf("a broken pattern still shows a count, bar %q", bar)
+	}
+	m.Update(key(tea.KeyBackspace)) // back to the regex, which counts again
+	if bar := findBar(m); !strings.Contains(bar, "3 matches") {
+		t.Fatalf("fixing the pattern lost the count, bar %q", bar)
+	}
+
+	m.Update(key(tea.KeyTab))
+	typeInto(m, "R${1}T")
+	m.Update(key(tea.KeyEnter))
+	m.Update(key(tea.KeyRunes, 'a'))
+
+	want := "RcT 1\nRhT 2\nRcT 3"
+	if got := bufferText(m); got != want {
+		t.Errorf("capture replacement wrote\n%q\nwant\n%q", got, want)
+	}
+	if !strings.Contains(screenText(m), "3 replaced") {
+		t.Errorf("no summary of the replacement:\n%s", screenText(m))
+	}
+
+	m.Update(key(tea.KeyCtrlZ))
+	if got := bufferText(m); got != "cat 1\nhat 2\ncat 3" {
+		t.Errorf("the replacement is not one undo step:\n%q", got)
+	}
+}
+
+func TestReplacementWalkthroughYNAE(t *testing.T) {
+	m, dir, _ := setup(t)
+	path := filepath.Join(dir, "text.txt")
+	if err := os.WriteFile(path, []byte("a1 a2 a3 a4"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	deliver(m, m.Open(path))
+	m.setFocus(focusEditor)
+
+	m.Update(key(tea.KeyCtrlF))
+	typeInto(m, `a(\d)`)
+	m.Update(key(tea.KeyTab))
+	typeInto(m, "a$1!")
+	m.Update(key(tea.KeyEnter))
+
+	view := screenText(m)
+	if !strings.Contains(view, `a(\d) → a$1!`) {
+		t.Errorf("the walk does not show what replaces what:\n%s", view)
+	}
+	if !strings.Contains(view, "1:1") {
+		t.Errorf("the walk does not show where it stands:\n%s", view)
+	}
+
+	for _, r := range "yny" {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	m.Update(key(tea.KeyRunes, 'a'))
+
+	if got := bufferText(m); got != "a1! a2 a3! a4!" {
+		t.Errorf("the walk replaced the wrong matches:\n%q", got)
+	}
+	m.Update(key(tea.KeyCtrlZ))
+	if got := bufferText(m); got != "a1 a2 a3 a4" {
+		t.Errorf("the walk is not one undo step:\n%q", got)
+	}
+
+	m.Update(key(tea.KeyCtrlF))
+	typeInto(m, `a(\d)`)
+	m.Update(key(tea.KeyTab))
+	m.Update(key(tea.KeyEnter))
+	m.Update(key(tea.KeyRunes, 'e'))
+	if got := bufferText(m); got != "a1! a2 a3 a4" {
+		t.Errorf("e replaced the wrong number of matches:\n%q", got)
+	}
+	typeInto(m, "2!")
+	if got := bufferText(m); got != "a1!2! a2 a3 a4" {
+		t.Errorf("typing after e did not go to the editor:\n%q", got)
+	}
+}
+
+// bufferText is what the replacement works on; nothing is written back to disk.
+func bufferText(m *Model) string {
+	return m.activeEditor().Buf.String()
+}
+
 func TestFindKeepsUpWithTypingAndEnterInALargeFile(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
