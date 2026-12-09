@@ -63,8 +63,11 @@ func (m *Model) showFound(found search.FoundMsg) {
 	m.palette.SetFound(found.Query, entries)
 }
 
+func (m *Model) openGlobalSearch() tea.Cmd {
+	return m.openPaletteIn(palette.SearchPrefix, m.tree.Root)
+}
+
 func (m *Model) paletteButtonMouse(msg tea.MouseMsg) tea.Cmd {
-	m.paletteButtonHover = true
 	if ui.IsLeftClick(msg) {
 		return m.openPalette("")
 	}

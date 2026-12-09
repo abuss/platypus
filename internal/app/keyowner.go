@@ -102,6 +102,10 @@ func (m *Model) routeKey(msg tea.KeyMsg) tea.Cmd {
 
 	// Esc routing (mode transitions, settings guard).
 	if msg.Type == tea.KeyEsc && m.settings == nil {
+		// Sidebar gets Esc first (two-stage: clear filter, then close).
+		if m.focus == focusTree {
+			return m.treeKey(msg)
+		}
 		m.signature = nil
 		e := m.activeEditor()
 		if m.Mode == ModeEdit {

@@ -63,7 +63,9 @@ var commands = map[string]command{
 	"nextError":        withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextOf(editor.SevError); return nil }),
 	"nextWarning":      withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextOf(editor.SevWarning); return nil }),
 	"toggleLineEnding": withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.Buf.SetCRLF(!e.Buf.UsesCRLF()); return nil }),
-	"palette":          func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
+	"openFile":         func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette("") },
+	"palette":          func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openPalette(">") },
+	"globalSearch":     func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openGlobalSearch() },
 	"goToLine":         withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.openPalette(":") }),
 	"togglePreview":    withEditor((*Model).togglePreview),
 	"toggleComment":    withEditor((*Model).toggleComment),
@@ -173,9 +175,29 @@ func (m *Model) openIfFile(path string) tea.Cmd {
 }
 
 func (m *Model) treeKey(msg tea.KeyMsg) tea.Cmd {
+	// Esc: first clears filter, second leaves tree (two-stage per REFERENCE).
+	if msg.Type == tea.KeyEsc {
+		if m.treeFilter != "" {
+			m.treeFilter = ""
+			return nil
+		}
+		m.setFocus(focusEditor)
+		return nil
+	}
 	action := m.cfg.Keymap.Tree[msg.String()]
 	if action == "focusEditor" {
 		m.setFocus(focusEditor)
+		return nil
+	}
+	// Backspace edits the filter.
+	if msg.Type == tea.KeyBackspace && m.treeFilter != "" {
+		runes := []rune(m.treeFilter)
+		m.treeFilter = string(runes[:len(runes)-1])
+		return nil
+	}
+	// Printable chars set the filter.
+	if msg.Type == tea.KeyRunes && len(msg.Runes) == 1 && !msg.Alt {
+		m.treeFilter += string(msg.Runes)
 		return nil
 	}
 	if run, ok := explorerActions[action]; ok {
