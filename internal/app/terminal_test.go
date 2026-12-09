@@ -115,9 +115,9 @@ func TestTerminalKeyOwnerMatrix(t *testing.T) {
 	}
 }
 
-// TestTerminalAnswersDeviceStatusQueries verifies that DA2/DSR response bytes
+// TestDSRResponseBytesDoNotCorruptScrollback verifies that DA2/DSR response bytes
 // arriving from the PTY are absorbed by Pump without corrupting the scrollback.
-func TestTerminalAnswersDeviceStatusQueries(t *testing.T) {
+func TestDSRResponseBytesDoNotCorruptScrollback(t *testing.T) {
 	m, _, _ := setup(t)
 	m.Update(key(tea.KeyEsc))
 	m.Update(key(tea.KeyCtrlBackslash))

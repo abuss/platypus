@@ -47,6 +47,9 @@ func New(program, cwd string, cols, rows int) (*Pane, error) {
 	}
 	go p.read()
 	go p.writeLoop()
+	// Push kitty keyboard protocol flags so the shell sees enhanced key events.
+	// Best-effort: ignore errors (shell may not support it; legacy terminals ignore unknown sequences).
+	_, _ = master.Write([]byte("\x1b[>1u"))
 	return p, nil
 }
 
@@ -166,6 +169,9 @@ func (p *Pane) Alive() bool { return !p.exited }
 func (p *Pane) Close() {
 	p.closeOnce.Do(func() {
 		close(p.closing)
+		// Pop kitty keyboard protocol before killing the process so the outer
+		// terminal's key flags are restored. Best-effort; ignore errors.
+		_, _ = p.master.Write([]byte("\x1b[<u"))
 		_ = p.master.Close()
 		if p.cmd.Process != nil {
 			_ = p.cmd.Process.Kill()
