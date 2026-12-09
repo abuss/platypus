@@ -156,6 +156,8 @@ func (p *Pane) Scroll(lines int) {
 
 func (p *Pane) Scrollback() int { return len(p.scrollback) }
 
+func (p *Pane) ScrollPos() int { return p.scrollPos }
+
 func (p *Pane) Keypad() bool { return p.keypad }
 
 func (p *Pane) Alive() bool { return !p.exited }

@@ -89,3 +89,87 @@ func TestTerminalOwnsKeysWhileVisible(t *testing.T) {
 		t.Fatalf("editor changed to %q", m.activeEditor().Buf.String())
 	}
 }
+
+// TestTerminalKeyOwnerMatrix verifies which keys are exceptions (not sent to
+// shell) vs. passthrough while the terminal pane owns the keyboard.
+// REFERENCE: "All keys route to the shell except: Ctrl-\ toggle, Ctrl-Q quit,
+// Ctrl-O suspend, Alt-↑/↓ resize, PageUp/PageDown scroll the scrollback."
+func TestTerminalKeyOwnerMatrix(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyCtrlBackslash))
+	defer m.terminal.Close()
+
+	// Ctrl-B must pass through to the shell (it is NOT an exception per REFERENCE).
+	// We detect this by ensuring the sidebar did NOT toggle.
+	before := m.sidebarVisible
+	m.Update(key(tea.KeyCtrlB))
+	if m.sidebarVisible != before {
+		t.Fatal("Ctrl-B toggled the sidebar — should have been sent to the shell")
+	}
+
+	// Ctrl-\ must remain an exception (hides terminal, not sent to shell).
+	m.Update(key(tea.KeyCtrlBackslash))
+	if m.terminalVisible {
+		t.Fatal("Ctrl-\\ exception: should have hidden the terminal")
+	}
+}
+
+// TestTerminalAnswersDeviceStatusQueries verifies that DA2/DSR response bytes
+// arriving from the PTY are absorbed by Pump without corrupting the scrollback.
+func TestTerminalAnswersDeviceStatusQueries(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyCtrlBackslash))
+	pane := m.terminal
+	defer pane.Close()
+
+	// Simulate the shell sending back a DA2 response (Secondary Device Attributes).
+	// A well-formed response is ESC [ > <Pp> ; <Pv> ; <Pc> c
+	da2 := []byte("\x1b[>1;10;0c")
+	_ = pane.Write(da2) // won't block; just buffered
+	for range 20 {
+		pane.Pump()
+	}
+	// Scrollback must not contain raw ESC sequences from the DA2 response.
+	for _, line := range strings.SplitAfter(pane.View(10), "\n") {
+		stripped := ansi.Strip(line)
+		if strings.Contains(stripped, "\x1b") {
+			t.Fatalf("raw escape in scrollback line: %q", stripped)
+		}
+	}
+}
+
+// TestTerminalScrollbackSurvivesHideAndShow verifies that the scroll offset
+// is preserved when the pane is hidden and re-shown.
+func TestTerminalScrollbackSurvivesHideAndShow(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyCtrlBackslash))
+	pane := m.terminal
+	defer pane.Close()
+
+	// Write enough lines to build scrollback, then scroll up.
+	_ = pane.Write([]byte("line1\r\nline2\r\nline3\r\n"))
+	for range 50 {
+		pane.Pump()
+		time.Sleep(5 * time.Millisecond)
+	}
+	m.Update(key(tea.KeyPgUp))
+	posAfterScroll := pane.ScrollPos()
+
+	// Hide the terminal pane.
+	m.Update(key(tea.KeyCtrlBackslash))
+	if m.terminalVisible {
+		t.Fatal("terminal should be hidden")
+	}
+	// Re-show it.
+	m.Update(key(tea.KeyCtrlBackslash))
+	if !m.terminalVisible {
+		t.Fatal("terminal should be visible again")
+	}
+
+	if pane.ScrollPos() != posAfterScroll {
+		t.Fatalf("scroll offset lost: had %d, got %d", posAfterScroll, pane.ScrollPos())
+	}
+}

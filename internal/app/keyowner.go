@@ -92,7 +92,7 @@ func (m *Model) routeKey(msg tea.KeyMsg) tea.Cmd {
 			return commands["resizeTerminalUp"](m, m.activeEditor(), "")
 		case "alt+down":
 			return commands["resizeTerminalDown"](m, m.activeEditor(), "")
-		case "ctrl+\\", "ctrl+b", "ctrl+q", "ctrl+o":
+		case "ctrl+\\", "ctrl+q", "ctrl+o":
 			// Reserved app controls — fall through to global keymap.
 		default:
 			_ = m.terminal.Write(terminal.EncodeKey(msg, m.terminal.Keypad()))

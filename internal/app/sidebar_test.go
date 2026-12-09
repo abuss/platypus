@@ -37,8 +37,11 @@ func TestTerminalVisibleCtrlBControlsSidebar(t *testing.T) {
 	m.Update(key(tea.KeyEsc))
 	m.Update(key(tea.KeyCtrlBackslash))
 	defer m.terminal.Close()
+	before := m.sidebarVisible
 	m.Update(key(tea.KeyCtrlB))
-	if m.sidebarVisible {
-		t.Fatal("Ctrl+B should still toggle the sidebar while the terminal is visible")
+	// REFERENCE: while terminal owns the keyboard, Ctrl-B goes to the shell,
+	// not the app — sidebar must NOT toggle.
+	if m.sidebarVisible != before {
+		t.Fatal("Ctrl+B toggled the sidebar — it should pass through to the shell per REFERENCE")
 	}
 }
