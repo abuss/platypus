@@ -13,7 +13,6 @@ import (
 	"platypus/internal/buffer"
 	"platypus/internal/editor"
 	"platypus/internal/lsp"
-	"platypus/internal/terminal"
 )
 
 type command func(m *Model, e *editor.Model, pending string) tea.Cmd
@@ -88,54 +87,16 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 	if m.keyDebug {
 		m.status = msg.String()
 	}
+	// CUA chords have global priority over every owner, including modals.
+	if action := cuaAction(msg); action != "" {
+		if cmd, ok := commands[action]; ok {
+			return cmd(m, m.activeEditor(), "")
+		}
+	}
 	if cmd, handled := m.modalKey(msg); handled {
 		return cmd
 	}
-	if m.terminalVisible && m.terminal != nil {
-		switch msg.Type {
-		case tea.KeyPgUp:
-			return commands["terminalScrollUp"](m, m.activeEditor(), "")
-		case tea.KeyPgDown:
-			return commands["terminalScrollDown"](m, m.activeEditor(), "")
-		}
-		switch msg.String() {
-		case "alt+up":
-			return commands["resizeTerminalUp"](m, m.activeEditor(), "")
-		case "alt+down":
-			return commands["resizeTerminalDown"](m, m.activeEditor(), "")
-		case "ctrl+\\", "ctrl+b", "ctrl+q", "ctrl+o":
-			// Reserved app controls.
-		default:
-			_ = m.terminal.Write(terminal.EncodeKey(msg, m.terminal.Keypad()))
-			return nil
-		}
-	}
-	if msg.Type == tea.KeyEsc && m.settings == nil {
-		m.signature = nil
-		e := m.activeEditor()
-		if m.Mode == ModeEdit {
-			m.Mode = ModeAction
-		} else if e != nil {
-			if _, _, ok := e.Buf.Selection(); ok {
-				e.Buf.HasSel = false
-			} else {
-				m.Mode = ModeEdit
-			}
-		}
-		m.pending = ""
-		return nil
-	}
-	pending := m.takeConfirmation()
-	m.clearHover()
-	action := m.cfg.Keymap.Global[msg.String()]
-	if command, bound := commands[action]; bound && (m.settings == nil || actionsOverSettings[action]) {
-		m.completion, m.snippet = nil, nil
-		return command(m, m.activeEditor(), pending)
-	}
-	if m.Mode == ModeAction {
-		return m.actionKey(msg, m.activeEditor())
-	}
-	return m.focusedKey(msg)
+	return m.routeKey(msg)
 }
 
 func (m *Model) actionKey(msg tea.KeyMsg, e *editor.Model) tea.Cmd {

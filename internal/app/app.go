@@ -136,6 +136,7 @@ type Model struct {
 	pendingAccept        pendingAccept
 	completionDocsHidden bool
 	signature            *langserver.Hint
+	lazygitVisible       bool
 }
 
 // UsePlainGlyphs draws every Nerd Font icon as a plain symbol, for terminals that lack them.

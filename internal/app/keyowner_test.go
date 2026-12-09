@@ -93,6 +93,27 @@ func TestKeyOwnerReturnsActionInActionMode(t *testing.T) {
 	}
 }
 
+func TestKeyOwnerReturnsLazygitWhenLazygitVisible(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.lazygitVisible = true
+	got := m.keyOwner(key(tea.KeyRunes, 'x'))
+	if got != OwnerLazygit {
+		t.Fatalf("expected OwnerLazygit, got %v", got)
+	}
+}
+
+func TestLazygitBeatsTerminal(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.lazygitVisible = true
+	m.terminalVisible = true
+	got := m.keyOwner(key(tea.KeyRunes, 'x'))
+	if got != OwnerLazygit {
+		t.Fatalf("expected OwnerLazygit over OwnerTerminal, got %v", got)
+	}
+}
+
 func TestPromptBeatsTerminal(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.OpenOnStart(filepath.Join(dir, "a.txt"))
@@ -104,7 +125,7 @@ func TestPromptBeatsTerminal(t *testing.T) {
 }
 
 func TestCUAChordsWorkInEveryOwner(t *testing.T) {
-	for _, owner := range []KeyOwner{OwnerEdit, OwnerAction, OwnerSidebar} {
+	for _, owner := range []KeyOwner{OwnerEdit, OwnerAction, OwnerSidebar, OwnerPrompt, OwnerTerminal} {
 		m := setupOwner(t, owner)
 		e := m.activeEditor()
 		if e == nil {
