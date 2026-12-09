@@ -1,9 +1,13 @@
 package editor
 
 import (
+	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/alecthomas/chroma/v2"
+
+	"platypus/config"
 )
 
 func TestNamesAreSplitIntoCallsPropertiesAndPlainNames(t *testing.T) {
@@ -22,3 +26,27 @@ func TestNamesAreSplitIntoCallsPropertiesAndPlainNames(t *testing.T) {
 		t.Error("JSON and parse should get different colors in monokai")
 	}
 }
+
+func TestGoFileIsHighlightedWithTreeSitter(t *testing.T) {
+	m := New("a.go", "package main\n", config.Default().Settings, nil)
+	if m.Language() != "Go" {
+		t.Fatalf("go files should report the tree-sitter grammar, got %q", m.Language())
+	}
+	m.highlighter.update(m.Buf.String, m.Buf.Lines, m.Buf.Version)
+	if m.highlighter.color(0, 0) == "" {
+		t.Error("the keyword package should be coloured")
+	}
+}
+
+func TestLineNumbersCanBeHidden(t *testing.T) {
+	settings := config.Default().ResolvedSettings()
+	settings.LineNumbers = false
+	m := New("a.txt", "one\ntwo\n", settings, nil)
+	m.SetSize(40, 10)
+	view := ansiRe.ReplaceAllString(m.View(true), "")
+	if strings.ContainsAny(view, "0123456789") {
+		t.Errorf("hiding line numbers should blank the gutter, view was:\n%s", view)
+	}
+}
+
+var ansiRe = regexp.MustCompile("\x1b\\[[0-9;]*m")

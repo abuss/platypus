@@ -331,7 +331,11 @@ func (m *Model) gutter(vr visualRow) string {
 		number = theme.GutterActive
 	}
 	number = theme.GitLineNumber(m.GitLines[vr.row].String(), number)
-	return " " + m.marker(vr.row) + " " + number.Render(fmt.Sprintf("%*d", m.lineDigits(), vr.row+1)) + m.rule()
+	shown := number.Render(fmt.Sprintf("%*d", m.lineDigits(), vr.row+1))
+	if !m.settings.LineNumbers {
+		shown = strings.Repeat(" ", m.lineDigits())
+	}
+	return " " + m.marker(vr.row) + " " + shown + m.rule()
 }
 
 var Problems = []Severity{SevError, SevWarning}
@@ -610,8 +614,12 @@ func (m *Model) SetKeymap(keymap map[string]string) { m.keymap = keymap }
 
 func (m *Model) ApplySettings(s config.Settings) {
 	m.settings, m.left, m.top = s, 0, vpos{row: m.top.row}
+	m.highlighter.Close()
 	m.highlighter = newHighlighter(m.Path, s.SyntaxTheme)
 }
+
+// Close releases the resources held by the highlighter.
+func (m *Model) Close() { m.highlighter.Close() }
 
 func (m *Model) Language() string { return m.highlighter.language() }
 

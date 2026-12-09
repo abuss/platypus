@@ -5,12 +5,16 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/alecthomas/chroma/v2"
 	"github.com/alecthomas/chroma/v2/lexers"
 	"github.com/alecthomas/chroma/v2/styles"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
+
+	"platypus/internal/syntax"
+	"platypus/internal/theme"
 )
 
 // backgroundColoringChars is about 40 ms of lexing; larger files are coloured off the UI.
@@ -26,6 +30,7 @@ type coloring struct {
 type highlighter struct {
 	style   *chroma.Style
 	lexer   chroma.Lexer
+	tree    *syntax.Highlighter
 	colors  coloring
 	working bool
 }
@@ -44,17 +49,27 @@ func IsTextFormat(path string, plainText []string) bool {
 
 func newHighlighter(path, styleName string) *highlighter {
 	h := &highlighter{colors: coloring{ver: -1}, style: styles.Get(styleName)}
-	if l := lexers.Match(path); l != nil {
+	if t := syntax.New(filepath.Base(path)); t != nil {
+		h.tree = t
+	} else if l := lexers.Match(path); l != nil {
 		h.lexer = chroma.Coalesce(l)
 	}
 	return h
 }
 
-func (h *highlighter) stale(ver int) bool { return h.lexer != nil && h.colors.ver != ver }
+func (h *highlighter) Close() {
+	if h.tree != nil {
+		h.tree.Close()
+	}
+}
+
+func (h *highlighter) stale(ver int) bool {
+	return (h.tree != nil || h.lexer != nil) && h.colors.ver != ver
+}
 
 func (h *highlighter) update(text func() string, lines [][]rune, ver int) {
-	if h.stale(ver) && characters(lines) <= backgroundColoringChars {
-		h.colors = h.colorize(text(), len(lines), ver)
+	if h.stale(ver) && !h.working && characters(lines) <= backgroundColoringChars {
+		h.colors = h.colorize(text(), runeCounts(lines), ver)
 	}
 }
 
@@ -63,8 +78,17 @@ func (h *highlighter) background(text func() string, lines [][]rune, ver int) te
 		return nil
 	}
 	h.working = true
-	source, lineCount := text(), len(lines)
-	return func() tea.Msg { return highlightedMsg{h, h.colorize(source, lineCount, ver)} }
+	source, counts := text(), runeCounts(lines)
+	return func() tea.Msg { return highlightedMsg{h, h.colorize(source, counts, ver)} }
+}
+
+// runeCounts snapshots line lengths so background colouring never touches live buffer rows.
+func runeCounts(lines [][]rune) []int {
+	counts := make([]int, len(lines))
+	for i, line := range lines {
+		counts[i] = len(line)
+	}
+	return counts
 }
 
 func characters(lines [][]rune) int {
@@ -118,7 +142,14 @@ func neighbour(tokens []chroma.Token, i, step int) string {
 	return ""
 }
 
-func (h *highlighter) colorize(text string, lineCount, ver int) coloring {
+func (h *highlighter) colorize(text string, counts []int, ver int) coloring {
+	if h.tree != nil {
+		return h.colorizeTree(text, counts, ver)
+	}
+	return h.colorizeChroma(text, len(counts), ver)
+}
+
+func (h *highlighter) colorizeChroma(text string, lineCount, ver int) coloring {
 	c := coloring{ver: ver, palette: []lipgloss.Color{""}, shades: make([][]uint8, lineCount+1)}
 	shadeOf := map[chroma.TokenType]uint8{}
 	row := 0
@@ -139,6 +170,45 @@ func (h *highlighter) colorize(text string, lineCount, ver int) coloring {
 	c.shades = c.shades[:lineCount]
 	return c
 }
+
+func (h *highlighter) colorizeTree(text string, counts []int, ver int) coloring {
+	c := coloring{ver: ver, palette: []lipgloss.Color{""}, shades: make([][]uint8, len(counts))}
+	for i, width := range counts {
+		c.shades[i] = make([]uint8, width)
+	}
+	shadeOf := map[string]uint8{}
+	for _, span := range h.tree.Highlight([]byte(text)) {
+		shade, known := shadeOf[span.Scope]
+		if !known {
+			shade = c.add(theme.SyntaxColor(span.Scope))
+			shadeOf[span.Scope] = shade
+		}
+		if shade == 0 {
+			continue
+		}
+		h.paint(&c, text, span, shade)
+	}
+	return c
+}
+
+// paint shades the part of each line the span covers.
+func (h *highlighter) paint(c *coloring, text string, span syntax.Span, shade uint8) {
+	offset := 0
+	for row, line := range strings.Split(text, "\n") {
+		if row >= len(c.shades) {
+			break
+		}
+		start, end := clamp(int(span.Start)-offset, 0, len(line)), clamp(int(span.End)-offset, 0, len(line))
+		col := utf8.RuneCountInString(line[:start])
+		for range line[start:end] {
+			c.shades[row][col] = shade
+			col++
+		}
+		offset += len(line) + 1
+	}
+}
+
+func clamp(v, low, high int) int { return min(max(v, low), high) }
 
 func (c *coloring) add(color lipgloss.Color) uint8 {
 	if color == "" || len(c.palette) > math.MaxUint8 {
@@ -164,6 +234,9 @@ func (h *highlighter) color(row, col int) lipgloss.Color {
 }
 
 func (h *highlighter) language() string {
+	if h.tree != nil {
+		return h.tree.Language()
+	}
 	if h.lexer == nil {
 		return "plaintext"
 	}
