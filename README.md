@@ -9,9 +9,13 @@ go build -o platypus ./cmd/platypus
 ./platypus [file-or-directory]
 ```
 
-## Editing
+## Modes
 
-Printing keys insert text directly. Hold Shift with arrows/Home/End/PageUp/PageDown to extend the selection. Use CUA shortcuts for copy, cut and paste.
+- **Edit mode is home** — printable keys insert text and replace an active selection.
+- **Esc enters Action mode** — arrows and `w`/`b` move, `Shift+arrows` extend selections, `x`/`X` select lines, `f`/`F` jump to characters, `y/p/P/d/c/u/U` operate on ranges, and `/` searches.
+- **Esc exits Action mode** back to Edit mode.
+
+CUA copy/cut/paste with `Ctrl+C` / `Ctrl+X` / `Ctrl+V` works in every mode.
 
 ## Default shortcuts
 

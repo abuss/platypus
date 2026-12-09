@@ -8,12 +8,27 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 )
 
-func TestEscDoesNotEnterActionMode(t *testing.T) {
+func TestEscEntersAndLeavesActionMode(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	if m.Mode != ModeEdit {
+		t.Fatalf("default mode %v", m.Mode)
+	}
 	m.Update(key(tea.KeyEsc))
+	if m.Mode != ModeAction {
+		t.Fatalf("Esc should enter action mode, got %v", m.Mode)
+	}
+	before := m.activeEditor().Buf.String()
 	m.Update(key(tea.KeyRunes, 'x'))
-	if got := m.activeEditor().Buf.String(); !strings.Contains(got, "x") {
-		t.Fatalf("Esc disabled normal edit typing: %q", got)
+	if m.activeEditor().Buf.String() != before {
+		t.Fatalf("action mode should not insert x")
+	}
+	m.Update(key(tea.KeyEsc))
+	if m.Mode != ModeEdit {
+		t.Fatalf("Esc should return to edit mode")
+	}
+	m.Update(key(tea.KeyRunes, 'x'))
+	if !strings.Contains(m.activeEditor().Buf.String(), "x") {
+		t.Fatalf("edit mode did not insert: %q", m.activeEditor().Buf.String())
 	}
 }

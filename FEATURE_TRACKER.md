@@ -32,8 +32,9 @@ Update an item only after its behavior is implemented and covered by a runnable 
 - [x] Suspend-to-shell hook
 - [x] Bracketed paste
 - [x] Kitty keyboard enhancement sequence
-- [x] Direct Edit-mode typing and CUA copy/cut/paste
-- [x] Legacy mode-specific command bindings removed
+- [x] Edit mode as the default typing state
+- [x] Esc toggles Edit/Action mode
+- [x] CUA copy/cut/paste in every mode
 - [x] Grouped undo for change/replace selections
 - [x] Character-jump prefix
 - [x] New-buffer command

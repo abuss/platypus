@@ -9,20 +9,74 @@ import (
 	"platypus/internal/terminal"
 )
 
+// Action-mode commands for editing. Terminal, suspend, LSP navigation and
+// global-search commands are registered by their own features.
 func init() {
-	commands["moveLineUp"] = func(m *Model, e *editor.Model, _ string) tea.Cmd {
-		if e != nil {
-			e.Buf.MoveLines(-1)
+	withBuffer := func(f func(*editor.Model)) command {
+		return func(_ *Model, e *editor.Model, _ string) tea.Cmd {
+			if e != nil {
+				f(e)
+			}
+			return nil
+		}
+	}
+	commands["nextWord"] = withBuffer(func(e *editor.Model) {
+		e.GoTo(e.Buf.NextWord(e.Buf.Cursor, false))
+	})
+	commands["prevWord"] = withBuffer(func(e *editor.Model) {
+		e.GoTo(e.Buf.NextWord(e.Buf.Cursor, true))
+	})
+	commands["moveLineUp"] = withBuffer(func(e *editor.Model) { e.Buf.MoveLines(-1) })
+	commands["moveLineDown"] = withBuffer(func(e *editor.Model) { e.Buf.MoveLines(1) })
+	commands["selectWord"] = withBuffer(func(e *editor.Model) {
+		a, z, ok := e.Buf.SelectWordAt(e.Buf.Cursor)
+		if ok {
+			e.Buf.Select(a, z)
+		}
+	})
+	commands["selectLine"] = withBuffer(func(e *editor.Model) {
+		a, z := e.Buf.SelectLineAt(e.Buf.Cursor)
+		e.Buf.Select(a, z)
+	})
+	commands["expandSelection"] = withBuffer(func(e *editor.Model) {
+		a, z := e.Buf.ExpandSelection(e.Buf.Cursor, e.Buf.Cursor)
+		e.Buf.Select(a, z)
+	})
+	commands["deleteSelection"] = withBuffer(func(e *editor.Model) { e.Buf.DeleteSelection() })
+	commands["change"] = func(m *Model, e *editor.Model, _ string) tea.Cmd {
+		if e != nil && e.Buf.StartChangeSelection() {
+			m.Mode = ModeEdit
 		}
 		return nil
 	}
-	commands["moveLineDown"] = func(m *Model, e *editor.Model, _ string) tea.Cmd {
-		if e != nil {
-			e.Buf.MoveLines(1)
+	commands["yank"] = func(m *Model, e *editor.Model, _ string) tea.Cmd {
+		if e != nil && m.clip != nil {
+			_ = m.clip.WriteAll(e.Buf.SelectedText())
 		}
 		return nil
 	}
+	commands["jumpForward"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+		m.pending = "f"
+		return nil
+	}
+	commands["jumpBackward"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+		m.pending = "F"
+		return nil
+	}
+	commands["objectPrefix"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+		m.pending = "object"
+		return nil
+	}
+	commands["matchBracket"] = withBuffer(func(e *editor.Model) {
+		if at, ok := e.Buf.MatchBracket(e.Buf.Cursor); ok {
+			e.GoTo(at)
+		}
+	})
 	commands["suspend"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.suspend() }
+	commands["gotoPrefix"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+		m.pending = "g"
+		return nil
+	}
 	commands["newBuffer"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
 		e := editor.New("", "", m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
 		m.addTab(e, false)
@@ -68,4 +122,39 @@ func init() {
 		}
 		return nil
 	}
+}
+
+// pendingAction handles a two-key prefix in action mode. It reports whether
+// the key was consumed and the resulting command, if any.
+func (m *Model) pendingAction(msg tea.KeyMsg, e *editor.Model) (bool, tea.Cmd) {
+	prefix := m.pending
+	m.pending = ""
+	if prefix == "" || e == nil {
+		return prefix != "", nil
+	}
+	switch prefix {
+	case "f", "F":
+		if msg.Type == tea.KeyRunes && len(msg.Runes) == 1 {
+			backward := prefix == "F"
+			if at, ok := e.Buf.JumpToChar(e.Buf.Cursor, msg.Runes[0], backward); ok {
+				e.GoTo(at)
+			}
+		}
+		return true, nil
+	case "object":
+		if msg.Type == tea.KeyRunes && len(msg.Runes) == 1 {
+			if a, z, ok := e.Buf.InsideObject(e.Buf.Cursor, msg.Runes[0]); ok {
+				e.Buf.Select(a, z)
+			}
+		}
+		return true, nil
+	case "g":
+		if msg.String() == "d" {
+			if cmd, ok := commands["goToDefinition"]; ok {
+				return true, cmd(m, e, "")
+			}
+		}
+		return true, nil
+	}
+	return true, nil
 }

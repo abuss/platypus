@@ -151,6 +151,8 @@ type Keymap struct {
 	Global map[string]string `json:"global"`
 	Editor map[string]string `json:"editor"`
 	Tree   map[string]string `json:"tree"`
+	Action map[string]string `json:"action"`
+	Edit   map[string]string `json:"edit"`
 }
 
 type MenuItem struct {

@@ -48,12 +48,30 @@ const (
 	focusFind
 )
 
+// Mode is the editing state: typing is always insert-in-place in Edit mode;
+// Action mode dispatches selection and range commands.
+type Mode int
+
+const (
+	ModeEdit Mode = iota
+	ModeAction
+)
+
+func (m Mode) String() string {
+	if m == ModeAction {
+		return "ACTION"
+	}
+	return "EDIT"
+}
+
 type Clipboard interface {
 	ReadAll() (string, error)
 	WriteAll(string) error
 }
 
 type Model struct {
+	Mode      Mode
+	pending   string
 	keyDebug  bool
 	suspendFn func()
 
@@ -124,7 +142,7 @@ type Model struct {
 func (m *Model) UsePlainGlyphs() { m.plainGlyphs = icons.PlainGlyphs(m.cfg.PlainGlyphs) }
 
 func New(root string, clip Clipboard, cfg *config.Config) *Model {
-	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles(), terminalHeight: 10, sidebarVisible: true, suspendFn: defaultSuspend, keyDebug: os.Getenv("PLATYPUS_KEYDEBUG") == "1"}
+	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles(), terminalHeight: 10, sidebarVisible: true, Mode: ModeEdit, suspendFn: defaultSuspend, keyDebug: os.Getenv("PLATYPUS_KEYDEBUG") == "1"}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.Theme)
 	icons.Configure(cfg.Icons)
