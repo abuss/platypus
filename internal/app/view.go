@@ -66,6 +66,13 @@ func (m *Model) withOverlay(screen string) string {
 
 func (m *Model) mainView(bodyH int) string {
 	width := m.w - m.editorX()
+	if m.lazygitVisible && m.lazygitPane != nil {
+		if m.lazygitCols != width || m.lazygitRows != bodyH {
+			m.lazygitPane.Resize(width, bodyH)
+			m.lazygitCols, m.lazygitRows = width, bodyH
+		}
+		return lipgloss.NewStyle().Width(width).Height(bodyH).MaxHeight(bodyH).Render(m.lazygitPane.View(bodyH))
+	}
 	if m.terminalVisible && m.terminal != nil {
 		height := max(3, min(m.terminalHeight, bodyH-3))
 		if m.terminalCols != width || m.terminalRows != height {

@@ -137,6 +137,9 @@ type Model struct {
 	completionDocsHidden bool
 	signature            *langserver.Hint
 	lazygitVisible       bool
+	lazygitPane          *terminal.Pane
+	lazygitCols          int
+	lazygitRows          int
 	treeFilter           string
 	pendingExternalChange   *editor.Model
 	pendingExternalContent  string
@@ -391,6 +394,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.terminalVisible && m.terminal != nil {
 		_ = m.terminal.Pump()
 	}
+	m.pumpLazygit()
 	cmd := tea.Batch(m.update(msg), m.showActiveViewer())
 	m.pinEditedPreview()
 	m.lsp.Sync(m.tabs.Editors)

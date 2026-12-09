@@ -175,6 +175,10 @@ func (m *Model) Close() {
 	if m.terminal != nil {
 		m.terminal.Close()
 	}
+	if m.lazygitPane != nil {
+		m.lazygitPane.Close()
+		m.lazygitPane = nil
+	}
 	m.lsp.Close()
 	m.watcher.Close()
 	media.Cleanup()

@@ -121,7 +121,7 @@ func init() {
 		"format_document", "code_action", "diagnostics",
 		"goto_definition", "jump_back",
 		"next_diagnostic", "prev_diagnostic",
-		"refresh_syntax", "restart_lsp", "lazygit",
+		"refresh_syntax", "restart_lsp",
 	} {
 		n := name // capture
 		if _, already := commands[n]; !already {

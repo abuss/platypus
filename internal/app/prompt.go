@@ -72,7 +72,7 @@ func (m *Model) runColonCommand(input string) tea.Cmd {
 	case "term":
 		return colonDispatch(m, e, "toggleTerminal", "")
 	case "git":
-		return colonDispatch(m, e, "lazygit", "lazygit: not yet implemented")
+		return colonDispatch(m, e, "lazygit", "lazygit not on PATH")
 	case "preview":
 		if e == nil {
 			return nil

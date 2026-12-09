@@ -73,6 +73,10 @@ func init() {
 		}
 	})
 	commands["suspend"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.suspend() }
+	commands["ctrlGPrefix"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+		m.pending = "ctrl+g"
+		return nil
+	}
 	commands["gotoPrefix"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
 		m.pending = "g"
 		return nil

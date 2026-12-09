@@ -22,7 +22,7 @@
     "ctrl+\\": "toggleTerminal",
     "alt+up": "moveLineUp",
     "alt+down": "moveLineDown",
-    "ctrl+g": "showDiff",
+    "ctrl+g": "ctrlGPrefix",
     "ctrl+_": "toggleComment"
   },
   "editor": {

@@ -79,6 +79,20 @@ func (m *Model) routeKey(msg tea.KeyMsg) tea.Cmd {
 		}
 	}
 
+	// Lazygit overlay owns all keys except the reserved trio.
+	if m.lazygitVisible && m.lazygitPane != nil {
+		switch msg.String() {
+		case "ctrl+\\":
+			m.lazygitVisible = false
+			return nil
+		case "ctrl+q", "ctrl+o":
+			// Fall through to global handling.
+		default:
+			_ = m.lazygitPane.Write(terminal.EncodeKey(msg, m.lazygitPane.Keypad()))
+			return nil
+		}
+	}
+
 	// Terminal passthrough (after CUA is handled above).
 	if m.terminalVisible && m.terminal != nil {
 		switch msg.Type {
@@ -98,6 +112,26 @@ func (m *Model) routeKey(msg tea.KeyMsg) tea.Cmd {
 			_ = m.terminal.Write(terminal.EncodeKey(msg, m.terminal.Keypad()))
 			return nil
 		}
+	}
+
+	// Ctrl-G second key: dispatch goto prefix actions from any mode.
+	if m.pending == "ctrl+g" {
+		m.pending = ""
+		switch msg.String() {
+		case "g":
+			if cmd, ok := commands["lazygit"]; ok {
+				return cmd(m, m.activeEditor(), "")
+			}
+		case "d":
+			if cmd, ok := commands["goToDefinition"]; ok {
+				return cmd(m, m.activeEditor(), "")
+			}
+		case "o":
+			if cmd, ok := commands["jump_back"]; ok {
+				return cmd(m, m.activeEditor(), "")
+			}
+		}
+		return nil
 	}
 
 	// Esc routing (mode transitions, settings guard).
