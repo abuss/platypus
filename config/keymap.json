@@ -10,6 +10,8 @@
     "ctrl+t": "palette",
     "ctrl+p": "openFile",
     "alt+f": "globalSearch",
+    "alt+h": "prev_buffer",
+    "alt+l": "next_buffer",
     "ctrl+f": "find",
     "ctrl+shift+f": "globalSearch",
     "ctrl+c": "copy",
