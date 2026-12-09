@@ -214,12 +214,26 @@
   ],
   "confirmQuit": [
     {
-      "label": "Save",
+      "label": "Save All",
       "action": "saveAndQuit"
     },
     {
-      "label": "Discard",
+      "label": "Discard All",
       "action": "quitWithoutSaving"
+    },
+    {
+      "label": "Cancel",
+      "action": ""
+    }
+  ],
+  "confirmExternalChange": [
+    {
+      "label": "Keep Mine",
+      "action": "keepMine"
+    },
+    {
+      "label": "Reload",
+      "action": "externalChangeReload"
     },
     {
       "label": "Cancel",

@@ -138,6 +138,8 @@ type Model struct {
 	signature            *langserver.Hint
 	lazygitVisible       bool
 	treeFilter           string
+	pendingExternalChange   *editor.Model
+	pendingExternalContent  string
 }
 
 // UsePlainGlyphs draws every Nerd Font icon as a plain symbol, for terminals that lack them.
@@ -324,7 +326,7 @@ func (m *Model) closeTab(i int, pending string) {
 	m.setFocus(m.focus)
 }
 
-const quitQuestion = "Quit without saving?"
+const quitQuestion = "%d unsaved buffers"
 
 func (m *Model) quit() tea.Cmd {
 	var unsaved []string
@@ -336,16 +338,22 @@ func (m *Model) quit() tea.Cmd {
 	if len(unsaved) == 0 {
 		return tea.Quit
 	}
-	m.confirm = confirm.New(quitQuestion, strings.Join(unsaved, ", "), m.cfg.Menus.ConfirmQuit)
+	question := fmt.Sprintf(quitQuestion, len(unsaved))
+	m.confirm = confirm.New(question, strings.Join(unsaved, ", "), m.cfg.Menus.ConfirmQuit)
 	m.confirm.Place(m.w, m.h)
 	return nil
 }
 
 func (m *Model) saveAndQuit() tea.Cmd {
 	for _, e := range m.tabs.Editors {
-		if e.Buf.Dirty && !e.Buf.ReadOnly {
-			m.write(e)
+		if !e.Buf.Dirty || e.Buf.ReadOnly {
+			continue
 		}
+		if err := os.WriteFile(e.Path, []byte(e.Buf.String()), 0o644); err != nil {
+			m.status = "save failed: " + err.Error()
+			return nil
+		}
+		e.Buf.Dirty = false
 	}
 	if m.anyDirty() {
 		return nil
@@ -448,16 +456,47 @@ func (m *Model) updateBackground(msg tea.Msg) tea.Cmd {
 	return nil
 }
 
-// shortcut: a tab with unsaved edits keeps them silently; ask which version to keep once that matters.
+// reloadChangedFiles prompts for dirty buffers that changed on disk and
+// silently reloads clean ones.
 func (m *Model) reloadChangedFiles() {
 	for _, e := range m.tabs.Editors {
-		if e.Buf.Dirty || m.viewers[e] != nil {
+		if m.viewers[e] != nil {
 			continue
 		}
-		if onDisk, err := os.ReadFile(e.Path); err == nil && string(onDisk) != e.Buf.String() {
-			e.Buf.Reload(string(onDisk))
+		onDisk, err := os.ReadFile(e.Path)
+		if err != nil || string(onDisk) == e.Buf.String() {
+			continue
 		}
+		if e.Buf.Dirty {
+			// Store the pending on-disk content and prompt; show only the
+			// first conflict to avoid stacking dialogs.
+			m.pendingExternalChange = e
+			m.pendingExternalContent = string(onDisk)
+			m.confirm = confirm.New(
+				"File changed on disk",
+				m.rel(e.Path),
+				m.cfg.Menus.ConfirmExternalChange,
+			)
+			m.confirm.Place(m.w, m.h)
+			return
+		}
+		e.Buf.Reload(string(onDisk))
 	}
+}
+
+func (m *Model) externalChangeReload() tea.Cmd {
+	if m.pendingExternalChange != nil {
+		m.pendingExternalChange.Buf.Reload(m.pendingExternalContent)
+		m.pendingExternalChange = nil
+		m.pendingExternalContent = ""
+	}
+	return nil
+}
+
+func (m *Model) keepMine() tea.Cmd {
+	m.pendingExternalChange = nil
+	m.pendingExternalContent = ""
+	return nil
 }
 
 func (m *Model) followActiveTab() {

@@ -34,6 +34,10 @@ var commands = map[string]command{
 	"quit":              func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.quit() },
 	"saveAndQuit":       func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.saveAndQuit() },
 	"quitWithoutSaving": func(*Model, *editor.Model, string) tea.Cmd { return tea.Quit },
+	"externalChangeReload": func(m *Model, _ *editor.Model, _ string) tea.Cmd {
+		return m.externalChangeReload()
+	},
+	"keepMine": func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.keepMine() },
 	"closeTab": func(m *Model, e *editor.Model, pending string) tea.Cmd {
 		if e != nil {
 			m.closeTab(m.tabs.Active, pending)

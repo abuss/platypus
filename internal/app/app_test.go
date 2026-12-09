@@ -618,12 +618,12 @@ func quits(cmd tea.Cmd) bool {
 func TestQuitWithUnsavedChangesAsksAndNamesTheFiles(t *testing.T) {
 	m, _ := dirtyQuitDialog(t)
 	view := ansi.Strip(m.View())
-	for _, label := range []string{"Save", "Discard", "Cancel"} {
-		if !strings.Contains(view, " "+label+" ") {
-			t.Errorf("missing short button %q", label)
+	for _, label := range []string{"Save All", "Discard All", "Cancel"} {
+		if !strings.Contains(view, label) {
+			t.Errorf("missing button label %q", label)
 		}
 	}
-	if !strings.Contains(view, "Quit without saving?") || !strings.Contains(view, "a.txt") {
+	if !strings.Contains(view, "1 unsaved") || !strings.Contains(view, "a.txt") {
 		t.Fatalf("dialog should ask and name the file:\n%s", view)
 	}
 	if _, cmd := m.Update(key(tea.KeyCtrlQ)); quits(cmd) {
