@@ -81,6 +81,21 @@ func TestCtrlBAndCtrlPOwnSidebarModes(t *testing.T) {
 	}
 }
 
+// TestCtrlShiftFOpensGlobalSearch verifies Ctrl-Shift-F also opens global workspace search.
+func TestCtrlShiftFOpensGlobalSearch(t *testing.T) {
+	m, _, _ := setup(t)
+	if got := m.cfg.Keymap.Global["ctrl+shift+f"]; got != "globalSearch" {
+		t.Fatalf("ctrl+shift+f should map to globalSearch, got %q", got)
+	}
+	m.runAction("globalSearch")
+	if m.palette == nil {
+		t.Fatal("globalSearch should open search palette")
+	}
+	if _, ok := m.palette.SearchQuery(); !ok {
+		t.Fatal("globalSearch should open palette in search mode")
+	}
+}
+
 // TestEscClearsFilterBeforeClosingSidebar verifies two-stage Esc in tree.
 func TestEscClearsFilterBeforeClosingSidebar(t *testing.T) {
 	m, dir, _ := setup(t)

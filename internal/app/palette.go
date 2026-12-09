@@ -68,6 +68,7 @@ func (m *Model) openGlobalSearch() tea.Cmd {
 }
 
 func (m *Model) paletteButtonMouse(msg tea.MouseMsg) tea.Cmd {
+	m.paletteButtonHover = true
 	if ui.IsLeftClick(msg) {
 		return m.openPalette("")
 	}

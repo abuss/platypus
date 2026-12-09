@@ -9,6 +9,7 @@
     "ctrl+p": "openFile",
     "alt+f": "globalSearch",
     "ctrl+f": "find",
+    "ctrl+shift+f": "globalSearch",
     "ctrl+c": "copy",
     "ctrl+x": "cut",
     "ctrl+v": "paste",
