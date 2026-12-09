@@ -9,11 +9,9 @@ go build -o platypus ./cmd/platypus
 ./platypus [file-or-directory]
 ```
 
-## Modes
+## Editing
 
-- **Edit** — printable keys insert text. Global shortcuts still dispatch.
-- **Action** — arrow keys move or select, `w`/`b` move by word, `f` starts a character jump, `i`/`l`/`e` select word/line/expand, `d` deletes selection, `y` copies, `c` changes, and `g` starts goto prefix.
-- `Esc` switches Edit ↔ Action.
+Printing keys insert text directly. Hold Shift with arrows/Home/End/PageUp/PageDown to extend the selection. Use CUA shortcuts for copy, cut and paste.
 
 ## Default shortcuts
 

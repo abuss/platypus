@@ -32,10 +32,8 @@ Update an item only after its behavior is implemented and covered by a runnable 
 - [x] Suspend-to-shell hook
 - [x] Bracketed paste
 - [x] Kitty keyboard enhancement sequence
-- [x] Edit/Action mode gate
-- [x] Action-mode word motions
-- [x] Action-mode select word, line and expand selection
-- [x] Action-mode delete and yank
+- [x] Direct Edit-mode typing and CUA copy/cut/paste
+- [x] Legacy mode-specific command bindings removed
 - [x] Grouped undo for change/replace selections
 - [x] Character-jump prefix
 - [x] New-buffer command
@@ -45,15 +43,15 @@ Update an item only after its behavior is implemented and covered by a runnable 
 
 ## Selection and motion parity
 
-- [x] Forward and backward char-jump capture
-- [x] Text-object prefix and object selection
-- [x] Match bracket
+- [ ] Forward/backward char-jump commands (no mode; direct keybinding pending)
+- [ ] Text-object selection commands (no mode; direct keybinding pending)
+- [ ] Match-bracket command (no mode; direct keybinding pending)
 - [x] Shift-arrow and Shift-movement selection in Edit mode
 - [ ] Selection paste-after (`p`) and paste-before (`P`)
 - [ ] CUA paste distinction: character register at caret, line register below
 - [ ] Delete selection command separated from normal Delete
 - [x] Change-selection workflow uses one undo step
-- [ ] Helix `x` / `X` select/expand-line bindings (not required for plat parity)
+- [x] No Helix-style `x` / `X` selection mode or bindings
 - [x] Move current line or selection up
 - [x] Move current line or selection down
 - [ ] Indent and de-indent selection

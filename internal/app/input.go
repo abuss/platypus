@@ -111,20 +111,8 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 		}
 	}
 	if msg.Type == tea.KeyEsc && m.settings == nil {
-		m.signature = nil
-		if m.Mode == ModeEdit {
-			if e := m.activeEditor(); e != nil {
-				e.Buf.EndChangeSelection()
-			}
-		}
-		if m.Mode == ModeEdit {
-			m.Mode = ModeAction
-		} else {
-			m.Mode = ModeEdit
-		}
-		m.pending = ""
 		if e := m.activeEditor(); e != nil {
-			return m.afterTyping(e, msg)
+			m.signature = nil
 		}
 		return nil
 	}
@@ -135,23 +123,7 @@ func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 		m.completion, m.snippet = nil, nil
 		return command(m, m.activeEditor(), pending)
 	}
-	if m.Mode == ModeAction {
-		return m.actionKey(msg, m.activeEditor())
-	}
 	return m.focusedKey(msg)
-}
-
-func (m *Model) actionKey(msg tea.KeyMsg, e *editor.Model) tea.Cmd {
-	if consumed, cmd := m.pendingAction(msg, e); consumed {
-		return cmd
-	}
-	if action, bound := m.cfg.Keymap.Action[msg.String()]; bound {
-		if command, ok := commands[action]; ok {
-			m.completion, m.snippet = nil, nil
-			return command(m, e, m.pending)
-		}
-	}
-	return nil
 }
 
 var actionsOverSettings = map[string]bool{"settings": true, "quit": true, "palette": true}

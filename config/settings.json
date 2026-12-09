@@ -17,7 +17,6 @@
   "showHiddenFiles": false,
   "statusBar": {
     "left": [
-      "mode",
       "file",
       "diagnostics",
       "symbol",

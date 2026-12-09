@@ -27,18 +27,6 @@ func TestKeyDebugShowsRawKey(t *testing.T) {
 	}
 }
 
-func TestStatusBarShowsMode(t *testing.T) {
-	m, _, _ := setup(t)
-	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "EDIT") {
-		t.Fatal("missing EDIT indicator")
-	}
-	m.Update(key(tea.KeyEsc))
-	if view := ansi.Strip(m.View()); !strings.Contains(view, "ACTION") {
-		t.Fatal("missing ACTION indicator")
-	}
-}
-
 func clickStatus(t *testing.T, m *Model, text string) {
 	t.Helper()
 	line := statusLine(m)
