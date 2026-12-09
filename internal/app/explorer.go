@@ -39,7 +39,7 @@ func (m *Model) openMenu(items []config.MenuItem, shortcuts map[string]string, t
 	m.menu = menu.New(items, shortcuts, x, y)
 	m.menu.SetChecked(m.menuToggles())
 	m.menu.X = max(0, min(x, m.w-m.menu.Width()))
-	m.menu.Y = max(0, min(y, m.h-1-m.menu.Height()))
+	m.menu.Y = max(0, min(y, m.h-2-m.menu.Height()))
 }
 
 func (m *Model) openExplorerMenu(msg tea.MouseMsg) {
@@ -213,9 +213,9 @@ func (m *Model) copyFromTree(label, text, target string) tea.Cmd {
 func (m *Model) copyFromFooter(label, text, action string) tea.Cmd {
 	span, shown := m.statusBar.SpanOf(action)
 	if !shown {
-		return m.copyText(label, text, barPadding, m.h-1)
+		return m.copyText(label, text, barPadding, m.h-2)
 	}
-	return m.copyText(label, text, span.Start+1, m.h-1)
+	return m.copyText(label, text, span.Start+1, m.h-2)
 }
 
 func (m *Model) toggleHiddenFiles() {

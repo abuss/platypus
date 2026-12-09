@@ -91,7 +91,7 @@ func (m *Model) explainServer() tea.Cmd {
 		return nil
 	}
 	span, _ := m.statusBar.SpanOf("explainServer")
-	return m.toast.Show(m.lsp.Name(e), span.Start, m.h-1)
+	return m.toast.Show(m.lsp.Name(e), span.Start, m.h-2)
 }
 
 const (
@@ -117,7 +117,7 @@ func (m *Model) restartServer(e *editor.Model) tea.Cmd {
 
 func (m *Model) serverToast(text string) tea.Cmd {
 	span, _ := m.statusBar.SpanOf("explainServer")
-	return m.toast.Show(text, span.Start, m.h-1)
+	return m.toast.Show(text, span.Start, m.h-2)
 }
 
 func (m *Model) confirmKey(msg tea.KeyMsg) tea.Cmd {

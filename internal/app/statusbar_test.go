@@ -15,7 +15,7 @@ import (
 
 func statusLine(m *Model) string {
 	lines := strings.Split(ansi.Strip(m.View()), "\n")
-	return lines[len(lines)-1]
+	return lines[len(lines)-2]
 }
 
 func TestKeyDebugShowsRawKey(t *testing.T) {
@@ -34,7 +34,7 @@ func clickStatus(t *testing.T, m *Model, text string) {
 	if x < 0 {
 		t.Fatalf("status bar %q lacks %q", line, text)
 	}
-	m.Update(mouseAt(len([]rune(line[:x]))+1, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
+	m.Update(mouseAt(len([]rune(line[:x]))+1, m.h-2, tea.MouseActionPress, tea.MouseButtonLeft))
 }
 
 func TestStatusBarShowsFileFacts(t *testing.T) {
@@ -106,17 +106,17 @@ func TestClickingTheFilePathCopiesItAndHoverUnderlinesIt(t *testing.T) {
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	line := statusLine(m)
 	x := len([]rune(line[:strings.Index(line, "a.txt")]))
-	m.Update(mouseAt(x, m.h-1, tea.MouseActionMotion, tea.MouseButtonNone))
-	if footer := strings.Split(m.View(), "\n")[m.h-1]; !strings.Contains(footer, "\x1b[4") && !strings.Contains(footer, "\x1b[1;4") || !strings.Contains(footer, icons.UI().Copy) {
+	m.Update(mouseAt(x, m.h-2, tea.MouseActionMotion, tea.MouseButtonNone))
+	if footer := strings.Split(m.View(), "\n")[m.h-2]; !strings.Contains(footer, "\x1b[4") && !strings.Contains(footer, "\x1b[1;4") || !strings.Contains(footer, icons.UI().Copy) {
 		t.Fatalf("hovering the path should underline it and show the copy icon: %q", footer)
 	}
-	m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
+	m.Update(mouseAt(x, m.h-2, tea.MouseActionPress, tea.MouseButtonLeft))
 	if clip.s != "a.txt" {
 		t.Fatalf("clipboard %q", clip.s)
 	}
 	toast, col := toastAt(m, "Copied relative path")
-	if toast != m.h-1-2 || col < x-6 || col > x {
-		t.Fatalf("toast should sit right above the path (row %d, col ~%d), found row %d col %d:\n%s", m.h-3, x, toast, col, ansi.Strip(m.View()))
+	if toast != m.h-2-2 || col < x-6 || col > x {
+		t.Fatalf("toast should sit right above the path (row %d, col ~%d), found row %d col %d:\n%s", m.h-4, x, toast, col, ansi.Strip(m.View()))
 	}
 }
 

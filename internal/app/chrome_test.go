@@ -68,7 +68,7 @@ func TestFooterIsQuietText(t *testing.T) {
 func TestBarsHaveABlankRowBetweenThemAndTheBody(t *testing.T) {
 	m := openA(t)
 	lines := screenLines(m)
-	for _, row := range []int{menuBarHeight, m.h - 2} {
+	for _, row := range []int{menuBarHeight, m.h - 3} {
 		if strings.TrimSpace(strings.ReplaceAll(lines[row], icons.UI().Resize, "")) != "" {
 			t.Errorf("row %d should be blank: %q", row, lines[row])
 		}

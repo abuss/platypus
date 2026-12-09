@@ -230,7 +230,7 @@ func (m *Model) placeCompletion(screen string) string {
 		room := ui.SideRoom(list, listX, m.w)
 		docs = completion.Docs(m.lsp.Describe(chosen, room), room)
 	}
-	return ui.PlaceWithSide(screen, list, docs, listX, editorTop+y, m.w, menuBarHeight, m.h-1-footerGap)
+	return ui.PlaceWithSide(screen, list, docs, listX, editorTop+y, m.w, menuBarHeight, m.h-1-footerGap-1)
 }
 
 func (m *Model) localItems(e *editor.Model, server []lsp.CompletionItem, serverHasNothing bool) []lsp.CompletionItem {

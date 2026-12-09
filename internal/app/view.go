@@ -28,7 +28,7 @@ func (m *Model) View() string {
 	if m.sidebarVisible {
 		body = lipgloss.JoinHorizontal(lipgloss.Top, sidebar, gap, main)
 	}
-	screen := lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusView())
+	screen := lipgloss.JoinVertical(lipgloss.Left, m.menuBarView(), "", body, "", m.statusBarView(), m.echoView())
 	screen = m.withSettings(ui.Overlay(screen, m.resizeHandle(), m.handleX(), m.handleTop()))
 	screen = m.withToast(m.withOverlay(screen))
 	if m.plainGlyphs != nil {
@@ -58,7 +58,7 @@ func (m *Model) withOverlay(screen string) string {
 	case m.completion != nil:
 		return m.placeCompletion(m.placeSignature(screen))
 	case m.lsp.HasPopup():
-		return m.lsp.PlacePopup(screen, m.w, menuBarHeight, m.h-1-footerGap)
+		return m.lsp.PlacePopup(screen, m.w, menuBarHeight, m.h-1-footerGap-1)
 	default:
 		return m.placeSignature(screen)
 	}
@@ -110,6 +110,17 @@ func (m *Model) statusView() string {
 		return m.findPromptView()
 	}
 	return m.statusBarView()
+}
+
+// echoView renders the last row: prompt, find bar, or empty.
+func (m *Model) echoView() string {
+	if m.prompt != nil {
+		return m.prompt.View(m.w)
+	}
+	if m.focus == focusFind {
+		return m.findPromptView()
+	}
+	return lipgloss.NewStyle().Width(m.w).Render("")
 }
 
 func (m *Model) findPromptView() string {

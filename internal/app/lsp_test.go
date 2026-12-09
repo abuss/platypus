@@ -138,7 +138,7 @@ func TestDismissedInstallCanBeReopenedFromTheFooter(t *testing.T) {
 	}
 	line := statusLine(m)
 	x := len([]rune(line[:strings.Index(line, "LSP")]))
-	m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
+	m.Update(mouseAt(x, m.h-2, tea.MouseActionPress, tea.MouseButtonLeft))
 	if m.confirm == nil {
 		t.Fatal("clicking the missing server in the footer should offer the install again")
 	}
@@ -168,7 +168,7 @@ func TestClickingAFailedServerExplainsWhyAndOffersARetry(t *testing.T) {
 	drive(t, m, m.Open(path), func(tea.Msg) bool { _, failed := m.lsp.Failure(m.activeEditor()); return failed })
 	line := statusLine(m)
 	x := len([]rune(line[:strings.Index(line, "LSP")]))
-	m.Update(mouseAt(x, m.h-1, tea.MouseActionPress, tea.MouseButtonLeft))
+	m.Update(mouseAt(x, m.h-2, tea.MouseActionPress, tea.MouseButtonLeft))
 	if m.confirm == nil || !strings.Contains(ansi.Strip(m.View()), "sh couldn't start") {
 		t.Fatalf("clicking the red dot should explain the failure:\n%s", ansi.Strip(m.View()))
 	}

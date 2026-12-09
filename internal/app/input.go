@@ -74,6 +74,7 @@ var commands = map[string]command{
 		return m.copyFromFooter(copiedRelativePath, m.rel(e.Path), "copyFilePath")
 	}),
 	"goToDefinition": withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.definition(e, e.Buf.Cursor) }),
+	"commandMode":    func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openCommandPrompt() },
 }
 
 func (m *Model) toggleComment(e *editor.Model) tea.Cmd {
@@ -223,13 +224,13 @@ const (
 
 func (m *Model) regionAt(x, y int) region {
 	switch {
-	case y >= m.h-1:
+	case y >= m.h-2:
 		return regionStatusBar
 	case m.onGap(x, y):
 		return regionGap
 	case y < menuBarHeight:
 		return m.topRegion(x)
-	case y < bodyTop, y >= m.h-1-footerGap:
+	case y < bodyTop, y >= m.h-1-footerGap-1:
 		return regionEmpty
 	}
 	return m.bodyRegion(x)
