@@ -38,7 +38,7 @@ func TestImagesOpenInAViewerInsteadOfBeingRefused(t *testing.T) {
 	if screen := screenText(m); !strings.Contains(screen, "PNG") || !strings.Contains(screen, "120 × 60") {
 		t.Fatalf("viewer facts missing:\n%s", screen)
 	}
-	m.Update(key(tea.KeyCtrlW))
+	commands["closeTab"](m, m.activeEditor(), "")
 	if len(m.viewers) != 0 {
 		t.Fatal("closing the tab should drop its viewer")
 	}
@@ -96,7 +96,7 @@ func TestClosingAMarkdownTabFreesItsImages(t *testing.T) {
 
 	deliver(m, m.Open(readme))
 	m.View()
-	m.Update(key(tea.KeyCtrlW))
+	commands["closeTab"](m, m.activeEditor(), "")
 
 	if kept := int64(liveHeap()) - int64(before); kept > 1<<20 {
 		t.Fatalf("closed preview still holds %d KB", kept>>10)

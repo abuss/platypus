@@ -145,6 +145,7 @@ var actions = map[string]func(m *Model){
 	"lineStart": moveTo(home), "selectLineStart": selectTo(home),
 	"lineEnd": moveTo(end), "selectLineEnd": selectTo(end),
 	"pageUp": moveTo(pageUp), "pageDown": moveTo(pageDown),
+	"selectPageUp": selectTo(pageUp), "selectPageDown": selectTo(pageDown),
 	"documentStart": moveTo(docStart), "documentEnd": moveTo(docEnd),
 	"space":          insert(" "),
 	"indent":         insert("\t"),
@@ -738,7 +739,7 @@ func (m *Model) placeCursor(p buffer.Pos, extend bool) {
 	}
 }
 
-const unsavedMarker = "*"
+const unsavedMarker = "+"
 
 func UnsavedMark(dirty bool) string {
 	if dirty {

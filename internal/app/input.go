@@ -127,6 +127,11 @@ func init() {
 	// Editor-action aliases: passed through runEditorAction → e.Run().
 	for _, name := range []string{
 		"undo", "redo", "select_all", "selectAll",
+		"cursorUp", "cursorDown", "cursorLeft", "cursorRight",
+		"selectUp", "selectDown", "selectLeft", "selectRight",
+		"lineStart", "selectLineStart", "lineEnd", "selectLineEnd",
+		"pageUp", "pageDown", "documentStart", "documentEnd",
+		"selectPageUp", "selectPageDown",
 		"format_document", "goto_definition",
 		"next_diagnostic", "prev_diagnostic",
 		"refresh_syntax", "restart_lsp",

@@ -55,6 +55,37 @@ func init() {
 		}
 		return nil
 	}
+	commands["beginSelectChar"] = func(_ *Model, e *editor.Model, _ string) tea.Cmd {
+		if e != nil {
+			e.Buf.Select(e.Buf.Cursor, e.Buf.Next(e.Buf.Cursor))
+		}
+		return nil
+	}
+	commands["pasteAfter"] = func(m *Model, e *editor.Model, _ string) tea.Cmd {
+		if e != nil {
+			m.paste(e)
+			e.Buf.MoveTo(e.Buf.Next(e.Buf.Cursor), false)
+		}
+		return nil
+	}
+	commands["pasteBefore"] = func(m *Model, e *editor.Model, _ string) tea.Cmd {
+		if e != nil {
+			m.paste(e)
+		}
+		return nil
+	}
+	commands["findNext"] = func(m *Model, e *editor.Model, _ string) tea.Cmd {
+		if e != nil && m.lastFind != "" {
+			e.FindNext(m.lastFind, false)
+		}
+		return nil
+	}
+	commands["findPrev"] = func(m *Model, e *editor.Model, _ string) tea.Cmd {
+		if e != nil && m.lastFind != "" {
+			e.FindNext(m.lastFind, true)
+		}
+		return nil
+	}
 	commands["jumpForward"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
 		m.pending = "f"
 		return nil

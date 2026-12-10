@@ -87,6 +87,7 @@ type Model struct {
 	tabs                   *tabs.Bar
 	focus                  focus
 	findBar                findbar.Bar
+	lastFind               string
 	status                 string
 	awaitingConfirmation   string
 	clip                   Clipboard

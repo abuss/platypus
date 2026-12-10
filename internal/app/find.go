@@ -51,6 +51,9 @@ func (m *Model) runFindAction(action findbar.Action) {
 		} else {
 			m.findBar.Error = ""
 			e.Query = m.findBar.Query
+			if m.findBar.Query != "" {
+				m.lastFind = m.findBar.Query
+			}
 		}
 	case findbar.StartWalk:
 		if m.findBar.Error == "" && m.findBar.Query != "" {
