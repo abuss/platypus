@@ -34,6 +34,21 @@ func (m *Model) codePreview(width int) string {
 
 const mediaQualityKey = "mediaQuality"
 
+// showKeybindings is the reference's help: the settings page that lists the
+// bindings for the current context.
+func (m *Model) showKeybindings() tea.Cmd {
+	if m.settings == nil {
+		m.openSettings()
+	}
+	for section, category := range m.cfg.Schema.Categories {
+		if category.Keybindings {
+			m.settings.SelectSection(section)
+			break
+		}
+	}
+	return nil
+}
+
 // settingsConfig is the config the settings panel and palette offer, without settings this terminal cannot use.
 func (m *Model) settingsConfig() *config.Config {
 	cfg := *m.cfg

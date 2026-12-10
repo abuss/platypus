@@ -113,7 +113,8 @@
     "/": "find",
     "n": "findNext",
     "N": "findPrev",
-    ":": "commandMode"
+    ":": "commandMode",
+    "?": "help"
   },
   "edit": {}
 }

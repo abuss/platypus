@@ -61,6 +61,7 @@ var commands = map[string]command{
 	"paste":            withEditor(func(m *Model, e *editor.Model) tea.Cmd { m.paste(e); return nil }),
 	"hover":            withEditor(func(m *Model, _ *editor.Model) tea.Cmd { return m.hoverCursor() }),
 	"settings":         func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.openSettings() },
+	"help":             func(m *Model, _ *editor.Model, _ string) tea.Cmd { return m.showKeybindings() },
 	"showDiff":         withEditor((*Model).showDiff),
 	"nextDiagnostic":   withEditor(func(_ *Model, e *editor.Model) tea.Cmd { e.NextDiagnostic(); return nil }),
 	"complete":         withEditor(func(m *Model, e *editor.Model) tea.Cmd { return m.openSuggestions(e) }),

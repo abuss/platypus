@@ -66,6 +66,7 @@ var canonicalAction = map[string]string{
 	"f": "jumpForward", "F": "jumpBackward",
 	"[": "prevDiagnostic", "]": "nextDiagnostic",
 	":":     "commandMode",
+	"?":     "help",
 	"alt+-": "objectPrefix",
 }
 
