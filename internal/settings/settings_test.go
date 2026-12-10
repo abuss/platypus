@@ -236,6 +236,25 @@ func TestOptionsOfferEveryChoiceAndApplyThem(t *testing.T) {
 	}
 }
 
+func TestStatusBarLayoutChoicesApplyPresets(t *testing.T) {
+	p := open(t)
+	options := map[string]Option{}
+	for _, option := range p.Options() {
+		options[option.Label] = option
+	}
+	detailed, ok := options["Status bar: Detailed"]
+	if !ok || detailed.Key != "statusBar" {
+		t.Fatalf("the status bar should offer a Detailed preset, options: %v", options)
+	}
+	if got := p.With(detailed.Key, detailed.Value).StatusBar; got.Left == nil || !slices.Contains(got.Right, "clock") {
+		t.Errorf("applying the Detailed preset should show the clock, got %+v", got)
+	}
+	p.SelectSection(4)
+	if !shows(p, "Status bar") || !shows(p, "Quiet") {
+		t.Errorf("the Layout section should offer the status bar and show its current preset")
+	}
+}
+
 func TestValueSitsBesideItsLabelAndDescriptionBlock(t *testing.T) {
 	p := open(t)
 	p.SelectSection(1)

@@ -54,7 +54,11 @@
       { "key": "maxFileBytes", "label": "Largest file to open", "description": "Files bigger than this are refused to keep the editor responsive.", "choices": [1048576, 4194304, 16777216], "labels": ["1 MB", "4 MB", "16 MB"] }
     ]},
     { "name": "Layout", "icon": "\uf0db", "items": [
-      { "key": "sidebarWidth", "label": "Explorer width", "description": "Width of the file explorer; Narrowest keeps it just wide enough for the menus.", "choices": [0, 45, 50, 60, 70], "labels": ["Narrowest", "45", "50", "60", "70"] }
+      { "key": "sidebarWidth", "label": "Explorer width", "description": "Width of the file explorer; Narrowest keeps it just wide enough for the menus.", "choices": [0, 45, 50, 60, 70], "labels": ["Narrowest", "45", "50", "60", "70"] },
+      { "key": "statusBar", "label": "Status bar", "description": "Quiet keeps the row sparse; Detailed adds the file name and a clock. Edit the statusBar table in config.toml to pick exact segments.", "choices": [
+        { "left": ["mode", "message"], "center": ["breadcrumb"], "right": ["gitBranch", "lsp", "buffers", "position", "diagnostics", "selection", "cursor"], "drop": ["message", "lsp", "gitBranch", "position", "diagnostics", "breadcrumb", "buffers", "selection"] },
+        { "left": ["mode", "message", "file"], "center": ["breadcrumb"], "right": ["gitBranch", "lsp", "buffers", "position", "diagnostics", "selection", "clock", "cursor"], "drop": ["message", "file", "lsp", "gitBranch", "position", "diagnostics", "breadcrumb", "buffers", "selection"] }
+      ], "labels": ["Quiet", "Detailed"] }
     ]},
     { "name": "Updates", "icon": "\uf019", "items": [
       { "key": "checkForUpdates", "label": "Check for updates", "description": "Each time platypus starts, ask GitHub whether a newer version is out and offer to install it." }
