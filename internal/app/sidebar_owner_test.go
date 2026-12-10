@@ -245,6 +245,36 @@ func TestAltEnterReRootsTreeAtSelectedDir(t *testing.T) {
 	}
 }
 
+// REFERENCE: Esc enters action mode. With no buffer open the tree keeps
+// focus, but action mode (and its ":" prompt) must still be reachable.
+func TestEscapeFromTreeWithoutFilesOpensActionMode(t *testing.T) {
+	m, _, _ := setup(t)
+	if m.activeEditor() != nil {
+		t.Fatal("this test needs no open files")
+	}
+	m.setFocus(focusTree)
+	m.Update(key(tea.KeyEsc))
+	if m.Mode != ModeAction {
+		t.Fatalf("Esc should enter action mode, mode %v focus %v", m.Mode, m.focus)
+	}
+}
+
+// REFERENCE: the sidebar owns its keys, even while action mode is active.
+func TestTreeArrowsWorkInActionMode(t *testing.T) {
+	m, dir, _ := setup(t)
+	if err := os.Mkdir(filepath.Join(dir, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	m.tree.Refresh()
+	m.setFocus(focusTree)
+	m.Mode = ModeAction
+	before := m.tree.Cursor
+	m.Update(key(tea.KeyDown))
+	if m.tree.Cursor == before {
+		t.Fatalf("down should move the tree cursor, stayed at %d", before)
+	}
+}
+
 // REFERENCE: Backspace edits the filter. With nothing typed it does nothing,
 // it must never ask to delete the selected file.
 func TestTreeBackspaceNeverDeletes(t *testing.T) {

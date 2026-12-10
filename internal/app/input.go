@@ -244,6 +244,11 @@ func (m *Model) treeKey(msg tea.KeyMsg) tea.Cmd {
 			m.tree.SetFilter("")
 			return nil
 		}
+		// No buffer to hand focus to: Esc still enters action mode (REFERENCE).
+		if m.activeEditor() == nil {
+			m.Mode = ModeAction
+			return nil
+		}
 		m.setFocus(focusEditor)
 		return nil
 	}

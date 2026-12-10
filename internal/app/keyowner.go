@@ -157,6 +157,10 @@ func (m *Model) routeKey(msg tea.KeyMsg) tea.Cmd {
 		m.completion, m.snippet = nil, nil
 		return command(m, m.activeEditor(), pending)
 	}
+	// The sidebar owns its bound keys before action mode does (keyOwner order).
+	if m.settings == nil && m.focus == focusTree && m.cfg.Keymap.Tree[msg.String()] != "" {
+		return m.treeKey(msg)
+	}
 	if m.Mode == ModeAction {
 		return m.actionKey(msg, m.activeEditor())
 	}

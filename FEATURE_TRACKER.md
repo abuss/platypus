@@ -31,7 +31,9 @@ Update an item only after its behavior is implemented and covered by a runnable 
 - [x] Terminal pane toggle, resize and scrollback
 - [x] Suspend-to-shell hook
 - [x] Bracketed paste
-- [x] Kitty keyboard enhancement sequence
+- [ ] Kitty keyboard protocol: CSI-u keys are not decoded, so platypus does
+      not request the protocol; kitty-only chords fall back to the legacy
+      spellings the REFERENCE documents
 - [x] Edit mode as the default typing state
 - [x] Esc toggles Edit/Action mode
 - [x] CUA copy/cut/paste in every mode
