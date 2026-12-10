@@ -60,7 +60,15 @@ func (m *Model) statusBarMouse(msg tea.MouseMsg) tea.Cmd {
 
 func (m *Model) now() time.Time { return time.Now() }
 
-func (m *Model) statusMessage() string { return m.status }
+// statusMessage is the status row's copy of a transient message. The echo line
+// already renders it when nothing else owns that row, so the status row stays
+// quiet to avoid showing the same text twice.
+func (m *Model) statusMessage() string {
+	if m.prompt == nil && m.focus != focusFind {
+		return ""
+	}
+	return m.status
+}
 
 func (m *Model) lspSegment() statusbar.Segment {
 	return statusbar.Server(m.lsp.State(m.activeEditor()))
