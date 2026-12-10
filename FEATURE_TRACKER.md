@@ -62,7 +62,7 @@ Update an item only after its behavior is implemented and covered by a runnable 
   names no delete key, and every other printable key is a filter character.
 - Known gaps left open by this audit: the REFERENCE sidebar, prompt, popup-menu
   and terminal-pane key tables are not audited yet; `resize_sidebar.*` bindable
-  names are registered but inert; no Alt-Enter re-root; the only two-step verbs
+  names are registered but inert; the only two-step verbs
   are `f`/`F`, `g`, `Alt--` and `Ctrl-G`, no general chord state machine; stored
   config keys such as formatting options are not all wired into behavior.
 
