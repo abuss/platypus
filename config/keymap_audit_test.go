@@ -4,6 +4,9 @@ import "testing"
 
 // canonicalGlobal mirrors the "Global Ctrl chords" and "Alt chords" tables in
 // REFERENCE.md: the bindings platypus must offer, spelled as keymap.json does.
+// Only these two tables plus "Action mode" are audited; the sidebar, prompt,
+// popup-menu and terminal-pane tables in REFERENCE.md are not, and are tracked
+// as gaps in FEATURE_TRACKER.md.
 var canonicalGlobal = map[string]string{
 	"ctrl+q":       "quit",
 	"ctrl+s":       "save",
@@ -18,6 +21,7 @@ var canonicalGlobal = map[string]string{
 	"ctrl+o":       "suspend",
 	"ctrl+g":       "ctrlGPrefix",
 	"ctrl+space":   "complete",
+	"ctrl+.":       "codeAction",
 	"ctrl+@":       "complete",
 	"ctrl+]":       "goToDefinition",
 	"ctrl+\\":      "toggleTerminal",
@@ -29,8 +33,17 @@ var canonicalGlobal = map[string]string{
 	"alt+h":        "prev_buffer",
 	"alt+l":        "next_buffer",
 	"alt+f":        "globalSearch",
-	"alt+up":       "moveLineUp",
-	"alt+down":     "moveLineDown",
+}
+
+// REFERENCE binds Alt-↑/Alt-↓ only to terminal-pane resize, which platypus
+// keeps hardcoded in the terminal owner. With no terminal pane open, platypus
+// deviates by binding them to line moves; see FEATURE_TRACKER.md.
+func TestAltArrowLineMovesAreADeviation(t *testing.T) {
+	km := Default().Keymap
+	if km.Global["alt+up"] != "moveLineUp" || km.Global["alt+down"] != "moveLineDown" {
+		t.Errorf("alt+up/alt+down should stay on moveLineUp/moveLineDown, got %q/%q",
+			km.Global["alt+up"], km.Global["alt+down"])
+	}
 }
 
 // canonicalAction mirrors the "Action mode" table in REFERENCE.md.
