@@ -9,12 +9,15 @@ import (
 	"platypus/config"
 )
 
-func TestKittyKeyboardSequences(t *testing.T) {
-	if kittyKeyboardPush != "\x1b[>9u" {
-		t.Fatalf("push %q", kittyKeyboardPush)
+// platypus never parses kitty CSI-u input, so it must not negotiate the
+// protocol; otherwise kitty-capable terminals send keys bubbletea drops.
+func TestNeverNegotiatesKittyKeyboard(t *testing.T) {
+	src, err := os.ReadFile("main.go")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if kittyKeyboardPop != "\x1b[<u" {
-		t.Fatalf("pop %q", kittyKeyboardPop)
+	if strings.Contains(string(src), "[>") {
+		t.Fatal("main.go pushes the kitty keyboard protocol but nothing decodes CSI-u input")
 	}
 }
 

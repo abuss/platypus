@@ -22,9 +22,6 @@ import (
 
 var version = "dev"
 
-const kittyKeyboardPush = "\x1b[>9u"
-const kittyKeyboardPop = "\x1b[<u"
-
 // cores caps Go's threads: platypus draws on one and decodes media on another, so more only sleep.
 const cores = 2
 
@@ -55,9 +52,7 @@ func run() error {
 	throttle := pointer.NewThrottle()
 	program := tea.NewProgram(m, tea.WithAltScreen(), tea.WithMouseAllMotion(), tea.WithReportFocus(), tea.WithFilter(throttle.Filter), tea.WithOutput(media.Screen()))
 	throttle.Attach(program.Send)
-	fmt.Print(kittyKeyboardPush)
 	_, err = program.Run()
-	fmt.Print(kittyKeyboardPop)
 	fmt.Print(ansi.SetPointerShape(""))
 	return err
 }
