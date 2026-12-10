@@ -9,7 +9,14 @@ import (
 
 	"platypus/config"
 	"platypus/internal/buffer"
+	"platypus/internal/editor"
 )
+
+func TestDirtyTabMarksWithPlus(t *testing.T) {
+	if editor.UnsavedMark(true) != "+" || editor.UnsavedMark(false) != "" {
+		t.Errorf("the dirty mark is pinned to +, got %q", editor.UnsavedMark(true))
+	}
+}
 
 func TestStatusBarRightSideLayout(t *testing.T) {
 	m := openA(t)
@@ -92,6 +99,26 @@ func TestActionModeSpaceSelectsCharAndJPasteYankedLine(t *testing.T) {
 	}
 }
 
+func TestActionModePPastesYankedLineAtCursor(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Row: 1, Col: 0})
+	e.Key(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("second")})
+	m.Update(key(tea.KeyEsc))
+	e.GoTo(buffer.Pos{Row: 0, Col: 0})
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'x'}})
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'y'}})
+	e.GoTo(buffer.Pos{Row: 1, Col: 0})
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'P'}})
+	if got := e.Buf.String(); got != "hello foo\nhello foosecond" {
+		t.Errorf("P should paste the yanked line at the cursor, got %q", got)
+	}
+	if e.Buf.Cursor != (buffer.Pos{Row: 1, Col: 9}) {
+		t.Errorf("P should leave the cursor at the end of the paste, got %v", e.Buf.Cursor)
+	}
+}
+
 func TestActionModeNNavigatesLastFind(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.OpenOnStart(filepath.Join(dir, "a.txt"))
@@ -109,6 +136,11 @@ func TestActionModeNNavigatesLastFind(t *testing.T) {
 	a, _, ok := e.Buf.Selection()
 	if !ok || e.Buf.SelectedText() != "foo" || a == (buffer.Pos{Row: 0, Col: 6}) {
 		t.Errorf("n should move to the next foo, selection %v ok=%v", a, ok)
+	}
+	m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'N'}})
+	a, _, ok = e.Buf.Selection()
+	if !ok || e.Buf.SelectedText() != "foo" || a != (buffer.Pos{Row: 0, Col: 6}) {
+		t.Errorf("N should move back to the first foo, selection %v ok=%v", a, ok)
 	}
 }
 
