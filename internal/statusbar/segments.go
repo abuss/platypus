@@ -108,6 +108,9 @@ func Cursor(e *editor.Model) Segment {
 func Position(e *editor.Model) Segment { return Plain(e.DocPosition()) }
 
 func Buffers(n int) Segment {
+	if n == 1 {
+		return Plain("1 buffer")
+	}
 	return Plain(fmt.Sprintf("%d buffers", n))
 }
 

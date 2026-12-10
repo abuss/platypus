@@ -7,7 +7,7 @@ import (
 )
 
 func TestBufferAndSelectionSegments(t *testing.T) {
-	if got := Buffers(1).Text; got != "1 buffers" {
+	if got := Buffers(1).Text; got != "1 buffer" {
 		t.Errorf("single buffer segment = %q", got)
 	}
 	if got := Buffers(3).Text; got != "3 buffers" {

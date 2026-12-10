@@ -17,7 +17,7 @@ func TestStatusBarRightSideLayout(t *testing.T) {
 	m.activeEditor().Key(tea.KeyMsg{Type: tea.KeyEnter})
 	m.activeEditor().Key(tea.KeyMsg{Type: tea.KeyRight})
 	line := statusLine(m)
-	for _, want := range []string{"1 buffers"} {
+	for _, want := range []string{"1 buffer"} {
 		if !strings.Contains(line, want) {
 			t.Errorf("status bar %q is missing %q", line, want)
 		}
