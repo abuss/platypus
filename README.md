@@ -12,7 +12,7 @@ go build -o platypus ./cmd/platypus
 ## Modes
 
 - **Edit mode is home** — printable keys insert text and replace an active selection.
-- **Esc enters Action mode** — arrows and `w`/`b` move, `Shift+arrows` extend selections, `h` selects a character, `x` selects the line and `X` expands or clears, `y`/`p`/`P` copy and paste after or before, `d`/`c` delete and change, `u`/`U` undo and redo, `f`/`F` jump to characters, and `/` searches with `n`/`N` repeating the last find.
+- **Esc enters Action mode** — arrows and `w`/`b` move, `Shift+arrows` extend selections, `Space` selects a character, `x` selects the line and `X` expands the selection to the line bounds, `y`/`p`/`P` copy and paste after or before, `d`/`c` delete and change, `u`/`U` undo and redo, `f`/`F` jump to characters, and `/` searches with `n`/`N` repeating the last find.
 - **Esc exits Action mode** back to Edit mode.
 
 CUA copy/cut/paste with `Ctrl+C` / `Ctrl+X` / `Ctrl+V` works in every mode.
@@ -47,7 +47,7 @@ Settings → Keybindings lists every binding and lets you click to record your o
 
 ## Config
 
-Config lives in `~/.config/platypus/config.json`, or `$XDG_CONFIG_HOME/platypus/config.json` when set. Override the directory with `PLATYPUS_CONFIG`.
+Config lives in `~/.config/platypus/config.toml`, or `$XDG_CONFIG_HOME/platypus/config.toml` when set. Point `PLAT_CONFIG=/path/config.toml` at the file directly; a missing file named by `PLAT_CONFIG` is an error, never silently defaulted. `PLATYPUS_CONFIG` overrides the config directory, where keymaps, themes and icons live beside it as JSON.
 
 Set `PLATYPUS_KEYDEBUG=1` to show raw key names in the status bar.
 
