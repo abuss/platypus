@@ -56,11 +56,15 @@ Update an item only after its behavior is implemented and covered by a runnable 
   typing them in Edit mode must insert text); `i` keeps selecting the word.
 - `n`/`N` in Action mode repeat the last find, held in `Model.lastFind`, so
   they work after `Esc` closes the find bar.
+- Global chords beyond the REFERENCE tables: `Ctrl-K` shows documentation,
+  `Alt-S` opens settings and `Ctrl-_` toggles a line comment.
+- The sidebar keeps `Delete` as the delete shortcut. The REFERENCE sidebar table
+  names no delete key, and every other printable key is a filter character.
 - Known gaps left open by this audit: the REFERENCE sidebar, prompt, popup-menu
   and terminal-pane key tables are not audited yet; `resize_sidebar.*` bindable
-  names are registered but inert; no `?` help overlay; no Alt-Enter re-root; no
-  multi-key chord state machine (Ctrl-G is the only prefix); stored config
-  keys such as formatting options are not all wired into behavior.
+  names are registered but inert; no Alt-Enter re-root; the only two-step verbs
+  are `f`/`F`, `g`, `Alt--` and `Ctrl-G`, no general chord state machine; stored
+  config keys such as formatting options are not all wired into behavior.
 
 ## Selection and motion parity
 
@@ -89,12 +93,13 @@ Update an item only after its behavior is implemented and covered by a runnable 
 - [x] Previous/next find result commands (`n`/`N` repeat the last find after Esc)
 - [ ] Prompt history and prompt-cycle behavior
 - [ ] Command prefix behavior
-- [ ] Help/reference command
+- [x] Help/reference command (`?` in Action mode and `:help` open the
+      keybindings page)
 - [ ] Full 75-command keymap coverage
 
 ## Navigation and sidebar parity
 
-- [ ] Goto-prefix navigation
+- [x] Goto-prefix navigation (`g`/`Ctrl-G` then `d`/`o`/`g`, one shared table)
 - [ ] Jump-back navigation stack
 - [ ] File-symbols sidebar
 - [ ] Workspace-symbols sidebar
@@ -141,12 +146,13 @@ Update an item only after its behavior is implemented and covered by a runnable 
 
 ## Configuration and syntax parity
 
-- [ ] TOML configuration compatibility
-- [ ] Plat keymap remap format compatibility
+- [x] TOML configuration compatibility (`config/toml_test.go`)
+- [x] Plat keymap remap format compatibility (`[keys]` overrides, unknown
+      action suggestions, unbind)
 - [ ] Context-sensitive escape behavior parity
-- [ ] Tree-sitter syntax highlighting
+- [x] Tree-sitter syntax highlighting (nine grammars)
 - [ ] Additional plat grammar parity
-- [ ] Incremental tree-sitter edits
+- [x] Incremental tree-sitter edits (an edit keeps the surrounding highlight)
 - [ ] Syntax refresh/rebuild command
 
 ## Platform and verification
