@@ -56,11 +56,11 @@ Update an item only after its behavior is implemented and covered by a runnable 
   typing them in Edit mode must insert text); `i` keeps selecting the word.
 - `n`/`N` in Action mode repeat the last find, held in `Model.lastFind`, so
   they work after `Esc` closes the find bar.
-- Known gaps left open by this audit: `resize_sidebar.*` bindable names are
-  registered but inert; no `?` help overlay; no Alt-Enter re-root; no
+- Known gaps left open by this audit: the REFERENCE sidebar, prompt, popup-menu
+  and terminal-pane key tables are not audited yet; `resize_sidebar.*` bindable
+  names are registered but inert; no `?` help overlay; no Alt-Enter re-root; no
   multi-key chord state machine (Ctrl-G is the only prefix); stored config
-  keys such as formatting options are not all wired into behavior; the
-  `statusBar` layout keys have no settings-schema entry.
+  keys such as formatting options are not all wired into behavior.
 
 ## Selection and motion parity
 
@@ -151,7 +151,7 @@ Update an item only after its behavior is implemented and covered by a runnable 
 
 ## Platform and verification
 
-- [x] Full plat keymap audit after implementation
+- [x] Global+Action keymap audit after implementation
 - [ ] Full feature smoke test
 - [ ] `go test ./...` passes in normal environment
 - [ ] gopls-dependent test suite passes in normal environment
