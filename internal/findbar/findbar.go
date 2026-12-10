@@ -53,7 +53,20 @@ func (b *Bar) Open(query string) { b.Query, b.field, b.walking, b.Error = query,
 func (b *Bar) StartWalk() { b.walking = true }
 func (b *Bar) EndWalk()   { b.walking = false }
 
+// cancelKeys close a prompt without submitting it: Esc plus the Ctrl chords
+// REFERENCE lists, which must never copy or quit mid-prompt.
+var cancelKeys = map[tea.KeyType]bool{
+	tea.KeyEsc:   true,
+	tea.KeyCtrlC: true,
+	tea.KeyCtrlG: true,
+	tea.KeyCtrlQ: true,
+}
+
 func (b *Bar) Key(msg tea.KeyMsg) Action {
+	if cancelKeys[msg.Type] {
+		b.reset()
+		return Close
+	}
 	if b.walking {
 		if msg.Type == tea.KeyRunes && len(msg.Runes) == 1 && !msg.Alt {
 			switch msg.Runes[0] {
@@ -67,16 +80,9 @@ func (b *Bar) Key(msg tea.KeyMsg) Action {
 				return ReplaceStop
 			}
 		}
-		if msg.Type == tea.KeyEsc {
-			b.reset()
-			return Close
-		}
 		return None
 	}
 	switch msg.Type {
-	case tea.KeyEsc:
-		b.reset()
-		return Close
 	case tea.KeyTab:
 		b.field = replField
 	case tea.KeyEnter:

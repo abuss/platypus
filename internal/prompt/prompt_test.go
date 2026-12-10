@@ -30,6 +30,16 @@ func TestEscCancels(t *testing.T) {
 	}
 }
 
+// REFERENCE: Ctrl-G, Ctrl-C and Ctrl-Q cancel a prompt just like Esc.
+func TestCancelChordsCancels(t *testing.T) {
+	for _, chord := range []tea.KeyType{tea.KeyCtrlG, tea.KeyCtrlC, tea.KeyCtrlQ} {
+		p := New("Rename", "old.go")
+		if _, submitted := p.Update(tea.KeyMsg{Type: chord}); submitted || !p.Done() {
+			t.Errorf("%v should cancel, submitted %v done %v", chord, submitted, p.Done())
+		}
+	}
+}
+
 func TestInitialValueIsEditable(t *testing.T) {
 	p := New("Rename", "old.go")
 	p.Update(tea.KeyMsg{Type: tea.KeyBackspace})

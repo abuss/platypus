@@ -30,7 +30,7 @@ func (p *Model) Update(msg tea.Msg) (value string, submitted bool) {
 		case tea.KeyEnter:
 			p.done = true
 			return p.input.Value(), true
-		case tea.KeyEsc:
+		case tea.KeyEsc, tea.KeyCtrlC, tea.KeyCtrlG, tea.KeyCtrlQ:
 			p.done = true
 			return "", false
 		}
