@@ -123,7 +123,6 @@ func (m *Model) applyFilter(all []Node) []Node {
 	return out
 }
 
-
 func (m *Model) OpenDirs() []string {
 	dirs := []string{m.Root}
 	for _, n := range m.Nodes {
