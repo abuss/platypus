@@ -7,6 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 
+	"platypus/config"
 	"platypus/internal/icons"
 )
 
@@ -50,6 +51,21 @@ func TestTheCountSaysWhichMatchIsShown(t *testing.T) {
 		if got := shown(&b, at[0], at[1]); !strings.Contains(got, "Find: foo") || !strings.Contains(got, gap+want+gap) {
 			t.Errorf("bar %q lacks %q", got, want)
 		}
+	}
+}
+
+// The block caret in the fields is the configured caret icon, not a hardcoded
+// glyph.
+func TestCaretComesFromTheIconTable(t *testing.T) {
+	table := config.Builtin()
+	table.Icons.UI.Caret = "@"
+	icons.Configure(table.Icons)
+	defer icons.Configure(config.Builtin().Icons)
+
+	var b Bar
+	typeInto(&b, "foo")
+	if bar := shown(&b, 1, 1); !strings.Contains(bar, "foo@") {
+		t.Fatalf("bar %q should draw the configured caret", bar)
 	}
 }
 

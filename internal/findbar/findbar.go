@@ -134,14 +134,15 @@ func (b *Bar) ArrowAt(x int) Action {
 }
 
 func (b *Bar) View(width, current, total int) string {
+	caret := icons.UI().Caret
 	text := " Find: " + b.Query
 	if b.field == findField && !b.walking {
-		text += "█"
+		text += caret
 	}
 	if b.Replacement != "" {
 		text += replaceGap + b.Replacement
 		if b.field == replField && !b.walking {
-			text += "█"
+			text += caret
 		}
 	}
 	status := b.Error

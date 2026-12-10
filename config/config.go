@@ -134,6 +134,7 @@ type UIIcons struct {
 	Expanded     string            `json:"expanded"`
 	Kinds        map[string]Icon   `json:"kinds"`
 	GutterRule   string            `json:"gutterRule"`
+	Caret        string            `json:"caret"`
 }
 
 type FileType struct {
