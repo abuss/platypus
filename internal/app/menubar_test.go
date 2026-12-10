@@ -29,6 +29,18 @@ func TestMenuBarShowsTitlesOnTopRow(t *testing.T) {
 	}
 }
 
+func TestMenuClicksStillWorkWhenSidebarIsHidden(t *testing.T) {
+	m := openA(t)
+	m.toggleTreeFocus()
+	if m.sidebarVisible {
+		t.Fatal("the sidebar should now be hidden")
+	}
+	clickMenuTitle(t, m, "Edit")
+	if m.menu == nil {
+		t.Fatalf("clicking Edit should open the menu, tabs left open: %d", len(m.tabs.Editors))
+	}
+}
+
 func TestEditMenuSelectAll(t *testing.T) {
 	m := openA(t)
 	clickMenuTitle(t, m, "Edit")

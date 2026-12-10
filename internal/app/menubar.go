@@ -35,7 +35,7 @@ const (
 
 func (m *Model) paletteButtonX() int {
 	if !m.sidebarVisible {
-		return 0
+		return m.tabsX() - paletteButtonWidth
 	}
 	return m.sidebarEdgeX()
 }
@@ -57,7 +57,7 @@ func (m *Model) minSidebarWidth() int {
 }
 
 func (m *Model) tabsX() int {
-	return m.editorX()
+	return max(m.editorX(), m.menuBar.Width()+paletteButtonGap+paletteButtonWidth)
 }
 
 func (m *Model) menuBarMouse(msg tea.MouseMsg) tea.Cmd {
