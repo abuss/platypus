@@ -66,6 +66,18 @@ func TestKeyboardExpandOpenCollapse(t *testing.T) {
 	}
 }
 
+func TestAltEnterRerootsAtSelectedDir(t *testing.T) {
+	dir := fixture(t)
+	m := New(dir, false, config.Default().Keymap.Tree)
+	m.Key("alt+enter")
+	if m.Root != filepath.Join(dir, "src") {
+		t.Fatalf("root is %s, want the selected src dir", m.Root)
+	}
+	if got := names(m); got != "deep,main.go" {
+		t.Fatalf("after reroot: %s", got)
+	}
+}
+
 func TestMouseRowsAndScroll(t *testing.T) {
 	m := New(fixture(t), false, config.Default().Keymap.Tree)
 	m.SetSize(30, 2)

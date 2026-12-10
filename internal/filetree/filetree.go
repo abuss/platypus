@@ -185,6 +185,7 @@ var actions = map[string]func(m *Model) (open string){
 	"toggleOrOpen":     (*Model).toggleOrOpen,
 	"expandOrOpen":     (*Model).expandOrOpen,
 	"collapseOrParent": (*Model).collapseOrParent,
+	"reroot":           (*Model).reroot,
 }
 
 func (m *Model) Key(k string) (open string) {
@@ -242,6 +243,18 @@ func (m *Model) collapseOrParent() string {
 	if parent := m.parent(m.Cursor); parent >= 0 {
 		m.Cursor = parent
 	}
+	return ""
+}
+
+// reroot makes the selected dir the new tree root, like :cd (REFERENCE).
+func (m *Model) reroot() string {
+	dir := m.CurrentPath()
+	if !m.current().Dir {
+		dir = filepath.Dir(dir)
+	}
+	m.Root = dir
+	m.Cursor = 0
+	m.Refresh()
 	return ""
 }
 

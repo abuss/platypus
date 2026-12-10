@@ -67,6 +67,7 @@
     "pgup": "pageUp",
     "pgdown": "pageDown",
     "enter": "toggleOrOpen",
+    "alt+enter": "reroot",
     "right": "expandOrOpen",
     "left": "collapseOrParent",
     "delete": "delete",

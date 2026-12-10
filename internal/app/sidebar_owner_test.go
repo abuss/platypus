@@ -229,6 +229,22 @@ func TestTreeLettersOnlyFilter(t *testing.T) {
 	}
 }
 
+// REFERENCE: Alt-Enter in the sidebar makes the selected dir the new tree root.
+func TestAltEnterReRootsTreeAtSelectedDir(t *testing.T) {
+	m, dir, _ := setup(t)
+	sub := filepath.Join(dir, "sub")
+	if err := os.Mkdir(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	m.tree.Refresh()
+	m.tree.Cursor = 0 // select the sub dir, as a click would
+	m.setFocus(focusTree)
+	m.Update(tea.KeyMsg{Type: tea.KeyEnter, Alt: true})
+	if m.tree.Root != sub {
+		t.Fatalf("Alt-Enter should reroot to %s, got %s", sub, m.tree.Root)
+	}
+}
+
 // REFERENCE: Backspace edits the filter. With nothing typed it does nothing,
 // it must never ask to delete the selected file.
 func TestTreeBackspaceNeverDeletes(t *testing.T) {
