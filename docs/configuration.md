@@ -12,5 +12,6 @@ Settings live in `~/.config/platypus/` (or `$XDG_CONFIG_HOME/platypus/`). The se
 | `snippets.json` | your own snippets, per language, in the VS Code format, e.g. `"typescript": { "log": { "prefix": "lg", "body": "console.log($1)" } }`; they add to the bundled [friendly-snippets](https://github.com/rafamadriz/friendly-snippets) and replace any with the same prefix |
 | `menus.json` | menu bar, right-click menus and the command palette's commands |
 | `theme.json` | editor colors; set only the ones you want to change |
+| `themes/<name>.toml` | whole color themes, `[ui]` and `[syntax]` sections; picked by `theme = "<name>"` in the `[editor]` section of `config.toml`, with `[theme.ui]`/`[theme.syntax]` in `config.toml` overriding single colors on top |
 
 The defaults are in [`config/`](../config).

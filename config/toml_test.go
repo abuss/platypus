@@ -160,6 +160,98 @@ function = 5
 	}
 }
 
+func TestEditorThemeSelectsThemeFile(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "config.toml"), []byte("[editor]\ntheme = \"tokyonight\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "themes"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	theme := `
+[ui]
+default = { fg = "#c0caf5", bg = "#1a1b26" }
+line_no = { fg = "#3b4261" }
+selection = { bg = "#283457" }
+status_bar = { fg = "#c0caf5", bg = "#16161e" }
+menu_bg = { bg = "#16161e" }
+find_match = { fg = "#1a1b26", bg = "#e0af68" }
+diag_error = { fg = "#f7768e" }
+status_mode = { fg = "#7aa2f7", bold = true }
+tab_active = { bold = true }
+
+[syntax]
+keyword = { fg = "#bb9af7" }
+"function.method" = { fg = "#7aa2f7" }
+comment = { fg = "#565f89", italic = true }
+`
+	if err := os.WriteFile(filepath.Join(dir, "themes", "tokyonight.toml"), []byte(theme), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, check := range []struct{ name, got, want string }{
+		{"foreground", cfg.Theme.Foreground, "#c0caf5"},
+		{"background", cfg.Theme.Background, "#1a1b26"},
+		{"muted", cfg.Theme.Muted, "#3b4261"},
+		{"selection", cfg.Theme.Selection, "#283457"},
+		{"status_bar", cfg.Theme.StatusBar, "#16161e"},
+		{"panel_background", cfg.Theme.PanelBackground, "#16161e"},
+		{"search_match", cfg.Theme.SearchMatch, "#e0af68"},
+		{"error", cfg.Theme.Error, "#f7768e"},
+		{"syntax keyword", cfg.Theme.Syntax["keyword"], "#bb9af7"},
+		{"syntax function.method", cfg.Theme.Syntax["function.method"], "#7aa2f7"},
+		{"syntax comment", cfg.Theme.Syntax["comment"], "#565f89"},
+	} {
+		if check.got != check.want {
+			t.Errorf("%s: got %q want %q", check.name, check.got, check.want)
+		}
+	}
+	if cfg.ThemeWarning != "" {
+		t.Errorf("unmapped keys like status_mode should be ignored, warning %q", cfg.ThemeWarning)
+	}
+}
+
+func TestThemeUIOverridesBeatThemeFile(t *testing.T) {
+	dir := t.TempDir()
+	toml := "[editor]\ntheme = \"one\"\n\n[theme.ui]\nbackground = \"blue\"\n"
+	if err := os.WriteFile(filepath.Join(dir, "config.toml"), []byte(toml), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(dir, "themes"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	file := "[ui]\ndefault = { fg = \"white\", bg = \"#111111\" }\n"
+	if err := os.WriteFile(filepath.Join(dir, "themes", "one.toml"), []byte(file), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Theme.Background != "blue" {
+		t.Errorf("[theme.ui] must win over the theme file, got %q", cfg.Theme.Background)
+	}
+	if cfg.Theme.Foreground != "white" {
+		t.Errorf("foreground: got %q", cfg.Theme.Foreground)
+	}
+}
+
+func TestMissingThemeFileWarnsWithoutFailing(t *testing.T) {
+	cfg, err := loadWithToml(t, "[editor]\ntheme = \"nope\"\n")
+	if err != nil {
+		t.Fatalf("a missing theme file must not fail the load: %v", err)
+	}
+	if !strings.Contains(cfg.ThemeWarning, "nope") {
+		t.Errorf("warning should name the theme, got %q", cfg.ThemeWarning)
+	}
+	if cfg.Theme.Foreground != Default().Theme.Foreground {
+		t.Errorf("the palette should stay at the built-in base, got %q", cfg.Theme.Foreground)
+	}
+}
+
 func TestTomlThemeColorAliasesNormalize(t *testing.T) {
 	cfg, err := loadWithToml(t, `
 [theme.ui]

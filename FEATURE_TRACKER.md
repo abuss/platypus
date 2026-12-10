@@ -16,6 +16,10 @@ Update an item only after its behavior is implemented and covered by a runnable 
 - [x] Mouse support
 - [x] Ctrl+A/Ctrl-E line start/end in Edit mode
 - [x] Settings and themes
+- [x] Theme files: [editor] theme = "<name>" loads themes/<name>.toml beside the
+      config; only a subset of its [ui] keys map to palette fields (status_mode,
+      tab_*, sidebar_*, current_line_no, completion_sel, palette_sel,
+      breadcrumbs, diag_info/hint are ignored)
 - [x] Chroma syntax highlighting
 - [x] LSP diagnostics
 - [x] LSP completion and snippets

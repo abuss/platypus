@@ -95,10 +95,17 @@ func (t *tomlLoader) section(name string, table map[string]any) error {
 // value and applies it, or ignores it when the setting has no effect yet.
 var sectionKeys = map[string]map[string]func(*tomlLoader, string, any) error{
 	"editor": {
-		"line_numbers":    func(t *tomlLoader, _ string, v any) error { return setBool(&t.c.Settings.LineNumbers, v) },
-		"indent_width":    func(t *tomlLoader, _ string, v any) error { return setClampedInt(&t.c.Settings.TabWidth, v, 1, 8) },
-		"syntax":          ignore,
-		"theme":           ignore,
+		"line_numbers": func(t *tomlLoader, _ string, v any) error { return setBool(&t.c.Settings.LineNumbers, v) },
+		"indent_width": func(t *tomlLoader, _ string, v any) error { return setClampedInt(&t.c.Settings.TabWidth, v, 1, 8) },
+		"syntax":       ignore,
+		"theme": func(t *tomlLoader, _ string, v any) error {
+			name, ok := v.(string)
+			if !ok {
+				return errors.New("theme must be a name")
+			}
+			t.themeFile(name)
+			return nil
+		},
 		"key_debug":       ignore,
 		"git_gutter":      ignore,
 		"terminal_height": ignore,
@@ -147,6 +154,85 @@ func (t *tomlLoader) theme(table map[string]any) error {
 		}
 	}
 	return nil
+}
+
+// themeFile layers themes/<name>.toml, next to the config, under the
+// [theme.ui]/[theme.syntax] overrides; the built-in base is the fallback and
+// a missing or broken file only warns (REFERENCE: Themes).
+func (t *tomlLoader) themeFile(name string) {
+	if name == "" || name == "dark" {
+		return
+	}
+	path := filepath.Join(filepath.Dir(t.path), "themes", name+".toml")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.c.ThemeWarning = fmt.Sprintf("theme %q not found: %s", name, path)
+		return
+	}
+	var doc struct {
+		UI     map[string]any `toml:"ui"`
+		Syntax map[string]any `toml:"syntax"`
+	}
+	if err := toml.Unmarshal(data, &doc); err != nil {
+		t.c.ThemeWarning = fmt.Sprintf("theme %q is broken: %v", name, err)
+		return
+	}
+	theme, err := mergeTheme(t.c.Theme, doc.UI, doc.Syntax)
+	if err != nil {
+		t.c.ThemeWarning = fmt.Sprintf("theme %q: %v", name, err)
+		return
+	}
+	t.c.Theme = theme
+}
+
+// themeFileUI maps a theme file's [ui] keys onto palette fields: the field and
+// which part of the colour applies. Keys platypus has no field for yet
+// (status_mode, tab_*, current_line_no, completion_sel, sidebar_*, palette_sel,
+// find_match fg, breadcrumbs, diag_info/hint) are ignored.
+var themeFileUI = map[string]struct{ field, part string }{
+	"default":    {"foreground", "fg"},
+	"line_no":    {"muted", "fg"},
+	"selection":  {"selection", "bg"},
+	"status_bar": {"status_bar", "bg"},
+	"menu_bg":    {"panel_background", "bg"},
+	"find_match": {"search_match", "bg"},
+	"diag_error": {"error", "fg"},
+	"diag_warn":  {"warning", "fg"},
+}
+
+func mergeTheme(base Theme, ui, syntax map[string]any) (Theme, error) {
+	theme := base
+	for _, name := range slices.Sorted(maps.Keys(ui)) {
+		target, known := themeFileUI[name]
+		if !known {
+			continue
+		}
+		if name == "default" {
+			if bg, err := colorSpecPart(ui["default"], "bg"); err == nil {
+				theme.Background = bg
+			}
+		}
+		spec, err := colorSpecPart(ui[name], target.part)
+		if err != nil {
+			return base, fmt.Errorf("ui %s: %w", name, err)
+		}
+		if field, ok := themeUIField(&theme, target.field); ok {
+			*field = spec
+		}
+	}
+	if len(syntax) > 0 {
+		merged := make(map[string]string, len(base.Syntax)+len(syntax))
+		maps.Copy(merged, base.Syntax)
+		for _, name := range slices.Sorted(maps.Keys(syntax)) {
+			spec, err := colorSpec(syntax[name])
+			if err != nil {
+				return base, fmt.Errorf("syntax %s: %w", name, err)
+			}
+			merged[name] = spec
+		}
+		theme.Syntax = merged
+	}
+	return theme, nil
 }
 
 var themeUIKeyNames = []string{

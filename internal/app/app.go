@@ -170,6 +170,7 @@ func New(root string, clip Clipboard, cfg *config.Config) *Model {
 	m := &Model{tree: filetree.New(root, cfg.Settings.ShowHiddenFiles, cfg.Keymap.Tree), clip: clip, cfg: cfg, lsp: langserver.New(root), tabs: tabs.New(), menuBar: menubar.New(menuTitles(cfg)), previews: preview.NewSet(), sidebarDrag: -1, trashDir: files.TrashDir(), launch: launchWithSystem, viewers: map[*editor.Model]*media.Viewer{}, watcher: watch.New(), gitDirs: git.WatchDirs(root), mediaFiles: media.ShowsMediaFiles(), terminalHeight: 10, sidebarVisible: true, Mode: ModeEdit, suspendFn: defaultSuspend, keyDebug: os.Getenv("PLATYPUS_KEYDEBUG") == "1"}
 	m.tree.ShowIgnored = cfg.Settings.ShowIgnored
 	theme.Apply(cfg.Theme)
+	m.status = cfg.ThemeWarning
 	icons.Configure(cfg.Icons)
 	lsp.Configure(cfg.Languages)
 	media.SetQuality(cfg.Settings.MediaQuality)

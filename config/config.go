@@ -231,15 +231,17 @@ func (s SettingsSchema) Without(key string) SettingsSchema {
 }
 
 type Config struct {
-	Dir       string
-	Settings  Settings
-	Theme     Theme
-	Icons     Icons
-	Languages Languages
-	Keymap    Keymap
-	Menus     Menus
-	Schema    SettingsSchema
-	Snippets  map[string]map[string]Snippet
+	Dir string
+	// ThemeWarning reports a theme file that could not be used; the built-in base stays.
+	ThemeWarning string
+	Settings     Settings
+	Theme        Theme
+	Icons        Icons
+	Languages    Languages
+	Keymap       Keymap
+	Menus        Menus
+	Schema       SettingsSchema
+	Snippets     map[string]map[string]Snippet
 
 	PlainGlyphs map[string]string
 }
