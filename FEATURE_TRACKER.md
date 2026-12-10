@@ -42,13 +42,33 @@ Update an item only after its behavior is implemented and covered by a runnable 
 - [x] `PLATYPUS_CONFIG` config override
 - [x] `PLATYPUS_KEYDEBUG` key debug mode
 
+## Rulings and deviations from REFERENCE
+
+- A single open buffer keeps its tab chip. REFERENCE hides the tab row for
+  one buffer; platypus keeps it pinned by `TestSingleBufferKeepsItsTabChip`
+  so the close button stays reachable.
+- Status bar right side shows `gitBranch, lsp, buffers, position, diagnostics,
+  selection, cursor` and the cursor is the rightmost segment.
+- Dirty buffers mark their tab with `+` (not plat's `*`).
+- `Alt-↑`/`Alt-↓` move lines when the terminal pane is closed; REFERENCE only
+  defines them as terminal-pane resize, which stays hardcoded when open.
+- `h`/`j`/`k`/`l` stay unbound in Action mode (arrows are the motion keys, and
+  typing them in Edit mode must insert text); `i` keeps selecting the word.
+- `n`/`N` in Action mode repeat the last find, held in `Model.lastFind`, so
+  they work after `Esc` closes the find bar.
+- Known gaps left open by this audit: `resize_sidebar.*` bindable names are
+  registered but inert; no `?` help overlay; no Alt-Enter re-root; no
+  multi-key chord state machine (Ctrl-G is the only prefix); stored config
+  keys such as formatting options are not all wired into behavior; the
+  `statusBar` layout keys have no settings-schema entry.
+
 ## Selection and motion parity
 
 - [ ] Forward/backward char-jump commands (no mode; direct keybinding pending)
 - [ ] Text-object selection commands (no mode; direct keybinding pending)
 - [ ] Match-bracket command (no mode; direct keybinding pending)
 - [x] Shift-arrow and Shift-movement selection in Edit mode
-- [ ] Selection paste-after (`p`) and paste-before (`P`)
+- [x] Selection paste-after (`p`) and paste-before (`P`)
 - [ ] CUA paste distinction: character register at caret, line register below
 - [ ] Delete selection command separated from normal Delete
 - [x] Change-selection workflow uses one undo step
@@ -66,7 +86,7 @@ Update an item only after its behavior is implemented and covered by a runnable 
 - [ ] Restart LSP command
 - [ ] Toggle line comment on line or selection
 - [ ] Paste text as one bracketed-paste operation
-- [ ] Previous/next find result commands
+- [x] Previous/next find result commands (`n`/`N` repeat the last find after Esc)
 - [ ] Prompt history and prompt-cycle behavior
 - [ ] Command prefix behavior
 - [ ] Help/reference command
@@ -131,7 +151,7 @@ Update an item only after its behavior is implemented and covered by a runnable 
 
 ## Platform and verification
 
-- [ ] Full plat keymap audit after implementation
+- [x] Full plat keymap audit after implementation
 - [ ] Full feature smoke test
 - [ ] `go test ./...` passes in normal environment
 - [ ] gopls-dependent test suite passes in normal environment

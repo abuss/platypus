@@ -12,7 +12,7 @@ go build -o platypus ./cmd/platypus
 ## Modes
 
 - **Edit mode is home** — printable keys insert text and replace an active selection.
-- **Esc enters Action mode** — arrows and `w`/`b` move, `Shift+arrows` extend selections, `x`/`X` select lines, `f`/`F` jump to characters, `y/p/P/d/c/u/U` operate on ranges, and `/` searches.
+- **Esc enters Action mode** — arrows and `w`/`b` move, `Shift+arrows` extend selections, `h` selects a character, `x` selects the line and `X` expands or clears, `y`/`p`/`P` copy and paste after or before, `d`/`c` delete and change, `u`/`U` undo and redo, `f`/`F` jump to characters, and `/` searches with `n`/`N` repeating the last find.
 - **Esc exits Action mode** back to Edit mode.
 
 CUA copy/cut/paste with `Ctrl+C` / `Ctrl+X` / `Ctrl+V` works in every mode.
@@ -21,14 +21,19 @@ CUA copy/cut/paste with `Ctrl+C` / `Ctrl+X` / `Ctrl+V` works in every mode.
 
 - `Ctrl-S` save
 - `Ctrl-Q` quit
-- `Ctrl-F` find
+- `Ctrl-F` find, `n` / `N` repeat the last find in Action mode
+- `Ctrl-Shift-F` search in files
+- `Ctrl-P` open file, `Ctrl-T` command palette
 - `Ctrl-B` toggle file tree
-- `Ctrl-P` command palette
 - `Ctrl-N` new buffer
 - `Ctrl-O` suspend to shell
 - `Ctrl-\` toggle embedded terminal
-- `Alt-Up` / `Alt-Down` resize terminal pane
+- `Ctrl-]` go to definition
+- `Alt-H` / `Alt-L` previous and next buffer
+- `Alt-Up` / `Alt-Down` move the line up or down, or resize the terminal pane when it is open
 - `PgUp` / `PgDown` scroll terminal pane
+
+Settings → Keybindings lists every binding and lets you click to record your own.
 
 ## Features
 
