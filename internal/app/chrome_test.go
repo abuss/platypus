@@ -55,10 +55,10 @@ func TestFooterIsQuietText(t *testing.T) {
 	m := openA(t)
 	m.Update(tea.WindowSizeMsg{Width: 140, Height: 20})
 	line := statusLine(m)
-	if strings.Contains(line, "1:1") || strings.Contains(line, "plaintext") {
-		t.Fatalf("status %q", line)
+	if !strings.Contains(line, "1:1") {
+		t.Fatalf("the cursor position belongs on the right side: %q", line)
 	}
-	for _, clutter := range []string{"•", icons.UI().Settings, "UTF-8", "Palette"} {
+	for _, clutter := range []string{"•", icons.UI().Settings, "UTF-8", "Palette", "plaintext"} {
 		if strings.Contains(line, clutter) {
 			t.Errorf("footer still shows %q", clutter)
 		}

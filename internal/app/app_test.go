@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"platypus/config"
 	"platypus/internal/buffer"
+	"platypus/internal/editor"
 	"platypus/internal/icons"
 	"platypus/internal/update"
 	"platypus/internal/watch"
@@ -346,14 +347,14 @@ func TestMiddleClickClosesTab(t *testing.T) {
 	}
 }
 
-func TestUnsavedTabShowsStarAndKeepsCloseButton(t *testing.T) {
+func TestUnsavedTabShowsItsMarkAndKeepsCloseButton(t *testing.T) {
 	m := openA(t)
 	m.Update(key(tea.KeyRunes, 'x'))
 	label := ansi.Strip(m.tabs.Label(0))
-	if !strings.Contains(label, "a.txt*") || !strings.Contains(label, "×") {
+	if !strings.Contains(label, "a.txt"+editor.UnsavedMark(true)) || !strings.Contains(label, "×") {
 		t.Fatalf("label %q", label)
 	}
-	if !strings.Contains(ansi.Strip(m.View()), "a.txt*") {
+	if !strings.Contains(ansi.Strip(m.View()), "a.txt"+editor.UnsavedMark(true)) {
 		t.Fatal("status bar should mark the unsaved file too")
 	}
 }

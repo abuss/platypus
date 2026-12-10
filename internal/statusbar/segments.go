@@ -107,6 +107,17 @@ func Cursor(e *editor.Model) Segment {
 
 func Position(e *editor.Model) Segment { return Plain(e.DocPosition()) }
 
+func Buffers(n int) Segment {
+	return Plain(fmt.Sprintf("%d buffers", n))
+}
+
+func Selected(n int) Segment {
+	if n == 0 {
+		return Segment{}
+	}
+	return Plain(fmt.Sprintf("%d selected", n))
+}
+
 func Symbol(e *editor.Model) Segment {
 	scope, inside := e.ScopeAtCursor()
 	if !inside {

@@ -27,8 +27,11 @@
     "right": [
       "gitBranch",
       "lsp",
+      "buffers",
       "position",
-      "diagnostics"
+      "diagnostics",
+      "selection",
+      "cursor"
     ],
     "drop": [
       "message",
@@ -36,7 +39,9 @@
       "gitBranch",
       "position",
       "diagnostics",
-      "breadcrumb"
+      "breadcrumb",
+      "buffers",
+      "selection"
     ]
   },
   "showIgnoredFiles": false,

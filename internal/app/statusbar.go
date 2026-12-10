@@ -20,15 +20,19 @@ func (m *Model) statusSources() map[string]statusbar.Source {
 			}
 			return statusbar.Message(text)
 		},
-		"settings":    statusbar.Settings,
-		"palette":     statusbar.Palette,
-		"clock":       func() statusbar.Segment { return statusbar.Clock(m.now()) },
-		"message":     func() statusbar.Segment { return statusbar.Message(m.statusMessage()) },
-		"gitBranch":   func() statusbar.Segment { return statusbar.Branch(m.gitBranch, m.gitAhead, m.gitBehind, m.gitChanged) },
-		"lsp":         m.lspSegment,
-		"file":        statusbar.ForEditor(active, func(e *editor.Model) statusbar.Segment { return statusbar.File(e, m.rel(e.Path)) }),
-		"cursor":      statusbar.ForEditor(active, statusbar.Cursor),
-		"position":    statusbar.ForEditor(active, statusbar.Position),
+		"settings":  statusbar.Settings,
+		"palette":   statusbar.Palette,
+		"clock":     func() statusbar.Segment { return statusbar.Clock(m.now()) },
+		"message":   func() statusbar.Segment { return statusbar.Message(m.statusMessage()) },
+		"gitBranch": func() statusbar.Segment { return statusbar.Branch(m.gitBranch, m.gitAhead, m.gitBehind, m.gitChanged) },
+		"lsp":       m.lspSegment,
+		"file":      statusbar.ForEditor(active, func(e *editor.Model) statusbar.Segment { return statusbar.File(e, m.rel(e.Path)) }),
+		"cursor":    statusbar.ForEditor(active, statusbar.Cursor),
+		"position":  statusbar.ForEditor(active, statusbar.Position),
+		"buffers":   func() statusbar.Segment { return statusbar.Buffers(len(m.tabs.Editors)) },
+		"selection": statusbar.ForEditor(active, func(e *editor.Model) statusbar.Segment {
+			return statusbar.Selected(len([]rune(e.Buf.SelectedText())))
+		}),
 		"symbol":      statusbar.ForEditor(active, statusbar.Symbol),
 		"breadcrumb":  statusbar.ForEditor(active, func(e *editor.Model) statusbar.Segment { return statusbar.Breadcrumb(e, m.rel(e.Path)) }),
 		"diagnostics": statusbar.ForEditor(active, statusbar.Diagnostics),
