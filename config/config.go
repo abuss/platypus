@@ -276,15 +276,6 @@ func Load(userDir string) (*Config, error) {
 	return c, c.addBundledSnippets()
 }
 
-func (c *Config) ResolvedSettings() Settings { return c.Resolve(c.Settings) }
-
-func (c *Config) Resolve(s Settings) Settings {
-	if s.SyntaxTheme == "" || s.SyntaxTheme == "auto" {
-		s.SyntaxTheme = c.Theme.SyntaxTheme
-	}
-	return s
-}
-
 func Default() *Config {
 	c, err := Load("")
 	if err != nil {

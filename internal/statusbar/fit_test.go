@@ -21,7 +21,7 @@ var crowded = config.StatusBar{
 }
 
 func crowdedSources() map[string]Source {
-	e := editor.New("/repo/internal/statusbar/segments.go", "abc\n", config.Default().ResolvedSettings(), nil)
+	e := editor.New("/repo/internal/statusbar/segments.go", "abc\n", config.Default().Settings, nil)
 	e.Diags = []editor.Diag{{Row: 0, Start: 0, End: 1, Severity: editor.SevError}}
 	return map[string]Source{
 		"file":        func() Segment { return File(e, "internal/statusbar/segments.go") },
@@ -79,7 +79,7 @@ func TestFooterAlwaysFitsAndGivesWayInDropOrder(t *testing.T) {
 }
 
 func TestBreadcrumbSurvivesNarrowTerminal(t *testing.T) {
-	e := editor.New("/repo/src/app.rs", strings.Repeat("fn f() {}\n", 20), config.Default().ResolvedSettings(), nil)
+	e := editor.New("/repo/src/app.rs", strings.Repeat("fn f() {}\n", 20), config.Default().Settings, nil)
 	e.Scopes = []editor.Scope{
 		{Name: "mod", FirstRow: 0, LastRow: 19},
 		{Name: "Server", FirstRow: 4, LastRow: 15},
@@ -135,7 +135,7 @@ func TestNoDividerDanglesAtTheEdges(t *testing.T) {
 }
 
 func TestPathShortensButTheFileNameStays(t *testing.T) {
-	e := editor.New("/repo/a/b/c/d.go", "x\n", config.Default().ResolvedSettings(), nil)
+	e := editor.New("/repo/a/b/c/d.go", "x\n", config.Default().Settings, nil)
 	sources := map[string]Source{"file": func() Segment { return File(e, "a/b/c/d.go") }}
 	layout := config.StatusBar{Left: []string{"file"}, Drop: []string{"file"}}
 	var forms []string
@@ -154,7 +154,7 @@ func TestPathShortensButTheFileNameStays(t *testing.T) {
 }
 
 func TestSymbolNamesTheScopeAroundTheCursor(t *testing.T) {
-	e := editor.New("/repo/a.go", "a\nb\nc\n", config.Default().ResolvedSettings(), nil)
+	e := editor.New("/repo/a.go", "a\nb\nc\n", config.Default().Settings, nil)
 	e.Scopes = []editor.Scope{{Name: "spawnPingWorker", FirstRow: 1, LastRow: 2}}
 	if got := Symbol(e).Text; got != "" {
 		t.Fatalf("outside any scope: %q", got)

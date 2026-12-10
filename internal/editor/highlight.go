@@ -29,6 +29,7 @@ type coloring struct {
 
 type highlighter struct {
 	style   *chroma.Style
+	chosen  bool
 	lexer   chroma.Lexer
 	tree    *syntax.Highlighter
 	colors  coloring
@@ -47,14 +48,29 @@ func IsTextFormat(path string, plainText []string) bool {
 	return lexers.Match(name) != nil || slices.Contains(plainText, name) || slices.Contains(plainText, filepath.Ext(name))
 }
 
-func newHighlighter(path, styleName string) *highlighter {
-	h := &highlighter{colors: coloring{ver: -1}, style: styles.Get(styleName)}
+// autoSyntaxTheme keeps tree-sitter files on the theme's own scope colours.
+const autoSyntaxTheme = "auto"
+
+func newHighlighter(path, syntaxTheme string) *highlighter {
+	chosen := syntaxTheme != "" && syntaxTheme != autoSyntaxTheme
+	name := syntaxTheme
+	if !chosen {
+		name = theme.StyleName()
+	}
+	h := &highlighter{colors: coloring{ver: -1}, style: chromaStyle(name), chosen: chosen}
 	if t := syntax.New(filepath.Base(path)); t != nil {
 		h.tree = t
 	} else if l := lexers.Match(path); l != nil {
 		h.lexer = chroma.Coalesce(l)
 	}
 	return h
+}
+
+func chromaStyle(name string) *chroma.Style {
+	if s := styles.Get(name); s != nil {
+		return s
+	}
+	return styles.Fallback
 }
 
 func (h *highlighter) Close() {
@@ -181,7 +197,7 @@ func (h *highlighter) colorizeTree(text string, counts []int, ver int) coloring 
 	for _, span := range h.tree.Highlight([]byte(text)) {
 		shade, known := shadeOf[span.Scope]
 		if !known {
-			shade = c.add(theme.SyntaxColor(span.Scope))
+			shade = c.add(h.scopeColor(span.Scope))
 			shadeOf[span.Scope] = shade
 		}
 		if shade == 0 {
@@ -190,6 +206,55 @@ func (h *highlighter) colorizeTree(text string, counts []int, ver int) coloring 
 		paint(&c, text, offsets, span, shade)
 	}
 	return c
+}
+
+// scopeToken maps tree-sitter scope names onto chroma token types, so a
+// style chosen in Settings also colours files with a tree-sitter grammar.
+var scopeToken = map[string]chroma.TokenType{
+	"keyword":      chroma.Keyword,
+	"conditional":  chroma.Keyword,
+	"repeat":       chroma.Keyword,
+	"boolean":      chroma.KeywordConstant,
+	"comment":      chroma.Comment,
+	"string":       chroma.LiteralString,
+	"char":         chroma.LiteralStringChar,
+	"number":       chroma.LiteralNumber,
+	"constant":     chroma.NameConstant,
+	"function":     chroma.NameFunction,
+	"method":       chroma.NameFunction,
+	"type":         chroma.NameClass,
+	"type.builtin": chroma.NameBuiltin,
+	"variable":     chroma.NameVariable,
+	"parameter":    chroma.NameVariable,
+	"property":     chroma.NameProperty,
+	"field":        chroma.NameProperty,
+	"namespace":    chroma.NameNamespace,
+	"tag":          chroma.NameTag,
+	"attribute":    chroma.NameAttribute,
+	"label":        chroma.NameLabel,
+	"operator":     chroma.Operator,
+	"punctuation":  chroma.Punctuation,
+	"error":        chroma.Error,
+}
+
+// scopeColor takes the chosen style's colour for a scope, by longest prefix
+// match, and falls back to the theme's own scope colours.
+func (h *highlighter) scopeColor(scope string) lipgloss.Color {
+	if h.chosen {
+		for s := scope; ; {
+			if token, known := scopeToken[s]; known {
+				if color := h.tokenColor(token); color != "" {
+					return color
+				}
+			}
+			dot := strings.LastIndex(s, ".")
+			if dot < 0 {
+				break
+			}
+			s = s[:dot]
+		}
+	}
+	return theme.SyntaxColor(scope)
 }
 
 // lineOffsets gives the byte offset of each line's first character, so paint

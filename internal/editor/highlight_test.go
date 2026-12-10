@@ -6,8 +6,10 @@ import (
 	"testing"
 
 	"github.com/alecthomas/chroma/v2"
+	"github.com/charmbracelet/lipgloss"
 
 	"platypus/config"
+	"platypus/internal/theme"
 )
 
 func TestNamesAreSplitIntoCallsPropertiesAndPlainNames(t *testing.T) {
@@ -24,6 +26,36 @@ func TestNamesAreSplitIntoCallsPropertiesAndPlainNames(t *testing.T) {
 	}
 	if h.tokenColor(chroma.Name) == h.tokenColor(chroma.NameFunction) {
 		t.Error("JSON and parse should get different colors in monokai")
+	}
+}
+
+func TestChosenSyntaxThemeRecoloursTreeSitterFiles(t *testing.T) {
+	if got, want := keywordColor("auto"), theme.SyntaxColor("keyword"); got != want {
+		t.Errorf("auto should keep the theme's scope colours, got %q want %q", got, want)
+	}
+	monokai, nord := keywordColor("monokai"), keywordColor("nord")
+	if monokai == keywordColor("auto") || nord == keywordColor("auto") || monokai == nord {
+		t.Errorf("a chosen style should recolour tree-sitter tokens: auto=%q monokai=%q nord=%q", keywordColor("auto"), monokai, nord)
+	}
+}
+
+func keywordColor(style string) lipgloss.Color {
+	settings := config.Default().Settings
+	settings.SyntaxTheme = style
+	m := New("a.go", "package main\n", settings, nil)
+	m.highlighter.update(m.Buf.String, m.Buf.Lines, m.Buf.Version)
+	return m.highlighter.color(0, 0)
+}
+
+func TestPreviewSyntaxThemeFallsBackToTheThemeStyle(t *testing.T) {
+	settings := config.Default().Settings
+	settings.SyntaxTheme = "auto"
+	if got, want := New("a.md", "", settings, nil).SyntaxTheme(), config.Default().Theme.SyntaxTheme; got != want {
+		t.Errorf("auto previews should use the theme's style, got %q want %q", got, want)
+	}
+	settings.SyntaxTheme = "nord"
+	if got := New("a.md", "", settings, nil).SyntaxTheme(); got != "nord" {
+		t.Errorf("chosen style should pass through, got %q", got)
 	}
 }
 
@@ -56,7 +88,7 @@ func TestClosingDuringBackgroundColoringIsSafe(t *testing.T) {
 }
 
 func TestLineNumbersCanBeHidden(t *testing.T) {
-	settings := config.Default().ResolvedSettings()
+	settings := config.Default().Settings
 	settings.LineNumbers = false
 	m := New("a.txt", "one\ntwo\n", settings, nil)
 	m.SetSize(40, 10)

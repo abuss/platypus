@@ -648,7 +648,14 @@ func (m *Model) Highlight() tea.Cmd {
 	return m.highlighter.background(m.Buf.String, m.Buf.Lines, m.Buf.Version)
 }
 
-func (m *Model) SyntaxTheme() string { return m.settings.SyntaxTheme }
+// SyntaxTheme names the chroma style colouring previews and chroma-only files;
+// "auto" keeps the theme's own scheme.
+func (m *Model) SyntaxTheme() string {
+	if s := m.settings.SyntaxTheme; s != "" && s != autoSyntaxTheme {
+		return s
+	}
+	return theme.StyleName()
+}
 
 func (m *Model) problems() []Diag {
 	diags := slices.DeleteFunc(slices.Clone(m.Diags), func(d Diag) bool { return !d.Severity.isProblem() })

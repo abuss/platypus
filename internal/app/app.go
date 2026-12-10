@@ -268,7 +268,7 @@ func (m *Model) load(path string, preview bool) (tea.Cmd, error) {
 		m.openViewer(path, media.Unsupported(path), preview)
 		return nil, nil
 	}
-	e := editor.New(path, string(data), m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
+	e := editor.New(path, string(data), m.cfg.Settings, m.cfg.Keymap.Editor)
 	m.addTab(e, preview)
 	m.previews.Opened(e)
 	m.resize()

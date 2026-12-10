@@ -23,11 +23,13 @@ var Generation int
 
 var syntax map[string]string
 
+var styleName string
+
 func init() { Apply(config.Builtin().Theme) }
 
 func Apply(t config.Theme) {
 	Generation++
-	syntax = t.Syntax
+	syntax, styleName = t.Syntax, t.SyntaxTheme
 	Bg, PanelBg, Border = lipgloss.Color(t.Background), lipgloss.Color(t.PanelBackground), lipgloss.Color(t.Border)
 	Fg, Muted, Accent = lipgloss.Color(t.Foreground), lipgloss.Color(t.Muted), lipgloss.Color(t.Accent)
 	Success, ModalBorder = orAccent(t.Success), orAccent(t.ModalBorder)
@@ -92,6 +94,9 @@ func orAccent(color string) lipgloss.Color {
 	}
 	return lipgloss.Color(color)
 }
+
+// styleName picks the palette's fallback style for the "auto" syntax theme.
+func StyleName() string { return styleName }
 
 // SyntaxColor finds the color for a tree-sitter scope by longest-prefix match.
 func SyntaxColor(scope string) lipgloss.Color {

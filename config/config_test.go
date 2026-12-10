@@ -125,12 +125,8 @@ func TestThemeOverridesAndAutoSyntax(t *testing.T) {
 	if c.Theme.Accent != "#ff00ff" || c.Theme.Foreground != Default().Theme.Foreground {
 		t.Fatal("a user theme.json overrides only what it sets")
 	}
-	if c.ResolvedSettings().SyntaxTheme != c.Theme.SyntaxTheme {
-		t.Fatalf("auto syntax should use the theme's scheme, got %q", c.ResolvedSettings().SyntaxTheme)
-	}
-	c.Settings.SyntaxTheme = "dracula"
-	if c.ResolvedSettings().SyntaxTheme != "dracula" {
-		t.Fatal("explicit syntax theme wins")
+	if c.Settings.SyntaxTheme != "auto" {
+		t.Fatalf("the raw choice must survive to the editor, got %q", c.Settings.SyntaxTheme)
 	}
 }
 

@@ -19,7 +19,7 @@ const barWidth = 40
 func barWithTabs(count int) *Bar {
 	b := New()
 	for i := range count {
-		b.Add(editor.New(fmt.Sprintf("file%02d.go", i), "", config.Default().ResolvedSettings(), nil))
+		b.Add(editor.New(fmt.Sprintf("file%02d.go", i), "", config.Default().Settings, nil))
 	}
 	return b
 }
@@ -60,7 +60,7 @@ func TestScrollStopsAtTheEdges(t *testing.T) {
 }
 
 func newEditor(name string) *editor.Model {
-	return editor.New(name, "", config.Default().ResolvedSettings(), nil)
+	return editor.New(name, "", config.Default().Settings, nil)
 }
 
 func TestPreviewTabIsReplacedUntilPinned(t *testing.T) {

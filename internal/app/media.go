@@ -16,7 +16,7 @@ func (m *Model) openMedia(path string, preview bool) tea.Cmd {
 }
 
 func (m *Model) openViewer(path string, viewer *media.Viewer, preview bool) {
-	e := editor.New(path, "", m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
+	e := editor.New(path, "", m.cfg.Settings, m.cfg.Keymap.Editor)
 	e.Buf.ReadOnly = true
 	m.viewers[e] = viewer
 	m.addTab(e, preview)

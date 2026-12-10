@@ -493,7 +493,7 @@ func TestHiddenAboveAndBelowFollowTheScroll(t *testing.T) {
 }
 
 func TestScopeAtCursorIsTheInnermostEnclosingSymbol(t *testing.T) {
-	m := New("x.go", "a\nb\nc\nd\ne\n", config.Default().ResolvedSettings(), nil)
+	m := New("x.go", "a\nb\nc\nd\ne\n", config.Default().Settings, nil)
 	m.Scopes = []Scope{{Name: "Server", FirstRow: 0, LastRow: 4}, {Name: "Server.Start", FirstRow: 2, LastRow: 3}}
 	for row, want := range map[int]string{0: "Server", 2: "Server.Start", 3: "Server.Start", 4: "Server", 5: ""} {
 		m.Buf.Cursor.Row = row
@@ -535,7 +535,7 @@ func TestNextOfOneKindSkipsTheOtherAndWraps(t *testing.T) {
 }
 
 func TestProblemsAreMarkedInTheGutterWithoutTheirMessage(t *testing.T) {
-	m := New("x.go", "let tx = 1\n", config.Default().ResolvedSettings(), nil)
+	m := New("x.go", "let tx = 1\n", config.Default().Settings, nil)
 	m.SetSize(60, 2)
 	m.Diags = []Diag{{Row: 0, Start: 4, End: 6, Severity: SevWarning, Message: "unused variable"}}
 	row := strings.Split(ansi.Strip(m.View(false)), "\n")[0]
@@ -567,7 +567,7 @@ func TestWordBeforeCursorIsWhatCompletionReplaces(t *testing.T) {
 }
 
 func TestGutterShowsEachProblemLineWithADotAndItsCount(t *testing.T) {
-	m := New("x.go", strings.Repeat("x\n", 11), config.Default().ResolvedSettings(), nil)
+	m := New("x.go", strings.Repeat("x\n", 11), config.Default().Settings, nil)
 	m.SetSize(40, 12)
 	many := make([]Diag, 12)
 	for i := range many {

@@ -27,7 +27,7 @@ func (m *Model) openSettings() tea.Cmd {
 
 func (m *Model) codePreview(width int) string {
 	sample := config.PreviewSample()
-	e := editor.New(config.PreviewSampleName, sample, m.cfg.Resolve(m.settings.Settings()), nil)
+	e := editor.New(config.PreviewSampleName, sample, m.settings.Settings(), nil)
 	e.SetSize(width, strings.Count(sample, "\n"))
 	return e.View(false)
 }
@@ -92,7 +92,7 @@ func (m *Model) applySettings(s config.Settings) {
 	media.SetQuality(s.MediaQuality)
 	theme.Apply(m.cfg.Theme)
 	for _, e := range m.tabs.Editors {
-		e.ApplySettings(m.cfg.ResolvedSettings())
+		e.ApplySettings(m.cfg.Settings)
 	}
 	m.tree.ShowHidden, m.tree.ShowIgnored = s.ShowHiddenFiles, s.ShowIgnored
 	m.tree.Refresh()

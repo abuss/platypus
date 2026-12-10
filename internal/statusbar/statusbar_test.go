@@ -37,7 +37,7 @@ func TestLeftAndRightSegmentsWithClickableActions(t *testing.T) {
 }
 
 func TestOnlyNonZeroProblemCountsShowInTheirColor(t *testing.T) {
-	e := editor.New("x.go", "abc\n", config.Default().ResolvedSettings(), nil)
+	e := editor.New("x.go", "abc\n", config.Default().Settings, nil)
 	e.Diags = []editor.Diag{{Row: 0, Start: 0, End: 1, Severity: editor.SevError}, {Row: 0, Start: 2, End: 3, Severity: editor.SevError}}
 	segment := Diagnostics(e)
 	if len(segment.Parts) != 1 || segment.Parts[0].Color != theme.ErrorFg || segment.Parts[0].Action != nextErrorAction || strings.Contains(segment.Text, icons.UI().Warnings) {
@@ -52,7 +52,7 @@ func TestOnlyNonZeroProblemCountsShowInTheirColor(t *testing.T) {
 }
 
 func TestHoveringPathOrBranchSwapsItsIconForCopy(t *testing.T) {
-	e := editor.New("x.go", "a\n", config.Default().ResolvedSettings(), nil)
+	e := editor.New("x.go", "a\n", config.Default().Settings, nil)
 	for name, segment := range map[string]Segment{"file": File(e, "x.go"), "branch": Branch("main", 0, 0, 0)} {
 		var bar Bar
 		sources := map[string]Source{name: func() Segment { return segment }}
@@ -146,7 +146,7 @@ func TestHoveredServerShowsItsDotNotRawColourCodes(t *testing.T) {
 }
 
 func TestErrorAndWarningCountsAreSeparateButtons(t *testing.T) {
-	e := editor.New("x.go", "abc\n", config.Default().ResolvedSettings(), nil)
+	e := editor.New("x.go", "abc\n", config.Default().Settings, nil)
 	e.Diags = []editor.Diag{{Row: 0, Start: 0, End: 1, Severity: editor.SevError}, {Row: 0, Start: 2, End: 3, Severity: editor.SevWarning}}
 	var bar Bar
 	line := ansi.Strip(bar.View(40, config.StatusBar{Left: []string{"diagnostics"}}, map[string]Source{"diagnostics": func() Segment { return Diagnostics(e) }}))

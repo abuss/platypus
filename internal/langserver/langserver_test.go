@@ -23,7 +23,7 @@ import (
 )
 
 func goEditor() *editor.Model {
-	return editor.New("x.go", "package x\n", config.Default().ResolvedSettings(), nil)
+	return editor.New("x.go", "package x\n", config.Default().Settings, nil)
 }
 
 func TestLabelShowsTheServerState(t *testing.T) {
@@ -173,7 +173,7 @@ func TestServerInstalledLaterIsPickedUp(t *testing.T) {
 	})
 	defer lsp.Configure(config.Default().Languages)
 	s := New(".")
-	e := editor.New("x.zz", "x\n", config.Default().ResolvedSettings(), nil)
+	e := editor.New("x.zz", "x\n", config.Default().Settings, nil)
 	s.servers[keyOf(s, e)] = server{status: unavailable}
 	if cmd := s.Opened(e); cmd == nil || s.servers[keyOf(s, e)].status != starting {
 		t.Fatalf("a server that is now on PATH should start, status %d", s.servers[keyOf(s, e)].status)
@@ -197,7 +197,7 @@ func fakeServerEditor(t *testing.T) *editor.Model {
 		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
 	})
 	t.Cleanup(func() { lsp.Configure(config.Default().Languages) })
-	return editor.New("x.zz", "x\n", config.Default().ResolvedSettings(), nil)
+	return editor.New("x.zz", "x\n", config.Default().Settings, nil)
 }
 
 func TestServerThatFailsToStartIsNotMistakenForMissing(t *testing.T) {
@@ -229,7 +229,7 @@ func serverWith(t *testing.T, primary, fallback []string) *editor.Model {
 		Extensions: map[string]config.FileType{".zz": {Server: "fake", LanguageID: "zz"}},
 	})
 	t.Cleanup(func() { lsp.Configure(config.Default().Languages) })
-	return editor.New("x.zz", "x\n", config.Default().ResolvedSettings(), nil)
+	return editor.New("x.zz", "x\n", config.Default().Settings, nil)
 }
 
 func runUntilSettled(t *testing.T, s *Session, cmd tea.Cmd) {
@@ -297,8 +297,8 @@ func TestEachProjectGetsItsOwnServer(t *testing.T) {
 	})
 	t.Cleanup(func() { lsp.Configure(config.Default().Languages) })
 	s := New(open)
-	api := editor.New(filepath.Join(open, "api", "a.zz"), "x\n", config.Default().ResolvedSettings(), nil)
-	web := editor.New(filepath.Join(open, "web", "b.zz"), "x\n", config.Default().ResolvedSettings(), nil)
+	api := editor.New(filepath.Join(open, "api", "a.zz"), "x\n", config.Default().Settings, nil)
+	web := editor.New(filepath.Join(open, "web", "b.zz"), "x\n", config.Default().Settings, nil)
 	if s.Opened(api) == nil || s.Opened(web) == nil {
 		t.Fatal("a file in a second project should start a second server")
 	}
@@ -314,8 +314,8 @@ func keyOf(s *Session, e *editor.Model) string {
 }
 
 func TestSymbolsBecomeScopesOfTheirOwnFileOnly(t *testing.T) {
-	mine := editor.New("/p/a.go", "x\n", config.Default().ResolvedSettings(), nil)
-	other := editor.New("/p/b.go", "x\n", config.Default().ResolvedSettings(), nil)
+	mine := editor.New("/p/a.go", "x\n", config.Default().Settings, nil)
+	other := editor.New("/p/b.go", "x\n", config.Default().Settings, nil)
 	symbols := []lsp.Symbol{{Name: "main", Kind: "function", Span: lsp.Range{Start: lsp.Position{Line: 2}, End: lsp.Position{Line: 9}}}}
 	New(".").Update(SymbolsMsg{"/p/a.go", symbols}, []*editor.Model{mine, other}, mine)
 	if len(mine.Scopes) != 1 || mine.Scopes[0] != (editor.Scope{Name: "main", Kind: "function", FirstRow: 2, LastRow: 9}) || len(other.Scopes) != 0 {
@@ -348,7 +348,7 @@ func TestUnusedCodeCountsAsAWarningButOtherHintsDoNot(t *testing.T) {
 
 func TestClosedFilesKeepTheirLastProblems(t *testing.T) {
 	s := New(".")
-	open := editor.New("/p/a.ts", "x\n", config.Default().ResolvedSettings(), nil)
+	open := editor.New("/p/a.ts", "x\n", config.Default().Settings, nil)
 	report := func(items []lsp.Diagnostic, editors ...*editor.Model) {
 		s.Update(DiagnosticsMsg{d: lsp.Diagnostics{Path: "/p/a.ts", Items: items}}, editors, nil)
 	}

@@ -21,6 +21,8 @@ Update an item only after its behavior is implemented and covered by a runnable 
       tab_*, sidebar_*, current_line_no, completion_sel, palette_sel,
       breadcrumbs, diag_info/hint are ignored)
 - [x] Chroma syntax highlighting
+- [x] Settings → Appearance → Syntax theme recolours every file type;
+      tree-sitter files via a scope→chroma-token map, "auto" keeps the theme's scopes
 - [x] LSP diagnostics
 - [x] LSP completion and snippets
 - [x] LSP hover

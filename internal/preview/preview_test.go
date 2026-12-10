@@ -24,7 +24,7 @@ func paneFor(t *testing.T, name, source string, width int) (*Pane, *editor.Model
 	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	e := editor.New(path, source, config.Default().ResolvedSettings(), nil)
+	e := editor.New(path, source, config.Default().Settings, nil)
 	pane := &Pane{}
 	pane.render(e, width)
 	return pane, e
@@ -123,7 +123,7 @@ func TestLocalImagesAreDrawnAndRedrawnWhenTheyChange(t *testing.T) {
 	dir := t.TempDir()
 	writePNG(t, filepath.Join(dir, "shot.png"), 20)
 	path := filepath.Join(dir, "README.md")
-	e := editor.New(path, "![shot](shot.png)\n\n![remote](https://example.com/x.png)\n", config.Default().ResolvedSettings(), nil)
+	e := editor.New(path, "![shot](shot.png)\n\n![remote](https://example.com/x.png)\n", config.Default().Settings, nil)
 	var pane Pane
 	pane.render(e, 60)
 	before := len(pane.lines)

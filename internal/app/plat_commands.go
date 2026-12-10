@@ -113,7 +113,7 @@ func init() {
 		return nil
 	}
 	commands["newBuffer"] = func(m *Model, _ *editor.Model, _ string) tea.Cmd {
-		e := editor.New("", "", m.cfg.ResolvedSettings(), m.cfg.Keymap.Editor)
+		e := editor.New("", "", m.cfg.Settings, m.cfg.Keymap.Editor)
 		m.addTab(e, false)
 		m.resize()
 		m.setFocus(focusEditor)
