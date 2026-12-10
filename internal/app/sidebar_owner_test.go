@@ -81,6 +81,26 @@ func TestCtrlBAndCtrlPOwnSidebarModes(t *testing.T) {
 	}
 }
 
+// TestCtrlZAndCtrlYUndoRedoWithSidebarFocused pins REFERENCE: "Global Ctrl
+// chords still work with the sidebar up: … Ctrl-Z Ctrl-Y … as usual."
+func TestCtrlZAndCtrlYUndoRedoWithSidebarFocused(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	e := m.activeEditor()
+	before := e.Buf.String()
+	e.Key(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("abc")})
+	typed := e.Buf.String()
+	m.setFocus(focusTree)
+	m.Update(key(tea.KeyCtrlZ))
+	if e.Buf.String() != before {
+		t.Fatalf("ctrl+Z with the sidebar up should undo the buffer: got %q, want %q", e.Buf.String(), before)
+	}
+	m.Update(key(tea.KeyCtrlY))
+	if e.Buf.String() != typed {
+		t.Fatalf("ctrl+Y with the sidebar up should redo the buffer: got %q, want %q", e.Buf.String(), typed)
+	}
+}
+
 // TestCtrlShiftFOpensGlobalSearch verifies Ctrl-Shift-F also opens global workspace search.
 func TestCtrlShiftFOpensGlobalSearch(t *testing.T) {
 	m, _, _ := setup(t)

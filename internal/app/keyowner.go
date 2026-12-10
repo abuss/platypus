@@ -46,6 +46,12 @@ func (m *Model) keyOwner(_ tea.KeyMsg) KeyOwner {
 	}
 }
 
+// globalEditorChords are editor-table actions that keep working on the active
+// buffer whatever has focus.
+var globalEditorChords = map[string]bool{
+	"undo": true, "redo": true, "select_all": true, "selectAll": true,
+}
+
 // isCUAChord reports whether msg is a global CUA copy/cut/paste chord.
 func isCUAChord(msg tea.KeyMsg) bool {
 	switch msg.Type {
@@ -158,6 +164,13 @@ func (m *Model) routeKey(msg tea.KeyMsg) tea.Cmd {
 	pending := m.takeConfirmation()
 	m.clearHover()
 	action := m.cfg.Keymap.Global[msg.String()]
+	// REFERENCE: "Global Ctrl chords still work with the sidebar up", so
+	// undo/redo/select-all route to the active buffer from any owner.
+	if action == "" && m.focus != focusEditor {
+		if editorAction := m.cfg.Keymap.Editor[msg.String()]; globalEditorChords[editorAction] {
+			action = editorAction
+		}
+	}
 	if command, bound := commands[action]; bound && (m.settings == nil || actionsOverSettings[action]) {
 		m.completion, m.snippet = nil, nil
 		return command(m, m.activeEditor(), pending)
