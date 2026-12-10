@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -210,5 +211,39 @@ func TestTreeFilterBackspaceEditsFilter(t *testing.T) {
 	}
 	if m.tree.Filter() != "a" {
 		t.Fatalf("tree.Filter() should follow treeFilter, got %q", m.tree.Filter())
+	}
+}
+
+// REFERENCE: in the tree every printable character is a filter character, so
+// vim-style k j h l n N r must not be shortcuts.
+func TestTreeLettersOnlyFilter(t *testing.T) {
+	for _, letter := range []rune{'k', 'j', 'h', 'l', 'n', 'N', 'r'} {
+		m, _, _ := setup(t)
+		m.Update(key(tea.KeyRunes, letter))
+		if m.treeFilter != string(letter) {
+			t.Errorf("%c set filter %q, want it as a filter char: %s", letter, m.treeFilter, m.View())
+		}
+		if m.promptVisible() || m.menu != nil {
+			t.Errorf("%c opened a prompt or menu instead of filtering: %s", letter, m.View())
+		}
+	}
+}
+
+// REFERENCE: Backspace edits the filter. With nothing typed it does nothing,
+// it must never ask to delete the selected file.
+func TestTreeBackspaceNeverDeletes(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.Update(key(tea.KeyBackspace))
+	if m.menu != nil {
+		t.Fatalf("backspace on an empty filter asked to delete: %s", m.View())
+	}
+	for _, name := range []string{"a.txt", "b.txt"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err != nil {
+			t.Fatalf("%s should still be on disk: %v", name, err)
+		}
+	}
+	m.Update(key(tea.KeyDelete))
+	if m.menu == nil {
+		t.Fatal("the delete key should still ask to delete the selection")
 	}
 }

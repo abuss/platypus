@@ -251,11 +251,13 @@ func (m *Model) treeKey(msg tea.KeyMsg) tea.Cmd {
 		m.setFocus(focusEditor)
 		return nil
 	}
-	// Backspace edits the filter.
-	if msg.Type == tea.KeyBackspace && m.treeFilter != "" {
-		runes := []rune(m.treeFilter)
-		m.treeFilter = string(runes[:len(runes)-1])
-		m.tree.SetFilter(m.treeFilter)
+	// REFERENCE: Backspace only edits the filter; an empty filter makes it a
+	// no-op, so it can never reach the delete action.
+	if msg.Type == tea.KeyBackspace {
+		if runes := []rune(m.treeFilter); len(runes) > 0 {
+			m.treeFilter = string(runes[:len(runes)-1])
+			m.tree.SetFilter(m.treeFilter)
+		}
 		return nil
 	}
 	// Printable chars set the filter.

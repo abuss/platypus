@@ -79,7 +79,7 @@ func TestDeleteAsksThenMovesToTrash(t *testing.T) {
 	m, dir, _ := setup(t)
 	m.trashDir = t.TempDir()
 	m.Update(key(tea.KeyDown))
-	m.Update(key(tea.KeyBackspace))
+	m.Update(key(tea.KeyDelete))
 	if !exists(filepath.Join(dir, "b.txt")) {
 		t.Fatal("delete must ask first")
 	}
