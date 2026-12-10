@@ -124,8 +124,12 @@ func TestPromptBeatsTerminal(t *testing.T) {
 	}
 }
 
+// Ctrl+C copies in the editor, in Action mode and with the sidebar up.
+// OwnerTerminal and OwnerLazygit are excluded: they own the whole keyboard, so
+// the chords must reach the shell and lazygit instead, and a prompt cancels on
+// Ctrl+C instead of copying (see TestPromptCtrlCCancels).
 func TestCUAChordsWorkInEveryOwner(t *testing.T) {
-	for _, owner := range []KeyOwner{OwnerEdit, OwnerAction, OwnerSidebar, OwnerPrompt, OwnerTerminal} {
+	for _, owner := range []KeyOwner{OwnerEdit, OwnerAction, OwnerSidebar} {
 		m := setupOwner(t, owner)
 		e := m.activeEditor()
 		if e == nil {
@@ -136,5 +140,47 @@ func TestCUAChordsWorkInEveryOwner(t *testing.T) {
 		if m.clip.(*fakeClip).s != "hello" {
 			t.Fatalf("owner %v: Ctrl+C did not copy, clip=%q", owner, m.clip.(*fakeClip).s)
 		}
+	}
+}
+
+// TestTerminalPassesCUAChordsToTheShell pins REFERENCE's terminal rule: every
+// key except Ctrl-\, Ctrl-Q, Ctrl-O, Alt-↑/↓ and PgUp/PgDn goes to the shell,
+// so Ctrl-C raises SIGINT instead of copying the selection.
+func TestTerminalPassesCUAChordsToTheShell(t *testing.T) {
+	m, dir, clip := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyCtrlBackslash))
+	defer m.terminal.Close()
+	e := m.activeEditor()
+	e.Buf.Select(buffer.Pos{Row: 0, Col: 0}, buffer.Pos{Row: 0, Col: 5})
+	for _, chord := range []tea.KeyType{tea.KeyCtrlC, tea.KeyCtrlX, tea.KeyCtrlV} {
+		m.Update(key(chord))
+	}
+	if clip.s != "" {
+		t.Fatalf("CUA chord copied instead of reaching the shell, clip=%q", clip.s)
+	}
+	if got := e.Buf.String(); got != "hello foo\n" {
+		t.Fatalf("CUA chord edited the buffer instead of reaching the shell: %q", got)
+	}
+}
+
+// TestLazygitGetsCtrlC pins REFERENCE's lazygit rule: while the overlay is up
+// it owns the entire keyboard, Ctrl-C included.
+func TestLazygitGetsCtrlC(t *testing.T) {
+	m, dir, clip := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	if err := m.openLazygit(); err != nil {
+		t.Skip("lazygit not on PATH:", err)
+	}
+	defer m.closeLazygit()
+	e := m.activeEditor()
+	e.Buf.Select(buffer.Pos{Row: 0, Col: 0}, buffer.Pos{Row: 0, Col: 5})
+	m.Update(key(tea.KeyCtrlC))
+	if clip.s != "" {
+		t.Fatalf("Ctrl+C copied instead of reaching lazygit, clip=%q", clip.s)
+	}
+	if !m.lazygitVisible {
+		t.Fatal("Ctrl+C closed the lazygit overlay")
 	}
 }

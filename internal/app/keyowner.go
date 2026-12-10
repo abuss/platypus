@@ -21,18 +21,19 @@ const (
 	OwnerPrompt                     // rename / input prompt
 )
 
-// keyOwner returns the owner for the current UI state. Priority (highest first):
-// confirm/menu → prompt → palette → completion → sidebar → lazygit → terminal → mode.
+// keyOwner returns the owner for the current UI state. The order matches
+// modalKey, highest first: completion → confirm/menu → palette → prompt →
+// find, then the panes and modes: sidebar → lazygit → terminal → mode.
 func (m *Model) keyOwner(_ tea.KeyMsg) KeyOwner {
 	switch {
-	case m.confirm != nil || m.menu != nil:
-		return OwnerPopup
-	case m.prompt != nil:
-		return OwnerPrompt
-	case m.palette != nil:
-		return OwnerPalette
 	case m.completion != nil:
 		return OwnerCompletion
+	case m.confirm != nil || m.menu != nil:
+		return OwnerPopup
+	case m.palette != nil:
+		return OwnerPalette
+	case m.prompt != nil:
+		return OwnerPrompt
 	case m.focus == focusTree:
 		return OwnerSidebar
 	case m.lazygitVisible:
@@ -52,15 +53,6 @@ var globalEditorChords = map[string]bool{
 	"undo": true, "redo": true, "select_all": true, "selectAll": true,
 }
 
-// isCUAChord reports whether msg is a global CUA copy/cut/paste chord.
-func isCUAChord(msg tea.KeyMsg) bool {
-	switch msg.Type {
-	case tea.KeyCtrlC, tea.KeyCtrlX, tea.KeyCtrlV:
-		return true
-	}
-	return false
-}
-
 // cuaAction returns the commands map key for a CUA chord, or "".
 func cuaAction(msg tea.KeyMsg) string {
 	switch msg.Type {
@@ -74,49 +66,53 @@ func cuaAction(msg tea.KeyMsg) string {
 	return ""
 }
 
-// routeKey dispatches msg after modal keys have been handled.
-// CUA chords (Ctrl-C/X/V) run first regardless of owner, then terminal
-// passthrough or editor/action routing follows.
-func (m *Model) routeKey(msg tea.KeyMsg) tea.Cmd {
-	// CUA global priority: copy/cut/paste bypass every owner.
-	if action := cuaAction(msg); action != "" {
-		if cmd, ok := commands[action]; ok {
-			return cmd(m, m.activeEditor(), "")
-		}
-	}
-
-	// Lazygit overlay owns all keys except the reserved trio.
-	if m.lazygitVisible && m.lazygitPane != nil {
+// paneKey gives a key to the lazygit overlay or the terminal pane, which own
+// the keyboard except for the app's reserved controls (REFERENCE §Terminal pane
+// and §Lazygit overlay). Everything else, Ctrl-C included, goes to the pane.
+func (m *Model) paneKey(msg tea.KeyMsg) (tea.Cmd, bool) {
+	switch {
+	case m.lazygitVisible && m.lazygitPane != nil:
 		switch msg.String() {
 		case "ctrl+\\":
 			m.lazygitVisible = false
-			return nil
+			return nil, true
 		case "ctrl+q", "ctrl+o":
-			// Fall through to global handling.
-		default:
-			_ = m.lazygitPane.Write(terminal.EncodeKey(msg, m.lazygitPane.Keypad()))
-			return nil
+			return nil, false
 		}
-	}
-
-	// Terminal passthrough (after CUA is handled above).
-	if m.terminalVisible && m.terminal != nil {
+		_ = m.lazygitPane.Write(terminal.EncodeKey(msg, m.lazygitPane.Keypad()))
+		return nil, true
+	case m.terminalVisible && m.terminal != nil:
 		switch msg.Type {
 		case tea.KeyPgUp:
-			return commands["terminalScrollUp"](m, m.activeEditor(), "")
+			return commands["terminalScrollUp"](m, m.activeEditor(), ""), true
 		case tea.KeyPgDown:
-			return commands["terminalScrollDown"](m, m.activeEditor(), "")
+			return commands["terminalScrollDown"](m, m.activeEditor(), ""), true
 		}
 		switch msg.String() {
 		case "alt+up":
-			return commands["resizeTerminalUp"](m, m.activeEditor(), "")
+			return commands["resizeTerminalUp"](m, m.activeEditor(), ""), true
 		case "alt+down":
-			return commands["resizeTerminalDown"](m, m.activeEditor(), "")
+			return commands["resizeTerminalDown"](m, m.activeEditor(), ""), true
 		case "ctrl+\\", "ctrl+q", "ctrl+o":
-			// Reserved app controls — fall through to global keymap.
-		default:
-			_ = m.terminal.Write(terminal.EncodeKey(msg, m.terminal.Keypad()))
-			return nil
+			return nil, false
+		}
+		_ = m.terminal.Write(terminal.EncodeKey(msg, m.terminal.Keypad()))
+		return nil, true
+	}
+	return nil, false
+}
+
+// routeKey dispatches msg after modal keys have been handled. The terminal and
+// lazygit panes own the keyboard first, then CUA chords (Ctrl-C/X/V), then
+// editor/action routing.
+func (m *Model) routeKey(msg tea.KeyMsg) tea.Cmd {
+	if cmd, owned := m.paneKey(msg); owned {
+		return cmd
+	}
+
+	if action := cuaAction(msg); action != "" {
+		if cmd, ok := commands[action]; ok {
+			return cmd(m, m.activeEditor(), "")
 		}
 	}
 

@@ -101,9 +101,7 @@ func init() {
 	alias("close_buffer", "closeTab")
 	alias("next_buffer", "nextTab")
 	alias("open_file", "openFile")
-	alias("save_as", "togglePreview") // placeholder until saveAs command exists; will be overridden below
 	alias("global_search", "globalSearch")
-	alias("recent_files", "openFile") // placeholder; overridden below
 	alias("code_action", "codeAction")
 	alias("goto_definition", "goToDefinition")
 	alias("next_diagnostic", "nextDiagnostic")
@@ -158,12 +156,6 @@ func (m *Model) toggleComment(e *editor.Model) tea.Cmd {
 func (m *Model) key(msg tea.KeyMsg) tea.Cmd {
 	if m.keyDebug {
 		m.status = msg.String()
-	}
-	// CUA chords have global priority over every owner, including modals.
-	if action := cuaAction(msg); action != "" {
-		if cmd, ok := commands[action]; ok {
-			return cmd(m, m.activeEditor(), "")
-		}
 	}
 	if cmd, handled := m.modalKey(msg); handled {
 		return cmd
