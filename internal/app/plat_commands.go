@@ -159,11 +159,27 @@ func init() {
 	}
 }
 
+// gotoKeys is the second key of the goto prefix, shared by "g" in action mode
+// and Ctrl-G from any mode.
+var gotoKeys = map[string]string{"d": "goToDefinition", "o": "jump_back", "g": "lazygit"}
+
+func (m *Model) gotoKey(msg tea.KeyMsg, e *editor.Model) tea.Cmd {
+	if name, ok := gotoKeys[msg.String()]; ok {
+		if cmd, ok := commands[name]; ok {
+			return cmd(m, e, "")
+		}
+	}
+	return nil
+}
+
 // pendingAction handles a two-key prefix in action mode. It reports whether
 // the key was consumed and the resulting command, if any.
 func (m *Model) pendingAction(msg tea.KeyMsg, e *editor.Model) (bool, tea.Cmd) {
 	prefix := m.pending
 	m.pending = ""
+	if prefix == "g" {
+		return true, m.gotoKey(msg, e)
+	}
 	if prefix == "" || e == nil {
 		return prefix != "", nil
 	}
@@ -180,18 +196,6 @@ func (m *Model) pendingAction(msg tea.KeyMsg, e *editor.Model) (bool, tea.Cmd) {
 		if msg.Type == tea.KeyRunes && len(msg.Runes) == 1 {
 			if a, z, ok := e.Buf.InsideObject(e.Buf.Cursor, msg.Runes[0]); ok {
 				e.Buf.Select(a, z)
-			}
-		}
-		return true, nil
-	case "g":
-		switch msg.String() {
-		case "d":
-			if cmd, ok := commands["goToDefinition"]; ok {
-				return true, cmd(m, e, "")
-			}
-		case "o":
-			if cmd, ok := commands["jump_back"]; ok {
-				return true, cmd(m, e, "")
 			}
 		}
 		return true, nil

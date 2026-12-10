@@ -119,21 +119,7 @@ func (m *Model) routeKey(msg tea.KeyMsg) tea.Cmd {
 	// Ctrl-G second key: dispatch goto prefix actions from any mode.
 	if m.pending == "ctrl+g" {
 		m.pending = ""
-		switch msg.String() {
-		case "g":
-			if cmd, ok := commands["lazygit"]; ok {
-				return cmd(m, m.activeEditor(), "")
-			}
-		case "d":
-			if cmd, ok := commands["goToDefinition"]; ok {
-				return cmd(m, m.activeEditor(), "")
-			}
-		case "o":
-			if cmd, ok := commands["jump_back"]; ok {
-				return cmd(m, m.activeEditor(), "")
-			}
-		}
-		return nil
+		return m.gotoKey(msg, m.activeEditor())
 	}
 
 	// Esc routing (mode transitions, settings guard).
