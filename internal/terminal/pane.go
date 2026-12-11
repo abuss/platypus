@@ -2,8 +2,11 @@ package terminal
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"os/exec"
+	"slices"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -145,11 +148,76 @@ func (p *Pane) View(height int) string {
 		start := max(0, end-height)
 		return strings.Join(p.scrollback[start:end], "\n")
 	}
-	lines := strings.Split(strings.TrimRight(p.emu.String(), "\n"), "\n")
+	lines := strings.Split(strings.TrimRight(screen(p.emu), "\n"), "\n")
 	if len(lines) > height {
 		lines = lines[len(lines)-height:]
 	}
 	return strings.Join(lines, "\n")
+}
+
+// screen rebuilds the emulator screen with colours: vt10x's String() keeps
+// only the characters, which would throw away any theme a program paints.
+func screen(emu vt10x.Terminal) string {
+	cols, rows := emu.Size()
+	var b strings.Builder
+	for y := 0; y < rows; y++ {
+		before := vt10x.Glyph{FG: vt10x.DefaultFG, BG: vt10x.DefaultBG}
+		for x := 0; x < cols; x++ {
+			cell := emu.Cell(x, y)
+			if cell.Mode != before.Mode || cell.FG != before.FG || cell.BG != before.BG {
+				b.WriteString(sgr(cell))
+				before = cell
+			}
+			b.WriteRune(cell.Char)
+		}
+		b.WriteString("\x1b[0m\n")
+	}
+	return b.String()
+}
+
+// The mode bits mirror the order of vt10x's unexported glyph flags.
+const (
+	modeReverse = 1 << iota
+	modeUnderline
+	modeBold
+	modeGfx
+	modeItalic
+	modeBlink
+)
+
+func sgr(cell vt10x.Glyph) string {
+	codes := []string{"0"}
+	for _, attr := range []struct {
+		bit  int16
+		code string
+	}{{modeBold, "1"}, {modeItalic, "3"}, {modeUnderline, "4"}, {modeReverse, "7"}} {
+		if cell.Mode&attr.bit != 0 {
+			codes = append(codes, attr.code)
+		}
+	}
+	codes = append(codes, colorCode(cell.FG, true), colorCode(cell.BG, false))
+	return "\x1b[" + strings.Join(slices.DeleteFunc(codes, func(c string) bool { return c == "" }), ";") + "m"
+}
+
+// colorCode spells a vt10x colour as SGR parameters: ANSI < 16, xterm 256,
+// or packed truecolour above that; the vt10x defaults mean "terminal default".
+func colorCode(c vt10x.Color, fg bool) string {
+	base, bright, extended, trueColour := 30, 90, "38;5;%d", "38;2;%d;%d;%d"
+	if !fg {
+		base, bright, extended, trueColour = 40, 100, "48;5;%d", "48;2;%d;%d;%d"
+	}
+	switch {
+	case c == vt10x.DefaultFG || c == vt10x.DefaultBG:
+		return ""
+	case c < 8:
+		return strconv.Itoa(base + int(c))
+	case c < 16:
+		return strconv.Itoa(bright + int(c) - 8)
+	case c < 256:
+		return fmt.Sprintf(extended, int(c))
+	default:
+		return fmt.Sprintf(trueColour, c>>16&0xff, c>>8&0xff, c&0xff)
+	}
 }
 
 // Scroll moves through scrollback; positive values go back in time.

@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -23,6 +24,27 @@ func TestPaneRunsCommandAndShowsOutput(t *testing.T) {
 	}
 	if !strings.Contains(ansi.Strip(p.View(10)), "hello") {
 		t.Fatalf("screen:\n%s", p.View(10))
+	}
+}
+
+// TestPaneKeepsColours pins lazygit's theme survival: the emulator parses SGR
+// colours into cells, and the view must re-emit them instead of dropping them.
+func TestPaneKeepsColours(t *testing.T) {
+	p, err := New("cat", t.TempDir(), 80, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	if err := p.Write([]byte("\x1b[38;5;196mR\x1b[0m\r\n")); err != nil {
+		t.Fatal(err)
+	}
+	for range 50 {
+		p.Pump()
+		time.Sleep(10 * time.Millisecond)
+	}
+	view := p.View(10)
+	if !regexp.MustCompile(`\x1b\[[0-9;]*38;5;196m`).MatchString(view) {
+		t.Fatalf("coloured cells should keep their SGR codes, got %q", view)
 	}
 }
 
