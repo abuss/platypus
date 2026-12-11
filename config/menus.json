@@ -332,6 +332,10 @@
       "action": "showDiff"
     },
     {
+      "label": "Open lazygit",
+      "action": "lazygit"
+    },
+    {
       "label": "Markdown preview",
       "action": "togglePreview"
     },

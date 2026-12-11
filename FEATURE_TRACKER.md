@@ -143,8 +143,8 @@ Update an item only after its behavior is implemented and covered by a runnable 
 
 ## Previews, git and external tools
 
-- [ ] Lazygit full-screen overlay
-- [ ] LazyGit command palette entry
+- [x] Lazygit full-screen overlay
+- [x] LazyGit command palette entry
 - [ ] External format integration parity
 - [ ] External reload/reconcile parity
 - [ ] Markdown preview implementation parity

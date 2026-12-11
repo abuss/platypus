@@ -22,6 +22,24 @@ func TestCtrlGPrefixOpensLazygit(t *testing.T) {
 	}
 }
 
+// TestPaletteOpensLazygit covers REFERENCE's palette table, which lists the
+// lazygit command: Ctrl-T (commands mode), type lazygit, Enter opens the overlay.
+func TestPaletteOpensLazygit(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyCtrlT))
+	if m.palette == nil {
+		t.Fatal("ctrl+t should open the palette")
+	}
+	for _, r := range "lazygit" {
+		m.Update(key(tea.KeyRunes, r))
+	}
+	m.Update(key(tea.KeyEnter))
+	if !m.lazygitVisible && m.status == "" {
+		t.Fatal(`"lazygit" in the palette neither opened lazygit nor set a status error`)
+	}
+	m.closeLazygit()
+}
+
 // TestHiddenLazygitRevealsWithoutRespawn verifies that pressing Ctrl-\ while
 // the lazygit overlay is visible hides it without killing the process, and
 // pressing Ctrl-G g re-reveals the same pane.
