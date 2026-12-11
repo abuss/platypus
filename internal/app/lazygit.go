@@ -41,15 +41,34 @@ func (m *Model) closeLazygit() {
 	m.lazygitVisible = false
 }
 
-// pumpLazygit reads output from the lazygit pane and auto-closes when it exits.
-func (m *Model) pumpLazygit() {
+// paneOutputMsg wakes the app when a pane has produced output.
+type paneOutputMsg struct{}
+
+// pumpLazygit reads output from the lazygit pane, auto-closes when it exits,
+// and returns a wake-up for output still on its way. Hidden lazygit keeps
+// running and is pumped too, so its exit is noticed.
+func (m *Model) pumpLazygit() tea.Cmd {
 	if m.lazygitPane == nil {
-		return
+		return nil
 	}
 	_ = m.lazygitPane.Pump()
 	if !m.lazygitPane.Alive() {
 		m.lazygitPane = nil
 		m.lazygitVisible = false
+		return nil
+	}
+	return wakeFor(m.lazygitPane)
+}
+
+// wakeFor completes when the pane writes output or dies, so panes repaint
+// without waiting for the next user event.
+func wakeFor(p *terminal.Pane) tea.Cmd {
+	return func() tea.Msg {
+		select {
+		case <-p.Notify():
+		case <-p.Done():
+		}
+		return paneOutputMsg{}
 	}
 }
 

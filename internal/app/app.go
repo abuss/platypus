@@ -428,18 +428,26 @@ func (m *Model) Init() tea.Cmd {
 	return tea.Batch(m.startup, m.refreshGit(), m.watcher.Wait(), m.checkForUpdate())
 }
 
-func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+// pumpPanes draws pane output that is ready now and schedules wake-ups for
+// output still on its way, so panes repaint without waiting for a keypress.
+func (m *Model) pumpPanes() tea.Cmd {
+	wakes := []tea.Cmd{m.pumpLazygit()}
 	if m.terminalVisible && m.terminal != nil {
 		_ = m.terminal.Pump()
+		wakes = append(wakes, wakeFor(m.terminal))
 	}
-	m.pumpLazygit()
+	return tea.Batch(wakes...)
+}
+
+func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	wake := m.pumpPanes()
 	cmd := tea.Batch(m.update(msg), m.showActiveViewer())
 	m.pinEditedPreview()
 	m.lsp.Sync(m.tabs.Editors)
 	m.followActiveTab()
 	m.watcher.Watch(append(m.tree.OpenDirs(), m.gitDirs...))
 	m.offerUpdate()
-	return m, tea.Batch(cmd, m.highlightActive())
+	return m, tea.Batch(cmd, m.highlightActive(), wake)
 }
 
 func (m *Model) highlightActive() tea.Cmd {

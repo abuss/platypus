@@ -63,6 +63,39 @@ func TestTerminalResizeAndScroll(t *testing.T) {
 	}
 }
 
+// TestShellPaneRepaintsWithoutAnotherKeypress pins the latency fix: pane
+// output must reach the screen without waiting for the next user event.
+func TestShellPaneRepaintsWithoutAnotherKeypress(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyCtrlBackslash))
+	defer m.terminal.Close()
+	// The leading CRs discard the stray echo of the pane's kitty-protocol
+	// push, which lands in the shell's line buffer. Quoting keeps the PTY
+	// echo of the command from ever containing the marker.
+	if err := m.terminal.Write([]byte("\r\nprintf 'PO''NG\\n'\r\n")); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if strings.Contains(ansi.Strip(m.View()), "PONG") {
+			return
+		}
+		wake := m.pumpPanes()
+		if wake == nil {
+			t.Fatal("app must schedule a wake-up while a pane can produce output")
+		}
+		woken := make(chan tea.Msg, 1)
+		go func() { woken <- wake() }()
+		select {
+		case msg := <-woken:
+			m.Update(msg)
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+	t.Fatalf("PONG never reached the screen without a keypress:\n%s", m.View())
+}
+
 func TestCloseClosesTerminal(t *testing.T) {
 	m, _, _ := setup(t)
 	m.Update(key(tea.KeyEsc))

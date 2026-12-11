@@ -48,6 +48,25 @@ func TestPaneKeepsColours(t *testing.T) {
 	}
 }
 
+// TestPaneNotifiesOnOutput pins the wake-up signal: after the pane writes
+// output, Notify must unblock so the app repaints without waiting for the
+// next user event.
+func TestPaneNotifiesOnOutput(t *testing.T) {
+	p, err := New("cat", t.TempDir(), 80, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer p.Close()
+	if err := p.Write([]byte("hi\r\n")); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-p.Notify():
+	case <-time.After(2 * time.Second):
+		t.Fatal("no notification after the pane produced output")
+	}
+}
+
 func TestScrollbackIsCapped(t *testing.T) {
 	p, err := New("sh", t.TempDir(), 80, 10)
 	if err != nil {

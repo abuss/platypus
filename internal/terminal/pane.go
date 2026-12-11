@@ -24,6 +24,7 @@ type Pane struct {
 	master     *os.File
 	emu        vt10x.Terminal
 	output     chan []byte
+	notified   chan struct{}
 	writes     chan []byte
 	done       chan struct{}
 	closing    chan struct{}
@@ -46,7 +47,8 @@ func New(program, cwd string, cols, rows int) (*Pane, error) {
 	p := &Pane{
 		cmd: cmd, master: master, emu: vt10x.New(vt10x.WithSize(cols, rows)),
 		output: make(chan []byte, 8), writes: make(chan []byte, 64),
-		done: make(chan struct{}), closing: make(chan struct{}),
+		notified: make(chan struct{}, 1),
+		done:     make(chan struct{}), closing: make(chan struct{}),
 	}
 	go p.read()
 	go p.writeLoop()
@@ -73,6 +75,7 @@ func (p *Pane) read() {
 			chunk := append([]byte(nil), buf[:n]...)
 			select {
 			case p.output <- chunk:
+				p.notify()
 			case <-p.closing:
 				return
 			}
@@ -96,6 +99,20 @@ func (p *Pane) Write(input []byte) error {
 		return nil
 	case <-p.closing:
 		return os.ErrClosed
+	}
+}
+
+// Notify signals when new output is waiting in the pane, so the app can
+// repaint without waiting for the next user event. The signal is sticky.
+func (p *Pane) Notify() <-chan struct{} { return p.notified }
+
+// Done signals when the pane's process is gone, so wake-ups cannot leak.
+func (p *Pane) Done() <-chan struct{} { return p.done }
+
+func (p *Pane) notify() {
+	select {
+	case p.notified <- struct{}{}:
+	default:
 	}
 }
 
