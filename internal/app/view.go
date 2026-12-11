@@ -17,6 +17,9 @@ func (m *Model) View() string {
 	if m.w == 0 {
 		return ""
 	}
+	if m.lazygitVisible && m.lazygitPane != nil {
+		return m.lazygitView()
+	}
 	bodyH := m.bodyHeight()
 	sidebar := lipgloss.NewStyle().
 		Width(m.sidebarWidth()).Height(bodyH).MaxHeight(bodyH).PaddingLeft(sidebarPadding).
@@ -64,15 +67,18 @@ func (m *Model) withOverlay(screen string) string {
 	}
 }
 
+// lazygitView fills the entire window with the overlay, menu bar and status
+// bar included: lazygit paints its own chrome.
+func (m *Model) lazygitView() string {
+	if m.lazygitCols != m.w || m.lazygitRows != m.h {
+		m.lazygitPane.Resize(m.w, m.h)
+		m.lazygitCols, m.lazygitRows = m.w, m.h
+	}
+	return m.lazygitPane.View(m.h)
+}
+
 func (m *Model) mainView(bodyH int) string {
 	width := m.w - m.editorX()
-	if m.lazygitVisible && m.lazygitPane != nil {
-		if m.lazygitCols != width || m.lazygitRows != bodyH {
-			m.lazygitPane.Resize(width, bodyH)
-			m.lazygitCols, m.lazygitRows = width, bodyH
-		}
-		return lipgloss.NewStyle().Width(width).Height(bodyH).MaxHeight(bodyH).Render(m.lazygitPane.View(bodyH))
-	}
 	if m.terminalVisible && m.terminal != nil {
 		height := max(3, min(m.terminalHeight, bodyH-3))
 		if m.terminalCols != width || m.terminalRows != height {

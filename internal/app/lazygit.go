@@ -21,7 +21,7 @@ func (m *Model) openLazygit() error {
 		return err
 	}
 	cols := max(80, m.w)
-	rows := max(10, m.bodyHeight())
+	rows := max(10, m.h)
 	p, err := terminal.New("lazygit", m.tree.Root, cols, rows)
 	if err != nil {
 		return err

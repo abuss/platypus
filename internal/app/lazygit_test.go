@@ -40,6 +40,21 @@ func TestPaletteOpensLazygit(t *testing.T) {
 	m.closeLazygit()
 }
 
+// TestLazygitCoversWholeWindow pins the overlay to the entire screen: the
+// pane must be sized to the full window, not the editor body.
+func TestLazygitCoversWholeWindow(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(tea.WindowSizeMsg{Width: 120, Height: 32})
+	if err := m.openLazygit(); err != nil {
+		t.Skip("lazygit not on PATH:", err)
+	}
+	defer m.closeLazygit()
+	m.View()
+	if m.lazygitCols != 120 || m.lazygitRows != 32 {
+		t.Fatalf("lazygit sized %dx%d, want the whole 120x32 window", m.lazygitCols, m.lazygitRows)
+	}
+}
+
 // TestHiddenLazygitRevealsWithoutRespawn verifies that pressing Ctrl-\ while
 // the lazygit overlay is visible hides it without killing the process, and
 // pressing Ctrl-G g re-reveals the same pane.
