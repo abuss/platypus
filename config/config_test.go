@@ -39,6 +39,27 @@ func TestUserFilesOverrideOnlyWhatTheyMention(t *testing.T) {
 	}
 }
 
+// An old config file can spell a section as null (an editor from before this
+// port writes it that way). Dropping the section's defaults loses every binding
+// in it, which showed up as Action mode doing nothing at all.
+func TestNullSectionKeepsTheDefaults(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "keymap.json"), []byte(`{"global": {"ctrl+q": "quit"}, "action": null, "edit": null}`), 0o644)
+	c, err := Load(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Keymap.Action[":"] != "commandMode" {
+		t.Fatalf(`"action": null should keep the default bindings, got %v`, c.Keymap.Action)
+	}
+	if c.Keymap.Edit == nil || len(c.Keymap.Edit) != len(Default().Keymap.Edit) {
+		t.Fatalf(`"edit": null should keep the default bindings, got %v`, c.Keymap.Edit)
+	}
+	if c.Keymap.Global["ctrl+q"] != "quit" {
+		t.Fatalf("the keys a user file does name should still apply, got %v", c.Keymap.Global)
+	}
+}
+
 func TestBrokenUserFileNamesTheFile(t *testing.T) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "keymap.json"), []byte(`{oops`), 0o644)

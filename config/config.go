@@ -1,6 +1,7 @@
 package config
 
 import (
+	"bytes"
 	"embed"
 	"encoding/json"
 	"errors"
@@ -310,10 +311,41 @@ func loadUserOverride(userDir, name string, target any) error {
 }
 
 func decode(source string, data []byte, target any) error {
-	if err := json.Unmarshal(data, target); err != nil {
+	if err := json.Unmarshal(keepNonNull(data), target); err != nil {
 		return fmt.Errorf("%s: %w", source, err)
 	}
 	return nil
+}
+
+// keepNonNull drops keys spelled null, which otherwise replace a section's
+// defaults with nothing: an old config file's "action": null silently disabled
+// every Action mode key.
+func keepNonNull(data []byte) []byte {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(data, &fields); err != nil {
+		return data
+	}
+	dropped := false
+	for name, raw := range fields {
+		trimmed := bytes.TrimSpace(raw)
+		if string(trimmed) == "null" {
+			delete(fields, name)
+			dropped = true
+			continue
+		}
+		if nested := keepNonNull(trimmed); !bytes.Equal(nested, trimmed) {
+			fields[name] = nested
+			dropped = true
+		}
+	}
+	if !dropped {
+		return data
+	}
+	kept, err := json.Marshal(fields)
+	if err != nil {
+		return data
+	}
+	return kept
 }
 
 func SaveSettings(userDir string, s Settings) error { return save(userDir, "settings.json", s) }
