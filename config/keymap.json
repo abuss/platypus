@@ -26,8 +26,6 @@
     "alt+s": "settings",
     "ctrl+n": "newBuffer",
     "ctrl+\\": "toggleTerminal",
-    "ctrl+<": "documentStart",
-    "ctrl+>": "documentEnd",
     "ctrl+g": "ctrlGPrefix",
     "ctrl+_": "toggleComment"
   },

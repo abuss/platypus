@@ -67,8 +67,8 @@ plat                     # no args: recent-files picker if history exists, else 
 | `Ctrl-Q` | quit (dirty count; SAVE ALL / DISCARD ALL / CANCEL) |
 | `Ctrl-Z` / `Ctrl-Y` | undo / redo |
 | `Ctrl-C` / `Ctrl-X` / `Ctrl-V` | copy / cut / paste (CUA; `Ctrl-C` is deliberately **not** quit) |
-| `Ctrl-W` / `Ctrl-Shift-W` | word forward / word back (`Ctrl-Shift-W` needs a kitty-protocol terminal) |
-| `Ctrl-F` / `Ctrl-Shift-F` | find prompt / global workspace search (`Ctrl-Shift-F` needs kitty; legacy sends plain `Ctrl-F`) |
+| `Ctrl-W` / `Ctrl-Shift-W` | word forward / word back (`Ctrl-Shift-W` needs the kitty protocol platypus does not negotiate — see below) |
+| `Ctrl-F` / `Ctrl-Shift-F` | find prompt / global workspace search (`Ctrl-Shift-F` needs the kitty protocol; `Alt-F` does the same without it) |
 | `Ctrl-P` | fuzzy file picker (whole-tree lookup) |
 | `Ctrl-B` | tree sidebar (toggle; browse lazily) |
 | `Ctrl-T` | command palette |
@@ -77,8 +77,8 @@ plat                     # no args: recent-files picker if history exists, else 
 | `Ctrl-Space` (or `Ctrl-@`) | LSP completion menu |
 | `Ctrl-]` | LSP goto definition (kitty spelling; legacy terminals: `Ctrl-5` — both map from byte `0x1d`) |
 | `Ctrl-\` | toggle embedded terminal pane |
-| `Ctrl-<` / `Ctrl->` | buffer start / buffer end (kitty-protocol terminals; some terminals report the `Ctrl-4`/`Ctrl-6` spellings for the same chords) |
-| `Ctrl-.` | LSP code actions (kitty-protocol terminals only; on legacy terminals the byte means buffer-end — use `:codeaction` or the palette) |
+| `Ctrl-Home` / `Ctrl-End` | buffer start / buffer end (**Edit mode**; `Fn`+`Ctrl`+`←`/`→` on a laptop) |
+| `Ctrl-.` | LSP code actions — needs the kitty protocol, which platypus does not negotiate: use `:codeaction` or the palette |
 | `Ctrl-A` / `Ctrl-E` | line start / line end (**Edit mode** only, like readline) |
 
 ### Alt chords
@@ -103,6 +103,7 @@ plat                     # no args: recent-files picker if history exists, else 
 | `Enter` / `Tab` / `Backspace` / `Delete` | newline / indent / backspace / delete |
 | `←↑↓→` | move; hold `Shift` to extend the selection |
 | `Home` / `End` | line start / end (`Shift` extends) |
+| `Ctrl-Home` / `Ctrl-End` | buffer start / buffer end |
 | `PageUp` / `PageDown` | page (Shift extends) |
 | `Esc` | enter Action mode |
 
@@ -213,14 +214,22 @@ feature notes ("Lazygit overlay").
 
 ### kitty-protocol vs legacy terminals
 
-Shift-modified Ctrl chords (`Ctrl-Shift-W`, `Ctrl-Shift-F`) and `Ctrl-.`
-(code actions) need a kitty-protocol terminal (kitty, foot, WezTerm,
-Ghostty). Legacy terminals send the same byte as the unshifted chord, so
-buffer-end there is `Ctrl-.`, and the byte for `Ctrl-,` is byte-identical
-to `Ctrl-\` (0x1c) — on legacy terminals it is the terminal-pane toggle,
-never buffer navigation. `Ctrl-]` arrives as `Ctrl-5` on legacy terminals.
-`key_debug = true` echoes raw key events in the status bar to triage what
-your terminal actually sends.
+Platypus never negotiates the kitty keyboard protocol: bubbletea v1 has no
+CSI-u parser, so every key sent in that mode would be dropped (arrows, Enter
+and Esc included). Chords with no legacy encoding therefore never arrive:
+`Ctrl-Shift-W`, `Ctrl-Shift-F`, `Ctrl-.` (code actions) and `Ctrl-<` / `Ctrl->`.
+Their working routes:
+
+| Chord | Route without the protocol |
+|---|---|
+| word back | Action mode `b` |
+| global workspace search | `Alt-F` |
+| LSP code actions | `:codeaction` or the palette |
+| buffer start / end | `Ctrl-Home` / `Ctrl-End` |
+
+`Ctrl-]` arrives as `Ctrl-5` on legacy terminals; byte `0x1e` shows up as
+`ctrl+^` and is unbound. `key_debug = true` echoes raw key events in the
+status bar to triage what your terminal actually sends.
 
 ---
 
@@ -589,8 +598,8 @@ status error, no pane. Remappable/unbindable via `[keys]` name `lazygit`.
 ### Suspend
 
 `Ctrl-O` (or legacy action-mode `!`) stops plat, hands the real terminal to
-your shell; `fg` resumes (re-enters alt-screen, repaints, re-announces the
-kitty keyboard flags).
+your shell; `fg` resumes (re-enters alt-screen and repaints; the kitty
+keyboard protocol is never re-announced, since nothing decodes CSI-u input).
 
 ### Syntax highlighting
 

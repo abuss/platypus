@@ -25,8 +25,6 @@ var canonicalGlobal = map[string]string{
 	"ctrl+@":       "complete",
 	"ctrl+]":       "goToDefinition",
 	"ctrl+\\":      "toggleTerminal",
-	"ctrl+<":       "documentStart",
-	"ctrl+>":       "documentEnd",
 	"ctrl+c":       "copy",
 	"ctrl+x":       "cut",
 	"ctrl+v":       "paste",
@@ -103,6 +101,18 @@ func TestEditModeOnlyBindingsStayOutOfGlobal(t *testing.T) {
 		}
 		if bound := km.Global[key]; bound != "" {
 			t.Errorf("global must not bind %q (got %q)", key, bound)
+		}
+	}
+}
+
+// Ctrl-< and Ctrl-> are Ctrl+Shift+, and Ctrl+Shift+.: no legacy encoding
+// exists and platypus does not negotiate the kitty protocol, so the chords can
+// never arrive. Buffer start/end live on Ctrl+Home/Ctrl+End instead.
+func TestChordsWithNoLegacyEncodingStayUnbound(t *testing.T) {
+	km := Default().Keymap
+	for _, key := range []string{"ctrl+<", "ctrl+>"} {
+		if bound := km.Global[key]; bound != "" {
+			t.Errorf("global binds %q = %q, but the chord can never reach platypus", key, bound)
 		}
 	}
 }

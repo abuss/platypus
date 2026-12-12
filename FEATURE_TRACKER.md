@@ -38,8 +38,8 @@ Update an item only after its behavior is implemented and covered by a runnable 
 - [x] Suspend-to-shell hook
 - [x] Bracketed paste
 - [ ] Kitty keyboard protocol: CSI-u keys are not decoded, so platypus does
-      not request the protocol; kitty-only chords fall back to the legacy
-      spellings the REFERENCE documents
+      not request the protocol; chords with no legacy encoding (Ctrl-Shift-W,
+      Ctrl-Shift-F, Ctrl-. code actions, Ctrl-< / Ctrl->) never arrive
 - [x] Edit mode as the default typing state
 - [x] Esc toggles Edit/Action mode
 - [x] CUA copy/cut/paste in every mode
