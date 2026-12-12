@@ -312,6 +312,7 @@ const (
 	regionTree
 	regionTabBar
 	regionEditor
+	regionTerminal
 	regionEmpty
 	regionGap
 	regionEchoLine
@@ -330,7 +331,7 @@ func (m *Model) regionAt(x, y int) region {
 	case y < bodyTop, y >= m.h-1-footerGap-1:
 		return regionEmpty
 	}
-	return m.bodyRegion(x)
+	return m.bodyRegion(x, y)
 }
 
 func (m *Model) onGap(x, y int) bool {
@@ -344,14 +345,27 @@ func (m *Model) topRegion(x int) region {
 	return regionMenuBar
 }
 
-func (m *Model) bodyRegion(x int) region {
+func (m *Model) bodyRegion(x, y int) region {
 	switch {
 	case x < m.editorX():
 		return regionTree
+	case m.inTerminalPane(y):
+		return regionTerminal
 	case m.activeEditor() != nil:
 		return regionEditor
 	}
 	return regionEmpty
+}
+
+// inTerminalPane reports whether the terminal pane paints the given point.
+// The lazygit overlay covers the whole window, so the pane is off-screen then.
+func (m *Model) inTerminalPane(y int) bool {
+	if m.lazygitVisible {
+		return false
+	}
+	bodyH := m.bodyHeight()
+	paneH := m.terminalPaneHeight(bodyH)
+	return paneH > 0 && y >= bodyTop+bodyH-paneH
 }
 
 func (m *Model) isDefinitionClick(msg tea.MouseMsg) bool {
@@ -505,6 +519,10 @@ func (m *Model) routeMouse(where region, msg tea.MouseMsg, pending string) tea.C
 			return m.previewMouse(p, msg)
 		}
 		return m.editorMouse(m.activeEditor(), msg)
+	case regionTerminal:
+		if ui.IsWheel(msg) {
+			m.terminal.Scroll(-ui.WheelDelta(msg))
+		}
 	}
 	return nil
 }

@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"platypus/internal/buffer"
+
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
@@ -153,6 +155,45 @@ func TestShellRunsCommandsTypedAfterOpening(t *testing.T) {
 
 // TestEditorHidesCursorWhileTerminalOwnsKeys pins that the editor above the
 // pane stops drawing its cursor once the terminal pane owns the keyboard.
+func TestMouseOverTerminalPaneLeavesTheEditorAlone(t *testing.T) {
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	e := m.activeEditor()
+	e.GoTo(buffer.Pos{Row: 0, Col: 0})
+	m.Update(key(tea.KeyCtrlBackslash))
+	defer m.terminal.Close()
+	m.Update(mouseAt(m.editorX()+5, m.h-footerGap-3, tea.MouseActionPress, tea.MouseButtonLeft))
+	if pos := e.Buf.Cursor; pos != (buffer.Pos{Row: 0, Col: 0}) {
+		t.Fatalf("mouse over the terminal pane drove the editor: %v", pos)
+	}
+}
+
+func TestWheelOverTerminalPaneScrollsItsScrollback(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyCtrlBackslash))
+	defer m.terminal.Close()
+	_ = m.terminal.Write([]byte("for i in {1..30}; do printf 'l%d\\n' $i; done\r"))
+	for range 100 {
+		m.terminal.Pump()
+		if m.terminal.Scrollback() >= 30 {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if m.terminal.Scrollback() < 30 {
+		t.Fatalf("scrollback %d, want 30", m.terminal.Scrollback())
+	}
+	y := m.h - footerGap - 3
+	m.Update(mouseAt(m.editorX()+5, y, tea.MouseActionPress, tea.MouseButtonWheelUp))
+	if m.terminal.ScrollPos() <= 0 {
+		t.Fatalf("wheel up did not scroll the pane back (pos %d)", m.terminal.ScrollPos())
+	}
+	m.Update(mouseAt(m.editorX()+5, y, tea.MouseActionPress, tea.MouseButtonWheelDown))
+	if m.terminal.ScrollPos() != 0 {
+		t.Fatalf("wheel down did not return to the live screen (pos %d)", m.terminal.ScrollPos())
+	}
+}
+
 func TestEditorHidesCursorWhileTerminalOwnsKeys(t *testing.T) {
 	lipgloss.SetColorProfile(termenv.TrueColor)
 	defer lipgloss.SetColorProfile(termenv.Ascii)
