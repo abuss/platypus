@@ -45,7 +45,7 @@ func run() error {
 	}
 	m.TrackRecents(recent.Path())
 	if len(os.Args) < 2 {
-		m.OpenRecentsOnStart()
+		m.NoArgsStart()
 	}
 	defer m.Close()
 	m.SetVersion(version)

@@ -52,7 +52,7 @@ func TestRecentListCappedAndNoArgOpensPicker(t *testing.T) {
 	reloaded := New(dir, &fakeClip{}, config.Default())
 	reloaded.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	reloaded.TrackRecents(store)
-	reloaded.OpenRecentsOnStart()
+	reloaded.NoArgsStart()
 	if !strings.Contains(screenText(reloaded), "f26.go") {
 		t.Errorf("starting without arguments does not offer the recent files:\n%s", screenText(reloaded))
 	}
@@ -60,10 +60,28 @@ func TestRecentListCappedAndNoArgOpensPicker(t *testing.T) {
 	empty := New(t.TempDir(), &fakeClip{}, config.Default())
 	empty.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	empty.TrackRecents(filepath.Join(t.TempDir(), "nothing", "recent.json"))
-	empty.OpenRecentsOnStart()
+	empty.NoArgsStart()
 	if empty.palette != nil {
 		t.Errorf("starting without history opened a picker:\n%s", screenText(empty))
 	}
+}
+
+// TestNoArgsStartLeavesTheTreeClosed pins REFERENCE's no-args startup: the
+// recent-files picker when history exists, else the empty state — browsing a
+// tree is what the <dir> argument is for, not the default view.
+func TestNoArgsStartLeavesTheTreeClosed(t *testing.T) {
+	m, _, _ := setup(t)
+	if !m.sidebarVisible {
+		t.Fatal("precondition: the tree starts open")
+	}
+	m.NoArgsStart()
+	if m.sidebarVisible {
+		t.Fatalf("no-args start left the tree open:\n%s", screenText(m))
+	}
+	if m.palette != nil {
+		t.Fatal("no history should not open the picker")
+	}
+	_ = m.View()
 }
 
 func TestRecentFilesAreStoredOnceAndCanonically(t *testing.T) {

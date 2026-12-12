@@ -429,8 +429,13 @@ func (m *Model) TrackRecents(path string) {
 	}
 }
 
-// OpenRecentsOnStart offers the recent files when the app started without one.
-func (m *Model) OpenRecentsOnStart() {
+// NoArgsStart applies REFERENCE's no-args startup: the tree sidebar stays
+// closed and the recent files are offered when history exists, else the
+// empty state — browsing a tree is what the <dir> argument is for.
+func (m *Model) NoArgsStart() {
+	if m.sidebarVisible {
+		m.toggleTreeFocus()
+	}
 	if len(m.recent) > 0 {
 		m.startup = m.openRecentPalette()
 	}
