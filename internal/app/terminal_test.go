@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -9,6 +10,27 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 )
+
+func TestTerminalPaneTakesSpaceFromAnOpenEditor(t *testing.T) {
+	m, dir, _ := setup(t)
+	os.WriteFile(filepath.Join(dir, "big.txt"), []byte(strings.Repeat("line\n", 30)), 0o644)
+	m.OpenOnStart(filepath.Join(dir, "big.txt"))
+	rows := func() int { return strings.Count(ansi.Strip(m.View()), "│ line") }
+
+	if got := rows(); got != m.bodyHeight() {
+		t.Fatalf("editor rows before toggle = %d, want %d", got, m.bodyHeight())
+	}
+	m.Update(key(tea.KeyCtrlBackslash))
+	defer m.terminal.Close()
+	paneRows := max(3, min(m.terminalHeight, m.bodyHeight()-3))
+	if got, want := rows(), m.bodyHeight()-paneRows-1; got != want {
+		t.Fatalf("editor rows with the pane open = %d, want %d", got, want)
+	}
+	m.Update(key(tea.KeyCtrlBackslash))
+	if got := rows(); got != m.bodyHeight() {
+		t.Fatalf("editor rows after hiding the pane = %d, want %d", got, m.bodyHeight())
+	}
+}
 
 func TestToggleTerminalPreservesProcessAndScrollback(t *testing.T) {
 	m, _, _ := setup(t)

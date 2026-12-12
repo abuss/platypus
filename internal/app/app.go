@@ -221,10 +221,22 @@ func (m *Model) setFocus(f focus) {
 	m.focus = f
 }
 
+func (m *Model) terminalPaneHeight(bodyH int) int {
+	if !m.terminalVisible || m.terminal == nil {
+		return 0
+	}
+	return max(3, min(m.terminalHeight, bodyH-3))
+}
+
 func (m *Model) resize() {
 	m.tree.SetSize(m.sidebarWidth()-sidebarPadding, m.bodyHeight()-sidebarHeaderHeight)
+	bodyH := m.bodyHeight()
+	editorH := bodyH
+	if paneH := m.terminalPaneHeight(bodyH); paneH > 0 {
+		editorH = max(1, bodyH-paneH-1)
+	}
 	for _, t := range m.tabs.Editors {
-		t.SetSize(m.w-m.editorX(), m.bodyHeight())
+		t.SetSize(m.w-m.editorX(), editorH)
 	}
 }
 

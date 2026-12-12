@@ -134,12 +134,14 @@ func init() {
 		}
 		m.terminalVisible = !m.terminalVisible
 		m.terminalCols, m.terminalRows = 0, 0
+		m.resize()
 		return nil
 	}
 	resize := func(delta int) command {
 		return func(m *Model, _ *editor.Model, _ string) tea.Cmd {
 			m.terminalHeight = max(3, min(m.terminalHeight+delta, max(3, m.bodyHeight()-2)))
 			m.terminalCols, m.terminalRows = 0, 0
+			m.resize()
 			return nil
 		}
 	}

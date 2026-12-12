@@ -79,8 +79,7 @@ func (m *Model) lazygitView() string {
 
 func (m *Model) mainView(bodyH int) string {
 	width := m.w - m.editorX()
-	if m.terminalVisible && m.terminal != nil {
-		height := max(3, min(m.terminalHeight, bodyH-3))
+	if height := m.terminalPaneHeight(bodyH); height > 0 {
 		if m.terminalCols != width || m.terminalRows != height {
 			m.terminal.Resize(width, height)
 			m.terminalCols, m.terminalRows = width, height
