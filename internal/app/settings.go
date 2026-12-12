@@ -7,6 +7,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 
 	"platypus/config"
+	"platypus/internal/app/menubar"
 	"platypus/internal/editor"
 	"platypus/internal/media"
 	"platypus/internal/settings"
@@ -96,6 +97,7 @@ func (m *Model) applySettings(s config.Settings) {
 	}
 	m.tree.ShowHidden, m.tree.ShowIgnored = s.ShowHiddenFiles, s.ShowIgnored
 	m.tree.Refresh()
+	m.menuBar = menubar.New(menuTitles(m.cfg))
 	m.resize()
 	m.saveSettings(s)
 }

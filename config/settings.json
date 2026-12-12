@@ -2,6 +2,7 @@
   "tabWidth": 4,
   "wordWrap": true,
   "lineNumbers": true,
+  "menuBar": true,
   "formatOnSave": true,
   "formatOnType": true,
   "suggestions": "typing",

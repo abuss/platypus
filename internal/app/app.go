@@ -562,7 +562,12 @@ func (m *Model) followActiveTab() {
 	m.tree.Reveal(e.Path)
 }
 
+// menuTitles is empty when the menu bar is hidden: the tabs then start at the
+// left edge and the narrowest explorer is just wide enough for the palette button.
 func menuTitles(cfg *config.Config) []string {
+	if !cfg.Settings.MenuBar {
+		return nil
+	}
 	titles := make([]string, len(cfg.Menus.MenuBar))
 	for i, menu := range cfg.Menus.MenuBar {
 		titles[i] = menu.Title

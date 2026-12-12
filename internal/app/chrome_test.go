@@ -86,6 +86,23 @@ func TestTabsShareTheHeaderRowWithTheMenus(t *testing.T) {
 	}
 }
 
+func TestHidingTheMenuBarMovesTabsToTheLeft(t *testing.T) {
+	shown := openTwoTabs(t)
+	hidden := openTwoTabs(t)
+	s := hidden.cfg.Settings
+	s.MenuBar = false
+	hidden.applySettings(s)
+	before, after := screenLines(shown)[0], screenLines(hidden)[0]
+	for _, title := range []string{"File", "Edit", "View", "Go"} {
+		if strings.Contains(after, title) {
+			t.Errorf("hidden header %q still shows %s", after, title)
+		}
+	}
+	if !strings.Contains(after, "a.txt") || strings.Index(after, "a.txt") >= strings.Index(before, "a.txt") {
+		t.Fatalf("tabs should start further left: %q then %q", after, before)
+	}
+}
+
 func TestDraggingTheGapResizesTheSidebar(t *testing.T) {
 	m := openA(t)
 	m.cfg.Dir = t.TempDir()

@@ -38,9 +38,11 @@ type Settings struct {
 	// SuggestFileWords is when the file's words are offered: "always", "fallback" or "off".
 	SuggestFileWords string `json:"fileWords"`
 	// LineNumbers shows the line number gutter.
-	LineNumbers   bool      `json:"lineNumbers"`
-	ArgumentHints bool      `json:"argumentHints"`
-	StatusBar     StatusBar `json:"statusBar"`
+	LineNumbers   bool `json:"lineNumbers"`
+	ArgumentHints bool `json:"argumentHints"`
+	// MenuBar shows the File/Edit/View/Go titles in the top row.
+	MenuBar   bool      `json:"menuBar"`
+	StatusBar StatusBar `json:"statusBar"`
 }
 
 type StatusBar struct {
