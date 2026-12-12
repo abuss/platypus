@@ -111,7 +111,7 @@ func (m *Model) editorArea(e *editor.Model, width, height int) string {
 	}
 	_, cursorRow := e.CursorScreen()
 	e.Ghost = m.ghostText(e)
-	return ui.FadeRows(e.View(m.focus != focusTree), e.HiddenAbove(), e.HiddenBelow(), cursorRow)
+	return ui.FadeRows(e.View(m.focus != focusTree && !m.terminalVisible), e.HiddenAbove(), e.HiddenBelow(), cursorRow)
 }
 
 // echoView renders the last (echo) row.

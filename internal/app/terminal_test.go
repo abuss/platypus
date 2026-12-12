@@ -8,7 +8,9 @@ import (
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
+	"github.com/muesli/termenv"
 )
 
 func TestTerminalPaneTakesSpaceFromAnOpenEditor(t *testing.T) {
@@ -92,10 +94,8 @@ func TestShellPaneRepaintsWithoutAnotherKeypress(t *testing.T) {
 	m.Update(key(tea.KeyEsc))
 	m.Update(key(tea.KeyCtrlBackslash))
 	defer m.terminal.Close()
-	// The leading CRs discard the stray echo of the pane's kitty-protocol
-	// push, which lands in the shell's line buffer. Quoting keeps the PTY
-	// echo of the command from ever containing the marker.
-	if err := m.terminal.Write([]byte("\r\nprintf 'PO''NG\\n'\r\n")); err != nil {
+	// Quoting keeps the PTY echo of the command from ever containing the marker.
+	if err := m.terminal.Write([]byte("printf 'PO''NG\\n'\r\n")); err != nil {
 		t.Fatal(err)
 	}
 	deadline := time.Now().Add(5 * time.Second)
@@ -116,6 +116,57 @@ func TestShellPaneRepaintsWithoutAnotherKeypress(t *testing.T) {
 		}
 	}
 	t.Fatalf("PONG never reached the screen without a keypress:\n%s", m.View())
+}
+
+// TestShellRunsCommandsTypedAfterOpening pins that opening the pane leaves the
+// shell's input line clean: a command typed right after Ctrl-\ must run, not be
+// corrupted by leftover protocol bytes.
+func TestShellRunsCommandsTypedAfterOpening(t *testing.T) {
+	m, _, _ := setup(t)
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyCtrlBackslash))
+	defer m.terminal.Close()
+	// Quoting keeps the PTY echo of the command from ever containing the marker,
+	// so PONG on screen can only be the command's real output.
+	if err := m.terminal.Write([]byte("printf 'PO''NG\\n'\r")); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		if strings.Contains(ansi.Strip(m.View()), "PONG") {
+			return
+		}
+		wake := m.pumpPanes()
+		if wake == nil {
+			t.Fatal("app must schedule a wake-up while a pane can produce output")
+		}
+		woken := make(chan tea.Msg, 1)
+		go func() { woken <- wake() }()
+		select {
+		case msg := <-woken:
+			m.Update(msg)
+		case <-time.After(500 * time.Millisecond):
+		}
+	}
+	t.Fatalf("the first typed command never ran cleanly:\n%s", m.View())
+}
+
+// TestEditorHidesCursorWhileTerminalOwnsKeys pins that the editor above the
+// pane stops drawing its cursor once the terminal pane owns the keyboard.
+func TestEditorHidesCursorWhileTerminalOwnsKeys(t *testing.T) {
+	lipgloss.SetColorProfile(termenv.TrueColor)
+	defer lipgloss.SetColorProfile(termenv.Ascii)
+	m, dir, _ := setup(t)
+	m.OpenOnStart(filepath.Join(dir, "a.txt"))
+	if !strings.Contains(m.View(), "\x1b[7") {
+		t.Fatal("the focused editor should draw its cursor")
+	}
+	m.Update(key(tea.KeyEsc))
+	m.Update(key(tea.KeyCtrlBackslash))
+	defer m.terminal.Close()
+	if strings.Contains(m.View(), "\x1b[7") {
+		t.Fatal("the editor still draws a cursor while the terminal pane owns the keyboard")
+	}
 }
 
 func TestCloseClosesTerminal(t *testing.T) {
