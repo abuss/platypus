@@ -171,13 +171,18 @@ func (p *Pane) View(height int) string {
 
 // screen rebuilds the emulator screen with colours: vt10x's String() keeps
 // only the characters, which would throw away any theme a program paints.
+// The shell's cursor lives outside the text stream, so it is painted here.
 func screen(emu vt10x.Terminal) string {
 	cols, rows := emu.Size()
+	cursor, cursorVisible := emu.Cursor(), emu.CursorVisible()
 	var b strings.Builder
 	for y := 0; y < rows; y++ {
 		before := vt10x.Glyph{FG: vt10x.DefaultFG, BG: vt10x.DefaultBG}
 		for x := 0; x < cols; x++ {
 			cell := emu.Cell(x, y)
+			if cursorVisible && x == cursor.X && y == cursor.Y {
+				cell.Mode |= modeReverse
+			}
 			if cell.Mode != before.Mode || cell.FG != before.FG || cell.BG != before.BG {
 				b.WriteString(sgr(cell))
 				before = cell

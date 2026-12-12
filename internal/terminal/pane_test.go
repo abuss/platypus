@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/x/ansi"
+	vt10x "github.com/hinshun/vt10x"
 )
 
 func TestPaneRunsCommandAndShowsOutput(t *testing.T) {
@@ -64,6 +65,25 @@ func TestPaneNotifiesOnOutput(t *testing.T) {
 	case <-p.Notify():
 	case <-time.After(2 * time.Second):
 		t.Fatal("no notification after the pane produced output")
+	}
+}
+
+// TestViewDrawsTheShellCursor pins the pane's only cursor indication: the
+// shell's cursor is a hardware block outside the text stream, so the view
+// must paint it as a reverse-video cell at the emulator cursor.
+func TestViewDrawsTheShellCursor(t *testing.T) {
+	p := &Pane{emu: vt10x.New(vt10x.WithSize(10, 3))}
+	if _, err := p.emu.Write([]byte("hi")); err != nil {
+		t.Fatal(err)
+	}
+	if view := p.View(3); !strings.Contains(view, "\x1b[0;7m ") {
+		t.Fatalf("no cursor block after the text: %q", view)
+	}
+	if _, err := p.emu.Write([]byte("\x1b[?25l")); err != nil {
+		t.Fatal(err)
+	}
+	if view := p.View(3); strings.Contains(view, "\x1b[0;7m") {
+		t.Fatalf("cursor block visible while the shell hid it: %q", view)
 	}
 }
 
