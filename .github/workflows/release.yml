@@ -19,7 +19,8 @@ jobs:
       version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-      - name: Resolve version (tag and push it on manual runs)
+      - id: version
+        name: Resolve version (tag and push it on manual runs)
         env:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_VERSION: ${{ inputs.version }}
