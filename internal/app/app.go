@@ -410,6 +410,16 @@ func (m *Model) anyDirty() bool {
 
 func (m *Model) rel(p string) string {
 	if r, err := filepath.Rel(m.tree.Root, p); err == nil {
+		if !strings.HasPrefix(r, "..") {
+			return r
+		}
+		// p is outside the root; recents store canonical paths, so when the
+		// root is reached through a symlink, retry against the canonical root.
+		if root, err := filepath.EvalSymlinks(m.tree.Root); err == nil {
+			if r2, err := filepath.Rel(root, p); err == nil && !strings.HasPrefix(r2, "..") {
+				return r2
+			}
+		}
 		return r
 	}
 	return p

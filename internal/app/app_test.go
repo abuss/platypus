@@ -40,6 +40,9 @@ func click(x, y int) tea.MouseMsg {
 }
 
 func setup(t *testing.T) (*Model, string, *fakeClip) {
+	// macOS puts t.TempDir under /var/folders, whose long paths wrap the
+	// 80-column views; keep temp paths short so layout stays predictable.
+	t.Setenv("TMPDIR", "/tmp")
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("hello foo\n"), 0o644)
 	os.WriteFile(filepath.Join(dir, "b.txt"), []byte("bbb\n"), 0o644)

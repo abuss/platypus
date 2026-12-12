@@ -109,6 +109,26 @@ func TestRecentFilesAreStoredOnceAndCanonically(t *testing.T) {
 	}
 }
 
+// Recents store canonical paths, so when the root is reached through a
+// symlink the list must still show relative paths, not absolute ones.
+func TestRecentsStayRelativeUnderASymlinkedRoot(t *testing.T) {
+	real := t.TempDir()
+	root := filepath.Join(t.TempDir(), "root")
+	if err := os.Symlink(real, root); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(real, "a.txt"), []byte("hello\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := New(root, &fakeClip{}, config.Default())
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	m.Open(filepath.Join(root, "a.txt"))
+	shown := m.shownRecents()
+	if len(shown) != 1 || shown[0] != "a.txt" {
+		t.Fatalf("recents should show %q relative to the root, got %q", "a.txt", shown)
+	}
+}
+
 // canonical is the path recents store: symlinks resolved, newest-first.
 func canonical(t *testing.T, path string) string {
 	t.Helper()
